@@ -13,6 +13,7 @@ import { LogOutIcon, TicketIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { RulesDialog } from "@/components/rules-dialog";
+import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,7 +35,6 @@ import { Market } from "./market";
 import { Players } from "./players";
 import { Results } from "./results";
 import { RouteDialog } from "./route-dialog";
-import { SceneToggle } from "./scene-toggle";
 import { SoundToggle } from "./sound-toggle";
 import { StationDialog } from "./station-dialog";
 import { StatusBar } from "./status-bar";
@@ -168,8 +168,9 @@ export function GameScreen({
     />
   );
   const menu = (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center">
       <LanguageToggle />
+      <SceneToggle />
       <SoundToggle />
       <RulesDialog compact />
       <Button
@@ -201,10 +202,7 @@ export function GameScreen({
       <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:border-r lg:p-3">
         <div className="hidden lg:block">
           <p className="text-lg leading-tight font-extrabold tracking-tight">{t.appName}</p>
-          <div className="-ml-2 mt-1">{menu}</div>
-          <div className="mt-1">
-            <SceneToggle />
-          </div>
+          <div className="-mx-2 mt-1">{menu}</div>
         </div>
         <Players room={room} view={game} />
         <Panel title={t.game.activity} className="hidden min-h-0 flex-1 lg:flex">
@@ -316,9 +314,6 @@ export function GameScreen({
           </SheetHeader>
           <div className="flex min-h-0 flex-col gap-3 px-4 pb-5">
             <div className="-ml-2">{menu}</div>
-            <Panel title={t.scene.title}>
-              <SceneToggle />
-            </Panel>
             <Panel title={t.game.activity} className="min-h-0">
               <div className="min-h-0 overflow-y-auto">
                 <Activity view={game} seats={room.seats} />

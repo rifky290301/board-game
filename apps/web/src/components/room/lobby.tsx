@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { PlayerBadge } from "@/components/game/player-badge";
 import { LanguageToggle } from "@/components/language-toggle";
 import { RulesDialog } from "@/components/rules-dialog";
+import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { gameClient } from "@/lib/game-client";
@@ -48,6 +49,7 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         </Button>
         <div className="flex items-center">
           <LanguageToggle />
+          <SceneToggle />
           <RulesDialog compact />
         </div>
       </header>

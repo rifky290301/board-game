@@ -1,5 +1,5 @@
-/** How the map looks: a plain transit map, or a picture of the city by day or by night. */
-export const SCENES = ["transit", "day", "night"] as const;
+/** How the game looks: the city by day, or by night with everything around the map dark. */
+export const SCENES = ["day", "night"] as const;
 export type Scene = (typeof SCENES)[number];
 export const DEFAULT_SCENE: Scene = "day";
 export const SCENE_COOKIE = "scene";

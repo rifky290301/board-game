@@ -15,6 +15,7 @@ import { Board } from "@/components/game/board";
 import { LanguageToggle } from "@/components/language-toggle";
 import { NameField } from "@/components/room/name-field";
 import { RulesDialog } from "@/components/rules-dialog";
+import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -98,6 +99,7 @@ export function HomeScreen() {
       <main className="flex flex-col gap-7 px-5 py-4 lg:gap-5 lg:overflow-y-auto lg:px-8">
         <div className="-mr-2 flex items-center justify-end">
           <LanguageToggle />
+          <SceneToggle />
           <RulesDialog />
         </div>
         <div>

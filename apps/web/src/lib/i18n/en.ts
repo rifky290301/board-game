@@ -59,10 +59,9 @@ export const en: Dictionary = {
   on: "On",
   off: "Off",
   scene: {
-    title: "Map style",
-    transit: "Transit",
-    day: "Day",
-    night: "Night",
+    night: "Night mode",
+    toDay: "Switch to day",
+    toNight: "Switch to night",
   },
   extraRules: "Extra rules",
   cancel: "Cancel",

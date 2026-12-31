@@ -28,7 +28,6 @@ import { useI18n } from "@/lib/i18n";
 import { OPEN_ROUTE_PAINT, playerColor, playerLine, SYMBOL_PATHS } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
 import type { Scene } from "@/lib/scene/config";
-import { JakartaGround } from "./jakarta-ground";
 import { JakartaOutline, JakartaScene } from "./jakarta-scene";
 
 const CENTRE = { x: 600, y: 470 };
@@ -137,6 +136,20 @@ export function Board({
 
   const highlighted = selectedRoute ?? (onSelectCity ? null : hovered);
   const highlightedShape = shapes.find((s) => s.route.id === highlighted);
+  // A place for a station can be anywhere, so then the map stays as clear as it is.
+  const ticketShown = focus !== null && !onSelectCity && !networkShown;
+
+  /** How clearly a route is drawn: what matters least at the moment steps back the most. */
+  const routeOpacity = (route: Route) => {
+    const owner = view.owners[route.id];
+    const own = owner !== undefined && owner === network?.player;
+    if (networkShown) return own ? 1 : owner === undefined ? 0.22 : 0.25;
+    // A station is about the claimed routes.
+    if (owner === undefined && (isClosed(route) || onSelectCity)) return 0.22;
+    // You may be looking for a way between two places, so the colours can still be read.
+    if (ticketShown && !own && route.id !== highlighted) return 0.45;
+    return 1;
+  };
 
   const near = onSelectCity ? cityNear : routeNear;
 
@@ -160,36 +173,37 @@ export function Board({
         onPointerLeave={() => setHovered(null)}
       >
         <g ref={groupRef}>
-          {scene === "transit" ? <JakartaGround /> : <JakartaScene night={scene === "night"} />}
+          <JakartaScene night={scene === "night"} />
+          {(networkShown || ticketShown) && (
+            // Mutes the city, far beyond the edges of the map.
+            <rect
+              data-veil
+              x={-3000}
+              y={-3000}
+              width={7200}
+              height={7000}
+              fill="var(--city)"
+              fillOpacity={0.55}
+            />
+          )}
           {networkShown && (
-            <>
-              {/* Mutes the city, far beyond the edges of the map. */}
-              <rect
-                x={-3000}
-                y={-3000}
-                width={7200}
-                height={7000}
-                fill="var(--city)"
-                fillOpacity={0.55}
-              />
-              <g data-network opacity={0.5}>
-                <g className="animate-glow" stroke={ownColor} fill={ownColor}>
-                  {ownShapes.map(({ route, line }) => {
-                    const [a, b] = [map.city.get(route.a)!, map.city.get(route.b)!];
-                    return (
-                      <path
-                        key={route.id}
-                        d={`M${a.x} ${a.y}L${line.x1} ${line.y1}L${line.x2} ${line.y2}L${b.x} ${b.y}`}
-                        fill="none"
-                        strokeWidth={SLOT_HEIGHT + 26}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    );
-                  })}
-                </g>
+            <g data-network opacity={0.5}>
+              <g className="animate-glow" stroke={ownColor} fill={ownColor}>
+                {ownShapes.map(({ route, line }) => {
+                  const [a, b] = [map.city.get(route.a)!, map.city.get(route.b)!];
+                  return (
+                    <path
+                      key={route.id}
+                      d={`M${a.x} ${a.y}L${line.x1} ${line.y1}L${line.x2} ${line.y2}L${b.x} ${b.y}`}
+                      fill="none"
+                      strokeWidth={SLOT_HEIGHT + 26}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  );
+                })}
               </g>
-            </>
+            </g>
           )}
           {highlightedShape && (
             <line
@@ -207,6 +221,7 @@ export function Board({
               <line
                 key={route.id}
                 {...line}
+                opacity={routeOpacity(route)}
                 stroke="var(--tunnel)"
                 strokeWidth={SLOT_HEIGHT + 12}
                 strokeDasharray="4 4"
@@ -223,12 +238,7 @@ export function Board({
                 shape={shape}
                 scene={scene}
                 owner={seat ? playerColor(seat.color) : null}
-                // A station is about the claimed routes, and a network about your own ones.
-                faded={
-                  owner === undefined
-                    ? isClosed(route) || onSelectCity !== null || networkShown
-                    : networkShown && owner !== network!.player
-                }
+                opacity={routeOpacity(route)}
                 claimable={claimable.has(route.id) && !onSelectCity && !networkShown}
                 label={[
                   names,
@@ -270,15 +280,12 @@ export function Board({
             // While one ticket is chosen, the places of the other tickets step back.
             const marked = focus ? focused : destinations.has(city.id);
             const muted =
-              networkShown &&
-              !marked &&
-              !ownCities.has(city.id) &&
-              stationOwner !== network!.player;
+              !marked && !ownCities.has(city.id) && stationOwner !== network?.player;
             return (
               <g
                 key={city.id}
                 data-focused={focused || undefined}
-                opacity={muted ? 0.4 : undefined}
+                opacity={muted && networkShown ? 0.4 : muted && ticketShown ? 0.55 : undefined}
                 {...(available && {
                   role: "button",
                   tabIndex: 0,
@@ -457,7 +464,7 @@ const RouteLine = memo(function RouteLine({
   shape,
   scene,
   owner,
-  faded,
+  opacity,
   claimable,
   label,
   onSelect,
@@ -465,7 +472,7 @@ const RouteLine = memo(function RouteLine({
   shape: RouteShape;
   scene: Scene;
   owner: string | null;
-  faded: boolean;
+  opacity: number;
   claimable: boolean;
   label: string;
   onSelect: (routeId: string) => void;
@@ -475,7 +482,7 @@ const RouteLine = memo(function RouteLine({
   if (owner) {
     // A claimed route becomes one solid line with a train on it.
     return (
-      <g opacity={faded ? 0.25 : 1}>
+      <g opacity={opacity}>
         <line
           {...line}
           stroke="#0a1a38"
@@ -509,7 +516,7 @@ const RouteLine = memo(function RouteLine({
   const symbol = route.color === "any" ? null : SYMBOL_PATHS[route.color];
   return (
     <g
-      opacity={faded ? 0.22 : 1}
+      opacity={opacity}
       {...(claimable && {
         role: "button",
         tabIndex: 0,
@@ -523,7 +530,13 @@ const RouteLine = memo(function RouteLine({
       })}
     >
       {claimable && (
-        <line {...line} stroke="var(--map-ink)" strokeWidth={SLOT_HEIGHT + 6} />
+        <line
+          {...line}
+          stroke="var(--map-ink)"
+          // The heaviest mark on the map steps back further than the route that it is around.
+          strokeOpacity={opacity < 1 ? 0.45 : 1}
+          strokeWidth={SLOT_HEIGHT + 6}
+        />
       )}
       {slots.map(({ x, y }, i) => (
         <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`}>
@@ -573,11 +586,7 @@ export function TicketMap({ mapId, ticket }: { mapId: string; ticket: Ticket }) 
       data-scene={scene}
       aria-hidden
     >
-      {scene === "transit" ? (
-        <JakartaGround detailed={false} />
-      ) : (
-        <JakartaOutline night={scene === "night"} />
-      )}
+      <JakartaOutline night={scene === "night"} />
       <line
         x1={a.x}
         y1={a.y}

@@ -149,10 +149,8 @@
   --tint: 13%;
   --lift: 0%;
 
-  --sea: #c9e3f3;
-  --land: #e1e6ea;
-  --city: #fbfcfd;
-  --river: #b5d8ee;
+  --sea: #a6d7ea;
+  --city: #f5f0e2;
   --tunnel: #5f6f88;
   /* Lines and names on the map, and what they are drawn on. */
   --map-ink: #10264f;
@@ -187,11 +185,6 @@
   --ticket-back-edge: #16223c;
   --tint: 26%;
   --lift: 38%;
-}
-
-[data-scene="day"] {
-  --sea: #a6d7ea;
-  --city: #f5f0e2;
 }
 
 /* Panning gets all the speed there is. */

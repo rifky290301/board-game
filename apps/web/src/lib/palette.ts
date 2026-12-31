@@ -60,7 +60,6 @@ function openRoutes(ground: string, dark: boolean): Record<RouteColor, Paint> {
 
 /** Routes that nobody has claimed yet, on the ground of each map (`--city`). */
 export const OPEN_ROUTE_PAINT: Record<Scene, Record<RouteColor, Paint>> = {
-  transit: openRoutes("#fbfcfd", false),
   day: openRoutes("#f5f0e2", false),
   night: openRoutes("#1b2742", true),
 };

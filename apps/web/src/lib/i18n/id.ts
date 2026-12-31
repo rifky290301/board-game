@@ -67,10 +67,9 @@ export const id = {
   on: "Aktif",
   off: "Tidak",
   scene: {
-    title: "Tampilan peta",
-    transit: "Transit",
-    day: "Siang",
-    night: "Malam",
+    night: "Mode malam",
+    toDay: "Ganti ke siang",
+    toNight: "Ganti ke malam",
   },
   extraRules: "Aturan tambahan",
   cancel: "Batal",
