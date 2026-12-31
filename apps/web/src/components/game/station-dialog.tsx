@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
-import { playerColor } from "@/lib/palette";
+import { playerLine } from "@/lib/palette";
 import { routeEnds } from "./activity";
 import { cheapestPerColor, PaymentButton } from "./route-dialog";
 
@@ -64,7 +64,7 @@ export function StationDialog({
                     <li key={route.id} className="flex items-center gap-2">
                       <span
                         className="h-2 w-5 shrink-0 rounded-full"
-                        style={{ background: playerColor(owner.color) }}
+                        style={{ background: playerLine(owner.color) }}
                         aria-hidden
                       />
                       {t.station.route(...routeEnds(view.mapId, route.id), owner.name)}

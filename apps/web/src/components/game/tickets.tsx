@@ -56,12 +56,12 @@ export function Tickets({
                 focus === ticket.id
                   ? "bg-primary"
                   : ticket.done
-                    ? "bg-[#1b7434]"
+                    ? "bg-done"
                     : "bg-input group-hover:bg-primary",
               )}
               faceClassName={cn(
                 "bg-card",
-                ticket.done && "bg-[#eef7f0]",
+                ticket.done && "bg-done-soft",
                 focus === ticket.id && "bg-primary text-primary-foreground",
               )}
             >
@@ -72,8 +72,8 @@ export function Tickets({
               <span
                 className={cn(
                   "flex w-13 shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-card bg-primary leading-none text-primary-foreground",
-                  ticket.done && "border-[#eef7f0] bg-[#1b7434]",
-                  focus === ticket.id && "border-primary bg-card text-primary",
+                  ticket.done && "border-done-soft bg-done",
+                  focus === ticket.id && "border-primary bg-card text-card-foreground",
                 )}
               >
                 {ticket.done && (

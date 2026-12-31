@@ -26,6 +26,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sea: var(--sea);
+  --color-done: var(--done);
+  --color-done-soft: var(--done-soft);
+  --color-ticket-back: var(--ticket-back);
+  --color-ticket-back-edge: var(--ticket-back-edge);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -136,6 +140,15 @@
   --ring: #2d6fc4;
   --radius: 0.625rem;
 
+  /* Completed tickets, and the back of a ticket with the ones below it. */
+  --done: #1b7434;
+  --done-soft: #eef7f0;
+  --ticket-back: #e3ebf4;
+  --ticket-back-edge: #c9d6e6;
+  /* How much of a player's colour tints a panel, and how much white its lines get. */
+  --tint: 13%;
+  --lift: 0%;
+
   --sea: #c9e3f3;
   --land: #e1e6ea;
   --city: #fbfcfd;
@@ -144,6 +157,36 @@
   /* Lines and names on the map, and what they are drawn on. */
   --map-ink: #10264f;
   --map-paper: #ffffff;
+}
+
+/* Around the map by night. Strong surfaces turn a lighter blue, because navy would sink in. */
+.dark {
+  color-scheme: dark;
+  --background: #111c33;
+  --foreground: #e9eff9;
+  --card: #1c2a47;
+  --card-foreground: #e9eff9;
+  --popover: #18243f;
+  --popover-foreground: #e9eff9;
+  --primary: #4468a8;
+  --primary-foreground: #ffffff;
+  --secondary: #2c3d60;
+  --secondary-foreground: #e9eff9;
+  --muted: #263554;
+  --muted-foreground: #a9b8d1;
+  --accent: #2c3d60;
+  --accent-foreground: #e9eff9;
+  --destructive: #ff8087;
+  --border: #2d3d5e;
+  --input: #536790;
+  --ring: #7fb0f5;
+
+  --done: #23803f;
+  --done-soft: #17382f;
+  --ticket-back: #243554;
+  --ticket-back-edge: #16223c;
+  --tint: 26%;
+  --lift: 38%;
 }
 
 [data-scene="day"] {

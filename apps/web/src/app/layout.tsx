@@ -6,7 +6,9 @@ import { en } from "@/lib/i18n/en";
 import { id } from "@/lib/i18n/id";
 import { requestLocale } from "@/lib/i18n/server";
 import { SceneProvider } from "@/lib/scene";
+import { DARK_CLASS } from "@/lib/scene/config";
 import { requestScene } from "@/lib/scene/server";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
@@ -28,12 +30,17 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [locale, scene] = await Promise.all([requestLocale(), requestScene()]);
   return (
-    <html lang={locale} className={`${jakarta.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      className={cn(jakarta.variable, "h-full antialiased", scene === "night" && DARK_CLASS)}
+    >
       <body className="min-h-full">
         <I18nProvider initial={locale}>
-          <SceneProvider initial={scene}>{children}</SceneProvider>
+          <SceneProvider initial={scene}>
+            {children}
+            <Toaster position="top-center" />
+          </SceneProvider>
         </I18nProvider>
-        <Toaster position="top-center" />
       </body>
     </html>
   );

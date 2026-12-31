@@ -3,7 +3,7 @@
 import { getMap, type GameView, type LogEntry, type SeatView } from "@kj/game";
 import { useI18n } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/id";
-import { playerColor } from "@/lib/palette";
+import { playerLine } from "@/lib/palette";
 
 /** Names of the two places that a route connects. */
 export function routeEnds(mapId: string, routeId: string): [a: string, b: string] {
@@ -52,7 +52,7 @@ export function Activity({ view, seats }: { view: GameView; seats: SeatView[] })
             className="mt-[5px] size-2 shrink-0 rounded-full bg-input"
             style={
               "player" in event
-                ? { background: playerColor(seats[event.player]?.color ?? 0) }
+                ? { background: playerLine(seats[event.player]?.color ?? 0) }
                 : undefined
             }
             aria-hidden

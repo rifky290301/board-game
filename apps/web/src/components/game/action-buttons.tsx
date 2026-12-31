@@ -29,16 +29,16 @@ export function DrawTicketsButton({ count, className, ...props }: ButtonProps & 
               "ticket-tear-x absolute inset-x-0 top-0 h-14 bg-primary [--tear:3.25rem]",
               n === 2 ? "translate-y-2" : "translate-y-1",
             )}
-            faceClassName="bg-[#c9d6e6]"
+            faceClassName="bg-ticket-back-edge"
           >
             {null}
           </TicketPaper>
         ))}
       <TicketPaper
         className="ticket-tear-x absolute inset-x-0 top-0 h-14 bg-primary [--tear:3.25rem]"
-        faceClassName="bg-[#e3ebf4]"
+        faceClassName="bg-ticket-back"
       >
-        <span className="flex w-13 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-[#e3ebf4] bg-primary leading-none text-primary-foreground">
+        <span className="flex w-13 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-ticket-back bg-primary leading-none text-primary-foreground">
           <span className="text-lg leading-none font-extrabold tabular-nums">{count}</span>
           <span className="mt-0.5 text-[11px] font-semibold">{t.game.ticketsLeft}</span>
         </span>
@@ -91,7 +91,10 @@ export function BuildStationButton({
         "group flex h-15 items-center border-[1.5px] pr-2 pb-1.5 pl-21 text-foreground aria-pressed:text-primary-foreground",
         className,
       )}
-      style={{ borderColor: color, background: `color-mix(in oklab, ${color} 13%, #fff)` }}
+      style={{
+        borderColor: `color-mix(in oklab, ${color}, #fff var(--lift))`,
+        background: `color-mix(in oklab, ${color} var(--tint), var(--card))`,
+      }}
       {...props}
     >
       <span

@@ -3,7 +3,7 @@
 import type { GameView, RoomView } from "@kj/game";
 import { CopyIcon, HouseIcon, TicketIcon, TrainFrontIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { playerColor } from "@/lib/palette";
+import { playerLine } from "@/lib/palette";
 import { cn } from "@/lib/utils";
 import { PlayerBadge } from "./player-badge";
 
@@ -34,7 +34,7 @@ export function Players({ room, view }: { room: RoomView; view: GameView }) {
               "flex min-w-29 flex-1 flex-col gap-1 rounded-lg border-2 bg-card px-2 py-1.5 lg:min-w-0 lg:flex-none lg:px-3 lg:py-2",
               !active && "border-transparent",
             )}
-            style={active ? { borderColor: playerColor(seat.color) } : undefined}
+            style={active ? { borderColor: playerLine(seat.color) } : undefined}
           >
             <div className="flex items-center gap-1.5">
               <PlayerBadge {...seat} className="size-5 text-[11px] lg:size-7 lg:text-sm" />

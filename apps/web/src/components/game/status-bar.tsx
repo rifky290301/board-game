@@ -157,7 +157,7 @@ function Countdown({ deadline }: { deadline: number }) {
       aria-label={t.game.secondsLeft(seconds)}
       className={cn(
         "min-w-10 rounded-md px-1.5 py-0.5 text-center text-xl font-extrabold tabular-nums",
-        seconds <= 10 && "bg-destructive text-white",
+        seconds <= 10 && "bg-destructive text-white dark:bg-[#cf3640]",
       )}
     >
       {seconds}

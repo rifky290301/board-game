@@ -25,7 +25,7 @@ import {
 import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
-import { OPEN_ROUTE_PAINT, playerColor, SYMBOL_PATHS } from "@/lib/palette";
+import { OPEN_ROUTE_PAINT, playerColor, playerLine, SYMBOL_PATHS } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
 import type { Scene } from "@/lib/scene/config";
 import { JakartaGround } from "./jakarta-ground";
@@ -364,11 +364,16 @@ export function Board({
             disabled={ownShapes.length === 0}
             onClick={toggleNetwork}
             // The colour of the routes that it points out.
-            style={{ "--own": ownColor } as CSSProperties}
+            style={
+              {
+                "--own": ownColor,
+                "--own-line": playerLine(seats[network.player]!.color),
+              } as CSSProperties
+            }
             className="group flex h-10.5 items-center justify-center gap-2 rounded-lg border bg-card text-sm font-bold shadow-sm outline-none enabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring max-xl:w-10.5 xl:px-3 aria-pressed:border-white aria-pressed:bg-(--own) aria-pressed:text-white aria-pressed:enabled:hover:bg-(--own)"
           >
             <WaypointsIcon
-              className="size-5.5 text-(--own) group-disabled:text-muted-foreground/60 group-aria-pressed:text-white"
+              className="size-5.5 text-(--own-line) group-disabled:text-muted-foreground/60 group-aria-pressed:text-white"
               strokeWidth={2.4}
               aria-hidden
             />

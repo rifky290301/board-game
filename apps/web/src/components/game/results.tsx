@@ -94,7 +94,7 @@ export function Results({
                         <TicketPaper
                           className={cn(
                             "ticket-tear-x [--corner:var(--radius-md)] [--notch:4px] [--tear:calc(100%-3.125rem)]",
-                            completed ? "bg-[#1b7434]" : "bg-input",
+                            completed ? "bg-done" : "bg-input",
                           )}
                           faceClassName="bg-card"
                         >
@@ -107,7 +107,7 @@ export function Results({
                           <span
                             className={cn(
                               "ml-auto flex w-12.5 shrink-0 items-center justify-center gap-0.5 border-l-2 border-dashed border-card pr-0.5 font-extrabold tabular-nums",
-                              completed ? "bg-[#1b7434] text-white" : "bg-muted text-destructive",
+                              completed ? "bg-done text-white" : "bg-muted text-destructive",
                             )}
                           >
                             <Icon className="size-3.5" strokeWidth={3.5} aria-hidden />

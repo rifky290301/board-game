@@ -76,6 +76,11 @@ export function playerColor(color: number): string {
   return PLAYER_COLORS[color % PLAYER_COLORS.length]!;
 }
 
+/** The same colour for thin lines and dots on a panel: lighter in the dark, to stay visible. */
+export function playerLine(color: number): string {
+  return `color-mix(in oklab, ${playerColor(color)}, #fff var(--lift))`;
+}
+
 /** Symbols, drawn in a 10 x 10 box, so that nobody has to rely on colour alone. */
 export const SYMBOL_PATHS: Record<Exclude<RouteColor, "any">, string> = {
   red: "M5 1a4 4 0 1 1 0 8a4 4 0 0 1 0-8z",

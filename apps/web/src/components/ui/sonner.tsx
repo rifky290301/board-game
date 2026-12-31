@@ -2,11 +2,13 @@
 
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { useScene } from "@/lib/scene"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { scene } = useScene()
   return (
     <Sonner
-      theme="light"
+      theme={scene === "night" ? "dark" : "light"}
       className="toaster group"
       icons={{
         success: (
