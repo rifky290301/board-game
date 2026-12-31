@@ -15,8 +15,9 @@ export function Market({
 }: {
   view: GameView;
   canDraw: boolean;
-  onDrawMarket: (index: number) => void;
-  onDrawDeck: () => void;
+  /** `from` is where the card lies on the screen. */
+  onDrawMarket: (index: number, from: DOMRect) => void;
+  onDrawDeck: (from: DOMRect) => void;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -41,26 +42,31 @@ export function Market({
             key={index}
             type="button"
             disabled={!allowed}
-            onClick={() => onDrawMarket(index)}
+            onClick={(event) => onDrawMarket(index, event.currentTarget.getBoundingClientRect())}
             aria-label={t.game.marketLabel(t.colors[card])}
             title={t.colors[card]}
             className={cn(slot, canDraw && !allowed && "opacity-35")}
           >
             {/* The key restarts the animation when a new card lands here. */}
-            <TrainCard key={`${card}-${lastDraw(view, index)}`} card={card} className="animate-deal" />
+            <TrainCard
+              key={`${card}-${lastDraw(view, index)}`}
+              card={card}
+              shine
+              className="animate-deal"
+            />
           </button>
         );
       })}
       <button
         type="button"
         disabled={!canDraw || view.drawableCount === 0}
-        onClick={onDrawDeck}
+        onClick={(event) => onDrawDeck(event.currentTarget.getBoundingClientRect())}
         aria-label={t.game.deckLabel(view.drawableCount)}
         title={t.game.deck}
         className={slot}
       >
         <CardBack className={cn(view.drawableCount === 0 && "opacity-35")} />
-        <span className="absolute right-1 bottom-1 rounded bg-primary px-1 text-[10px] leading-4 font-bold text-primary-foreground tabular-nums">
+        <span className="absolute right-1.5 bottom-1.5 rounded bg-primary px-1 text-[10px] leading-4 font-bold text-primary-foreground tabular-nums">
           {view.drawableCount}
         </span>
       </button>

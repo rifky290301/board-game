@@ -1,6 +1,8 @@
 import { COLORS, type Card } from "@kj/game";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 import { cardPaint, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
+import { cn } from "@/lib/utils";
+import { CardScene } from "./card-scene";
 
 export function CardSymbol({ card, className }: { card: Card; className?: string }) {
   if (card === "loco") {
@@ -25,69 +27,86 @@ export function CardSymbol({ card, className }: { card: Card; className?: string
   );
 }
 
-/** A train card: a coloured carriage, or a locomotive with every colour on it. */
-export function TrainCard({ card, className }: { card: Card; className?: string }) {
-  const paint = cardPaint(card);
+/** A train card: a place in Jakarta in the colour of the card, with a train in front. */
+export function TrainCard({
+  card,
+  shine = false,
+  className,
+}: {
+  card: Card;
+  /** Lets light run over a locomotive now and then. */
+  shine?: boolean;
+  className?: string;
+}) {
+  const { edge, ink } = cardPaint(card);
   return (
-    <span
-      className={cn(
-        "relative block aspect-[3/2] overflow-hidden rounded-md border-2",
-        className,
+    <Frame edge={edge} className={className} art={<CardScene card={card} {...INSIDE} />}>
+      <span className="absolute top-[12%] left-[8%] w-[24%]" style={{ color: ink }}>
+        <CardSymbol card={card} className="w-full" />
+      </span>
+      {shine && card === "loco" && (
+        <span className="absolute inset-x-[4%] inset-y-[6%] animate-shine bg-[linear-gradient(110deg,transparent_42%,rgb(255_255_255/0.45)_50%,transparent_58%)] bg-size-[300%_100%] bg-no-repeat" />
       )}
-      style={{ background: paint.fill, borderColor: paint.edge, color: paint.ink }}
-      aria-hidden
-    >
-      <CardSymbol card={card} className="absolute top-[8%] left-[6%] w-[28%]" />
-      <svg viewBox="0 0 60 20" className="absolute inset-x-[6%] bottom-[8%]">
-        <path
-          d={
-            card === "loco"
-              ? "M4 16V4.5Q4 1 7.5 1H42Q50 1 56 11.5L57 16Z"
-              : "M3 16V4Q3 1 6 1H54Q57 1 57 4V16Z"
-          }
-          fill="currentColor"
-          fillOpacity={0.92}
-        />
-        <g fill={paint.fill}>
-          <rect x={9} y={4.5} width={9} height={5.5} rx={1} />
-          <rect x={21.5} y={4.5} width={9} height={5.5} rx={1} />
-          <rect x={34} y={4.5} width={9} height={5.5} rx={1} />
-          {card === "loco" ? (
-            <path d="M45.5 4.5Q49 5.5 51.5 10H45.5Z" />
-          ) : (
-            <rect x={46} y={4.5} width={6} height={5.5} rx={1} />
-          )}
-        </g>
-        <g fill="currentColor">
-          <circle cx={14} cy={17.2} r={2.3} />
-          <circle cx={46} cy={17.2} r={2.3} />
-        </g>
-      </svg>
-    </span>
+    </Frame>
   );
 }
 
 export function CardBack({ className }: { className?: string }) {
   return (
+    <Frame
+      edge="#10264f"
+      className={className}
+      art={
+        <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" {...INSIDE}>
+          <rect width={60} height={40} fill="#e3ebf4" />
+          <g fill="none" strokeWidth={4.5} strokeLinejoin="round">
+            <path d="M-4 12H18L32 26H64" stroke={ROUTE_PAINT.red.fill} />
+            <path d="M-4 30H12L30 12H64" stroke={ROUTE_PAINT.blue.fill} />
+            <path d="M44 -4V44" stroke={ROUTE_PAINT.green.fill} />
+          </g>
+          <g fill="#fff" stroke="#10264f" strokeWidth={2}>
+            <circle cx={21.5} cy={20.5} r={3.5} />
+            <circle cx={44} cy={12} r={3.5} />
+            <circle cx={44} cy={26} r={3.5} />
+          </g>
+        </svg>
+      }
+    />
+  );
+}
+
+/** Where the picture goes on a card of 66 x 44. */
+const INSIDE = { x: 2.5, y: 2.5, width: 61, height: 39 };
+
+/** The white edge of a card. Part of the drawing, so that it suits every size. */
+function Frame({
+  edge,
+  art,
+  className,
+  children,
+}: {
+  edge: string;
+  art: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
     <span
-      className={cn(
-        "relative block aspect-[3/2] overflow-hidden rounded-md border-2 border-primary bg-card",
-        className,
-      )}
+      className={cn("relative block aspect-[3/2] rounded-[6%/9%]", className)}
+      style={{ boxShadow: `0 0 0 1px ${edge}80, 0 1px 3px 1px rgb(16 38 79 / 0.16)` }}
       aria-hidden
     >
-      <svg viewBox="0 0 60 40" className="size-full" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" strokeWidth={4.5} strokeLinejoin="round">
-          <path d="M-4 12H18L32 26H64" stroke={ROUTE_PAINT.red.fill} />
-          <path d="M-4 30H12L30 12H64" stroke={ROUTE_PAINT.blue.fill} />
-          <path d="M44 -4V44" stroke={ROUTE_PAINT.green.fill} />
-        </g>
-        <g fill="#fff" stroke="#10264f" strokeWidth={2}>
-          <circle cx={21.5} cy={20.5} r={3.5} />
-          <circle cx={44} cy={12} r={3.5} />
-          <circle cx={44} cy={26} r={3.5} />
-        </g>
+      <svg viewBox="0 0 66 44" className="block size-full">
+        <rect width={66} height={44} rx={4} fill="#fff" />
+        {art}
+        {/* Rounds the corners of the picture. */}
+        <path
+          fillRule="evenodd"
+          fill="#fff"
+          d="M4 0H62A4 4 0 0 1 66 4V40A4 4 0 0 1 62 44H4A4 4 0 0 1 0 40V4A4 4 0 0 1 4 0ZM5 2.5A2.5 2.5 0 0 0 2.5 5V39A2.5 2.5 0 0 0 5 41.5H61A2.5 2.5 0 0 0 63.5 39V5A2.5 2.5 0 0 0 61 2.5Z"
+        />
       </svg>
+      {children}
     </span>
   );
 }

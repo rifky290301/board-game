@@ -55,6 +55,8 @@ export function GameScreen({
   // Which offer or result was put aside to look at the map.
   const [minimized, setMinimized] = useState<string | null>(null);
 
+  /** Where the card that you took last lay on the screen. */
+  const [drawnFrom, setDrawnFrom] = useState<DOMRect | null>(null);
   // Choosing a place for a station ends by itself when that turn is over.
   const [stationTurn, setStationTurn] = useState<number | null>(null);
   const [stationCity, setStationCity] = useState<string | null>(null);
@@ -159,8 +161,14 @@ export function GameScreen({
     <Market
       view={game}
       canDraw={canDraw}
-      onDrawMarket={(index) => gameClient.act({ type: "drawMarket", index })}
-      onDrawDeck={() => gameClient.act({ type: "drawDeck" })}
+      onDrawMarket={(index, from) => {
+        setDrawnFrom(from);
+        gameClient.act({ type: "drawMarket", index });
+      }}
+      onDrawDeck={(from) => {
+        setDrawnFrom(from);
+        gameClient.act({ type: "drawDeck" });
+      }}
     />
   );
   const menu = (
@@ -262,7 +270,7 @@ export function GameScreen({
             {tickets.filter((ticket) => ticket.done).length}/{tickets.length}
           </Button>
         </div>
-        <Hand hand={game.you.hand} />
+        <Hand hand={game.you.hand} drawnFrom={drawnFrom} />
       </section>
 
       <Sheet open={ticketsOpen} onOpenChange={setTicketsOpen}>
