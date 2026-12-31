@@ -1,4 +1,5 @@
 import type { Card, RouteColor } from "@kj/game";
+import type { Scene } from "./scene/config";
 
 interface Paint {
   fill: string;
@@ -18,6 +19,50 @@ export const ROUTE_PAINT: Record<RouteColor, Paint> = {
   black: { fill: "#30363f", edge: "#12161c", ink: "#ffffff" },
   white: { fill: "#ffffff", edge: "#7d8b9a", ink: "#3f4b58" },
   any: { fill: "#c3ccd6", edge: "#8896a5", ink: "#3f4b58" },
+};
+
+/** Moves a colour towards another one: 0 keeps it, 1 replaces it. */
+function mix(from: string, to: string, amount: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(channel(from, i) * (1 - amount) + channel(to, i) * amount))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/**
+ * How far an open route fades into the ground, so that the claimed ones stand out. The
+ * exceptions keep black apart from grey, yellow apart from orange, and grey visible.
+ */
+const FADE = {
+  light: { usual: 0.4, black: 0.28, white: 0, any: 0.24, yellow: 0.32 },
+  dark: { usual: 0.32, black: 0.16, white: 0.28, any: 0.28, yellow: 0.2, orange: 0.3 },
+} satisfies Record<string, { usual: number } & Partial<Record<RouteColor, number>>>;
+
+function openRoutes(ground: string, dark: boolean): Record<RouteColor, Paint> {
+  const fade: { usual: number } & Partial<Record<RouteColor, number>> = dark ? FADE.dark : FADE.light;
+  const paint = (color: RouteColor): Paint => {
+    const full = ROUTE_PAINT[color];
+    const fill = mix(dark && color === "any" ? "#8e9cb4" : full.fill, ground, fade[color] ?? fade.usual);
+    if (dark) {
+      // Black needs a light outline to be seen at all.
+      const edge = color === "black" ? mix("#b3c0d6", ground, 0.24) : mix(full.edge, ground, 0.12);
+      return { fill, edge, ink: mix(full.ink, fill, 0.15) };
+    }
+    // White symbols would get lost on a pale colour.
+    const pale = full.ink === "#ffffff" && color !== "black";
+    return { fill, edge: mix(full.edge, ground, 0.18), ink: pale ? full.edge : full.ink };
+  };
+  return Object.fromEntries(
+    Object.keys(ROUTE_PAINT).map((color) => [color, paint(color as RouteColor)]),
+  ) as Record<RouteColor, Paint>;
+}
+
+/** Routes that nobody has claimed yet, on the ground of each map (`--city`). */
+export const OPEN_ROUTE_PAINT: Record<Scene, Record<RouteColor, Paint>> = {
+  transit: openRoutes("#fbfcfd", false),
+  day: openRoutes("#f5f0e2", false),
+  night: openRoutes("#1b2742", true),
 };
 
 export function cardPaint(card: Card): Paint {

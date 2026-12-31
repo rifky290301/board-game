@@ -15,8 +15,9 @@ import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type Mo
 import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
-import { playerColor, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
+import { OPEN_ROUTE_PAINT, playerColor, SYMBOL_PATHS } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
+import type { Scene } from "@/lib/scene/config";
 import { JakartaGround } from "./jakarta-ground";
 import { JakartaOutline, JakartaScene } from "./jakarta-scene";
 
@@ -165,6 +166,7 @@ export function Board({
               <RouteLine
                 key={route.id}
                 shape={shape}
+                scene={scene}
                 owner={seat ? playerColor(seat.color) : null}
                 // A station is about the claimed routes, so the others step back.
                 faded={isClosed(route) || onSelectCity !== null}
@@ -363,6 +365,7 @@ function NameTag({ city, mapWidth, above }: { city: City; mapWidth: number; abov
 
 const RouteLine = memo(function RouteLine({
   shape,
+  scene,
   owner,
   faded,
   claimable,
@@ -370,6 +373,7 @@ const RouteLine = memo(function RouteLine({
   onSelect,
 }: {
   shape: RouteShape;
+  scene: Scene;
   owner: string | null;
   faded: boolean;
   claimable: boolean;
@@ -382,11 +386,18 @@ const RouteLine = memo(function RouteLine({
     // A claimed route becomes one solid line with a train on it.
     return (
       <g>
-        <line {...line} stroke="#fff" strokeWidth={SLOT_HEIGHT + 7} strokeLinecap="round" />
+        <line
+          {...line}
+          stroke="#0a1a38"
+          strokeOpacity={0.3}
+          strokeWidth={SLOT_HEIGHT + 13}
+          strokeLinecap="round"
+        />
+        <line {...line} stroke="#fff" strokeWidth={SLOT_HEIGHT + 9} strokeLinecap="round" />
         <line
           {...line}
           stroke={owner}
-          strokeWidth={SLOT_HEIGHT + 2}
+          strokeWidth={SLOT_HEIGHT + 3.5}
           strokeLinecap="round"
           pathLength={1}
           strokeDasharray={1}
@@ -404,7 +415,7 @@ const RouteLine = memo(function RouteLine({
     );
   }
 
-  const paint = ROUTE_PAINT[route.color];
+  const paint = OPEN_ROUTE_PAINT[scene][route.color];
   const symbol = route.color === "any" ? null : SYMBOL_PATHS[route.color];
   return (
     <g
@@ -432,14 +443,8 @@ const RouteLine = memo(function RouteLine({
             width={slotWidth}
             height={SLOT_HEIGHT}
             rx={3.5}
-            fill={route.color === "any" ? "var(--map-any)" : paint.fill}
-            stroke={
-              claimable
-                ? "var(--map-paper)"
-                : route.color === "black"
-                  ? "var(--map-black-edge)"
-                  : paint.edge
-            }
+            fill={paint.fill}
+            stroke={claimable ? "var(--map-paper)" : paint.edge}
             strokeWidth={claimable ? 1.2 : 1.6}
           />
           {symbol && (

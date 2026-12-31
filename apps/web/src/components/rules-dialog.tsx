@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { SLOT_HEIGHT } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
-import { ROUTE_PAINT } from "@/lib/palette";
+import { OPEN_ROUTE_PAINT } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
 
 export function RulesDialog({ compact = false }: { compact?: boolean }) {
@@ -118,6 +118,7 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
 /** A short grey route, drawn with the same mark as on the map. */
 function RouteSample({ mark }: { mark: "claimable" | "tunnel" }) {
   const { scene } = useScene();
+  const paint = OPEN_ROUTE_PAINT[scene].any;
   const claimable = mark === "claimable";
   return (
     <svg
@@ -143,8 +144,8 @@ function RouteSample({ mark }: { mark: "claimable" | "tunnel" }) {
           width={25}
           height={SLOT_HEIGHT}
           rx={3.5}
-          fill="var(--map-any)"
-          stroke={claimable ? "var(--map-paper)" : ROUTE_PAINT.any.edge}
+          fill={paint.fill}
+          stroke={claimable ? "var(--map-paper)" : paint.edge}
           strokeWidth={claimable ? 1.2 : 1.6}
         />
       ))}

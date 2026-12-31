@@ -135,8 +135,6 @@
   /* Lines and names on the map, and what they are drawn on. */
   --map-ink: #10264f;
   --map-paper: #ffffff;
-  --map-any: #c3ccd6;
-  --map-black-edge: #12161c;
 }
 
 [data-scene="day"] {
@@ -156,8 +154,6 @@ svg[data-moving] :is(.animate-sail, .animate-drift, .animate-wheel, .animate-twi
   --tunnel: #a9b9d6;
   --map-ink: #ffffff;
   --map-paper: #0d1a35;
-  --map-any: #8e9cb4;
-  --map-black-edge: #b3c0d6;
 }
 
 /*
