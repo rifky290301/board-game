@@ -58,6 +58,12 @@ export const en: Dictionary = {
   close: "Close",
   on: "On",
   off: "Off",
+  scene: {
+    title: "Map style",
+    transit: "Transit",
+    day: "Day",
+    night: "Night",
+  },
   extraRules: "Extra rules",
   cancel: "Cancel",
   loading: "Connecting…",
@@ -266,7 +272,7 @@ export const en: Dictionary = {
       ["Take tickets", "Draw three new tickets and keep at least one."],
     ],
     marksTitle: "Marks on the map",
-    claimableMark: "Dark frame",
+    claimableMark: "Framed",
     claimable:
       "You can claim it now with the cards in your hand. Shown only at the start of your turn, and only to you.",
     tunnelMark: "Dashed edges",

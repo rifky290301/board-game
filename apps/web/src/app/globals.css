@@ -35,6 +35,11 @@
   --animate-deal: deal 260ms ease-out both;
   --animate-locate: locate 900ms ease-out 3 both;
   --animate-shine: shine 6s ease-in-out infinite;
+  /* In small steps instead of every frame, because each step redraws a part of the map. */
+  --animate-sail: sail 150s steps(1500) infinite;
+  --animate-drift: drift 260s steps(2600) infinite;
+  --animate-wheel: wheel 60s steps(480) infinite;
+  --animate-twinkle: twinkle 7s steps(4) infinite alternate;
 
   @keyframes lay-track {
     from {
@@ -51,6 +56,32 @@
     to {
       opacity: 0;
       transform: scale(2.6);
+    }
+  }
+  @keyframes sail {
+    from {
+      transform: translateX(-150px);
+    }
+    to {
+      transform: translateX(1350px);
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateX(-200px);
+    }
+    to {
+      transform: translateX(1400px);
+    }
+  }
+  @keyframes wheel {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes twinkle {
+    from {
+      opacity: 0.35;
     }
   }
   @keyframes shine {
@@ -101,6 +132,32 @@
   --city: #fbfcfd;
   --river: #b5d8ee;
   --tunnel: #5f6f88;
+  /* Lines and names on the map, and what they are drawn on. */
+  --map-ink: #10264f;
+  --map-paper: #ffffff;
+  --map-any: #c3ccd6;
+  --map-black-edge: #12161c;
+}
+
+[data-scene="day"] {
+  --sea: #a6d7ea;
+  --city: #f5f0e2;
+}
+
+/* Panning gets all the speed there is. */
+svg[data-moving] :is(.animate-sail, .animate-drift, .animate-wheel, .animate-twinkle) {
+  animation-play-state: paused;
+}
+
+/* Lines and names trade places with their background, so that they stand out in the dark. */
+[data-scene="night"] {
+  --sea: #0b1833;
+  --city: #1b2742;
+  --tunnel: #a9b9d6;
+  --map-ink: #ffffff;
+  --map-paper: #0d1a35;
+  --map-any: #8e9cb4;
+  --map-black-edge: #b3c0d6;
 }
 
 @layer base {

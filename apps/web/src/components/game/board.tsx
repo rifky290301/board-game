@@ -16,7 +16,9 @@ import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
 import { playerColor, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
+import { useScene } from "@/lib/scene";
 import { JakartaGround } from "./jakarta-ground";
+import { JakartaScene } from "./jakarta-scene";
 
 const CENTRE = { x: 600, y: 470 };
 /** How far from a route or a place a tap still counts, in screen pixels. */
@@ -52,6 +54,7 @@ export function Board({
   action,
 }: BoardProps) {
   const { t } = useI18n();
+  const { scene } = useScene();
   const map = getMap(view.mapId);
   const shapes = useMemo(() => routeShapes(map), [map]);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -112,7 +115,7 @@ export function Board({
   const near = onSelectCity ? cityNear : routeNear;
 
   return (
-    <div className="relative size-full overflow-hidden bg-sea">
+    <div className="relative size-full overflow-hidden bg-sea" data-scene={scene}>
       <svg
         ref={svgRef}
         className="size-full touch-none select-none"
@@ -131,11 +134,11 @@ export function Board({
         onPointerLeave={() => setHovered(null)}
       >
         <g ref={groupRef}>
-          <JakartaGround />
+          {scene === "transit" ? <JakartaGround /> : <JakartaScene night={scene === "night"} />}
           {highlightedShape && (
             <line
               {...highlightedShape.line}
-              stroke="var(--primary)"
+              stroke="var(--map-ink)"
               strokeOpacity={0.35}
               strokeWidth={30}
               strokeLinecap="round"
@@ -180,8 +183,8 @@ export function Board({
             <g strokeLinecap="round" strokeDasharray="0.1 11">
               {(
                 [
-                  ["#fff", 8],
-                  ["var(--primary)", 5],
+                  ["var(--map-paper)", 8],
+                  ["var(--map-ink)", 5],
                 ] as const
               ).map(([stroke, strokeWidth]) => (
                 <line
@@ -228,15 +231,15 @@ export function Board({
                       cx={city.x}
                       cy={city.y}
                       r={22}
-                      fill="var(--primary)"
+                      fill="var(--map-ink)"
                       className="origin-center animate-locate [transform-box:fill-box]"
                     />
                     <circle
                       cx={city.x}
                       cy={city.y}
                       r={20}
-                      fill="#fff"
-                      stroke="var(--primary)"
+                      fill="var(--map-paper)"
+                      stroke="var(--map-ink)"
                       strokeWidth={5}
                     />
                   </>
@@ -247,8 +250,8 @@ export function Board({
                     cx={city.x}
                     cy={city.y}
                     r={hovered === city.id ? 19 : 15}
-                    fill="#fff"
-                    stroke="var(--primary)"
+                    fill="var(--map-paper)"
+                    stroke="var(--map-ink)"
                     strokeWidth={2.5}
                   />
                 )}
@@ -256,20 +259,20 @@ export function Board({
                   cx={city.x}
                   cy={city.y}
                   r={marked ? 11 : 9}
-                  fill={marked ? "var(--primary)" : "#fff"}
-                  stroke="var(--primary)"
+                  fill={marked ? "var(--map-ink)" : "var(--map-paper)"}
+                  stroke="var(--map-ink)"
                   strokeWidth={4}
                 />
-                {marked && !focused && <circle cx={city.x} cy={city.y} r={4.5} fill="#fff" />}
+                {marked && !focused && <circle cx={city.x} cy={city.y} r={4.5} fill="var(--map-paper)" />}
                 {focused ? (
                   <NameTag city={city} mapWidth={map.width} above={city.y > map.height - 120} />
                 ) : (
                   <text
                     {...label}
                     textAnchor={textAnchor}
-                    fill="var(--foreground)"
+                    fill="var(--map-ink)"
                     fontWeight={marked ? 800 : 700}
-                    stroke="#fff"
+                    stroke="var(--map-paper)"
                     strokeWidth={4.5}
                     strokeLinejoin="round"
                     paintOrder="stroke"
@@ -335,7 +338,7 @@ function NameTag({ city, mapWidth, above }: { city: City; mapWidth: number; abov
   const y = `${city.y + (above ? -28 : 28)}px`;
   return (
     <g style={{ transform: `translate(${x}, ${y}) scale(var(--tag-scale, 1))` }}>
-      <rect y={above ? -26 : 0} height={26} rx={6} fill="var(--primary)" />
+      <rect y={above ? -26 : 0} height={26} rx={6} fill="var(--map-ink)" />
       <text
         ref={(text) => {
           if (!text) return;
@@ -348,7 +351,7 @@ function NameTag({ city, mapWidth, above }: { city: City; mapWidth: number; abov
         }}
         y={above ? -7.5 : 18.5}
         textAnchor="middle"
-        fill="#fff"
+        fill="var(--map-paper)"
         fontWeight={800}
         fontSize={16}
       >
@@ -419,7 +422,7 @@ const RouteLine = memo(function RouteLine({
       })}
     >
       {claimable && (
-        <line {...line} stroke="var(--primary)" strokeWidth={SLOT_HEIGHT + 6} />
+        <line {...line} stroke="var(--map-ink)" strokeWidth={SLOT_HEIGHT + 6} />
       )}
       {slots.map(({ x, y }, i) => (
         <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`}>
@@ -429,8 +432,14 @@ const RouteLine = memo(function RouteLine({
             width={slotWidth}
             height={SLOT_HEIGHT}
             rx={3.5}
-            fill={paint.fill}
-            stroke={claimable ? "#fff" : paint.edge}
+            fill={route.color === "any" ? "var(--map-any)" : paint.fill}
+            stroke={
+              claimable
+                ? "var(--map-paper)"
+                : route.color === "black"
+                  ? "var(--map-black-edge)"
+                  : paint.edge
+            }
             strokeWidth={claimable ? 1.2 : 1.6}
           />
           {symbol && (

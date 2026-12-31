@@ -139,6 +139,7 @@ export function usePanZoom(
         dragged.current = false;
       } else {
         dragged.current = true;
+        svg.dataset.moving = "";
       }
     };
     const move = (event: PointerEvent) => {
@@ -148,6 +149,8 @@ export function usePanZoom(
       if (!dragged.current) {
         if (Math.hypot(point.x - start.x, point.y - start.y) < DRAG_THRESHOLD) return;
         dragged.current = true;
+        // Lets the styles pause the movement in the city.
+        svg.dataset.moving = "";
         // Capture only once it is a drag; earlier it would swallow clicks.
         svg.setPointerCapture(event.pointerId);
       }
@@ -166,7 +169,10 @@ export function usePanZoom(
         y: moved.y + (point.y - before.y) / 2,
       });
     };
-    const up = (event: PointerEvent) => pointers.delete(event.pointerId);
+    const up = (event: PointerEvent) => {
+      pointers.delete(event.pointerId);
+      if (pointers.size === 0) delete svg.dataset.moving;
+    };
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       cancelAnimationFrame(animation.current);

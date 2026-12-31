@@ -31,6 +31,7 @@ import { Market } from "./market";
 import { Players } from "./players";
 import { Results } from "./results";
 import { RouteDialog } from "./route-dialog";
+import { SceneToggle } from "./scene-toggle";
 import { StationDialog } from "./station-dialog";
 import { StatusBar } from "./status-bar";
 import { TicketDialog } from "./ticket-dialog";
@@ -205,6 +206,9 @@ export function GameScreen({
         <div className="hidden lg:block">
           <p className="text-lg leading-tight font-extrabold tracking-tight">{t.appName}</p>
           <div className="-ml-2 mt-1">{menu}</div>
+          <div className="mt-1">
+            <SceneToggle />
+          </div>
         </div>
         <Players room={room} view={game} />
         <Panel title={t.game.activity} className="hidden min-h-0 flex-1 lg:flex">
@@ -301,6 +305,9 @@ export function GameScreen({
           </SheetHeader>
           <div className="flex min-h-0 flex-col gap-3 px-4 pb-5">
             <div className="-ml-2">{menu}</div>
+            <Panel title={t.scene.title}>
+              <SceneToggle />
+            </Panel>
             <Panel title={t.game.activity} className="min-h-0">
               <div className="min-h-0 overflow-y-auto">
                 <Activity view={game} seats={room.seats} />

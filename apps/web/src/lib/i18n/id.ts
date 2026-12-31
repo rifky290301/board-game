@@ -66,6 +66,12 @@ export const id = {
   close: "Tutup",
   on: "Aktif",
   off: "Tidak",
+  scene: {
+    title: "Tampilan peta",
+    transit: "Transit",
+    day: "Siang",
+    night: "Malam",
+  },
   extraRules: "Aturan tambahan",
   cancel: "Batal",
   loading: "Menghubungkan…",
@@ -274,7 +280,7 @@ export const id = {
       ["Ambil tiket", "Ambil tiga tiket baru dan simpan minimal satu."],
     ],
     marksTitle: "Tanda di peta",
-    claimableMark: "Berbingkai gelap",
+    claimableMark: "Berbingkai",
     claimable:
       "Bisa kamu klaim sekarang dengan kartu di tanganmu. Hanya muncul di awal giliranmu, dan hanya kamu yang melihatnya.",
     tunnelMark: "Bergaris tepi putus-putus",
