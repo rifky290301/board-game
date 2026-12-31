@@ -1,6 +1,6 @@
 "use client";
 
-import { getMap, type GameView, type SeatView, type Ticket } from "@kj/game";
+import { getMap, type City, type GameView, type SeatView, type Ticket } from "@kj/game";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
@@ -66,6 +66,13 @@ export function Board({
     return nearest?.route.id ?? null;
   };
 
+  const focusA = focus && map.city.get(focus.a)!;
+  const focusB = focus && map.city.get(focus.b)!;
+  // The two places of the chosen ticket come last, so that nothing covers their names.
+  const cities = focus
+    ? [...map.cities.filter((city) => city !== focusA && city !== focusB), focusA!, focusB!]
+    : map.cities;
+
   const highlighted = selectedRoute ?? hovered;
   const highlightedShape = shapes.find((s) => s.route.id === highlighted);
 
@@ -116,37 +123,80 @@ export function Board({
               />
             );
           })}
-          {map.cities.map((city) => {
+          {focusA && focusB && (
+            <g strokeLinecap="round" strokeDasharray="0.1 11">
+              {(
+                [
+                  ["#fff", 8],
+                  ["var(--primary)", 5],
+                ] as const
+              ).map(([stroke, strokeWidth]) => (
+                <line
+                  key={stroke}
+                  x1={focusA.x}
+                  y1={focusA.y}
+                  x2={focusB.x}
+                  y2={focusB.y}
+                  stroke={stroke}
+                  strokeWidth={strokeWidth}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+          )}
+          {cities.map((city) => {
+            const focused = city === focusA || city === focusB;
             const { textAnchor, ...label } = labelPosition(city);
-            const focused = focus !== null && (focus.a === city.id || focus.b === city.id);
-            const destination = destinations.has(city.id);
+            // While one ticket is chosen, the places of the other tickets step back.
+            const marked = focus ? focused : destinations.has(city.id);
             return (
-              <g key={city.id}>
+              <g key={city.id} data-focused={focused || undefined}>
                 {focused && (
-                  <circle cx={city.x} cy={city.y} r={25} fill="var(--primary)" fillOpacity={0.22} />
+                  <>
+                    <circle
+                      key={focus!.id}
+                      cx={city.x}
+                      cy={city.y}
+                      r={22}
+                      fill="var(--primary)"
+                      className="origin-center animate-locate [transform-box:fill-box]"
+                    />
+                    <circle
+                      cx={city.x}
+                      cy={city.y}
+                      r={20}
+                      fill="#fff"
+                      stroke="var(--primary)"
+                      strokeWidth={5}
+                    />
+                  </>
                 )}
                 <circle
                   cx={city.x}
                   cy={city.y}
-                  r={destination || focused ? 11 : 9}
-                  fill={destination || focused ? "var(--primary)" : "#fff"}
+                  r={marked ? 11 : 9}
+                  fill={marked ? "var(--primary)" : "#fff"}
                   stroke="var(--primary)"
                   strokeWidth={4}
                 />
-                {(destination || focused) && <circle cx={city.x} cy={city.y} r={4.5} fill="#fff" />}
-                <text
-                  {...label}
-                  textAnchor={textAnchor}
-                  fill="var(--foreground)"
-                  fontWeight={destination || focused ? 800 : 700}
-                  stroke="#fff"
-                  strokeWidth={4.5}
-                  strokeLinejoin="round"
-                  paintOrder="stroke"
-                  style={{ fontSize: "var(--label-size, 17px)" }}
-                >
-                  {city.name}
-                </text>
+                {marked && !focused && <circle cx={city.x} cy={city.y} r={4.5} fill="#fff" />}
+                {focused ? (
+                  <NameTag city={city} mapWidth={map.width} above={city.y > map.height - 120} />
+                ) : (
+                  <text
+                    {...label}
+                    textAnchor={textAnchor}
+                    fill="var(--foreground)"
+                    fontWeight={marked ? 800 : 700}
+                    stroke="#fff"
+                    strokeWidth={4.5}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    style={{ fontSize: "var(--label-size, 17px)" }}
+                  >
+                    {city.name}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -173,6 +223,39 @@ export function Board({
         ))}
       </div>
     </div>
+  );
+}
+
+/** Space between a name tag and the edge of the map. */
+const EDGE_GAP = 6;
+
+/** A place name that keeps its size on screen at any zoom, and stays on the map. */
+function NameTag({ city, mapWidth, above }: { city: City; mapWidth: number; above: boolean }) {
+  const half = "var(--tag-half, 0px) * var(--tag-scale, 1)";
+  const x = `clamp(${half}, ${city.x}px, ${mapWidth}px - ${half})`;
+  const y = `${city.y + (above ? -28 : 28)}px`;
+  return (
+    <g style={{ transform: `translate(${x}, ${y}) scale(var(--tag-scale, 1))` }}>
+      <rect y={above ? -26 : 0} height={26} rx={6} fill="var(--primary)" />
+      <text
+        ref={(text) => {
+          if (!text) return;
+          // The width depends on the font, so the tag is fitted around the drawn text.
+          const width = text.getComputedTextLength() + 18;
+          const rect = text.previousElementSibling!;
+          rect.setAttribute("x", String(-width / 2));
+          rect.setAttribute("width", String(width));
+          text.parentElement!.style.setProperty("--tag-half", `${width / 2 + EDGE_GAP}px`);
+        }}
+        y={above ? -7.5 : 18.5}
+        textAnchor="middle"
+        fill="#fff"
+        fontWeight={800}
+        fontSize={16}
+      >
+        {city.name}
+      </text>
+    </g>
   );
 }
 

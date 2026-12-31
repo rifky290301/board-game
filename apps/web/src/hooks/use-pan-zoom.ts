@@ -19,8 +19,12 @@ interface Options {
 
 const DRAG_THRESHOLD = 6;
 const EDGE = 24;
-/** Free space around places that are brought into view, wide enough for their labels. */
-const REVEAL_MARGIN = 56;
+/** Free space around places that are brought into view, enough for their name tags. */
+const REVEAL_MARGIN = { x: 64, y: 26 };
+/** Distance on the map between a place and its name tag, which grows with the zoom. */
+const TAG_OFFSET = 28;
+/** The corner at the bottom right that the zoom buttons cover. */
+const BUTTONS = { width: 56, height: 136 };
 
 /**
  * Pan and zoom for an SVG group. The transform is written straight to the DOM,
@@ -60,6 +64,7 @@ export function usePanZoom(
         "--label-size",
         `${Math.min(18, Math.max(16, 11 / k)).toFixed(1)}px`,
       );
+      svgRef.current?.style.setProperty("--tag-scale", (0.85 / k).toFixed(3));
     },
     [fitScale, groupRef, height, svgRef, width],
   );
@@ -194,26 +199,38 @@ export function usePanZoom(
         glideTo(centred(k * factor, { x: (w / 2 - x) / k, y: (h / 2 - y) / k }));
       },
       showAll: () => glideTo(centred(fitScale(), { x: width / 2, y: height / 2 })),
-      /** Moves the map only when one of these places is out of sight. */
+      /** Moves the map only when one of these places cannot be seen well. */
       reveal(points: { x: number; y: number }[]) {
         const { w, h } = size.current;
-        const { k, x, y } = transform.current;
-        const visible = points.every((p) => {
-          const px = p.x * k + x;
-          const py = p.y * k + y;
-          return px > EDGE && px < w - EDGE && py > EDGE && py < h - EDGE;
-        });
-        if (visible || w === 0) return;
+        if (w === 0) return;
+        const mx = REVEAL_MARGIN.x;
+        const marginY = (k: number) => REVEAL_MARGIN.y + TAG_OFFSET * k;
+        const onScreen = ({ k, x, y }: Transform) =>
+          points.map((p) => ({ px: p.x * k + x, py: p.y * k + y }));
+        const clearOfButtons = (at: Transform) =>
+          onScreen(at).every(
+            ({ px, py }) => px + mx < w - BUTTONS.width || py + marginY(at.k) < h - BUTTONS.height,
+          );
+        const my = marginY(transform.current.k);
+        const inSight = onScreen(transform.current).every(
+          ({ px, py }) => px > mx && px < w - mx && py > my && py < h - my,
+        );
+        if (inSight && clearOfButtons(transform.current)) return;
+
         const xs = points.map((p) => p.x);
         const ys = points.map((p) => p.y);
         const [left, right] = [Math.min(...xs), Math.max(...xs)];
         const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-        const scale = Math.min(
-          k,
-          (w - REVEAL_MARGIN * 2) / Math.max(1, right - left),
-          (h - REVEAL_MARGIN * 2) / Math.max(1, bottom - top),
-        );
-        glideTo(centred(scale, { x: (left + right) / 2, y: (top + bottom) / 2 }));
+        const frame = (space: number): Transform => {
+          const k = Math.min(
+            Math.max(transform.current.k, readableScale),
+            (space - mx * 2) / Math.max(1, right - left),
+            (h - REVEAL_MARGIN.y * 2) / (bottom - top + TAG_OFFSET * 2),
+          );
+          return { k, x: space / 2 - ((left + right) / 2) * k, y: h / 2 - ((top + bottom) / 2) * k };
+        };
+        const target = frame(w);
+        glideTo(clearOfButtons(target) ? target : frame(w - BUTTONS.width));
       },
       wasDragged: () => dragged.current,
       /** Converts a screen position to map coordinates. */
@@ -223,6 +240,6 @@ export function usePanZoom(
         return { x: (clientX - box.left - x) / k, y: (clientY - box.top - y) / k, scale: k };
       },
     }),
-    [centred, fitScale, glideTo, height, svgRef, width],
+    [centred, fitScale, glideTo, height, readableScale, svgRef, width],
   );
 }
