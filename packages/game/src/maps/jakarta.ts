@@ -12,6 +12,7 @@ export const jakarta = defineMap({
   id: "jakarta",
   width: 1200,
   height: 1000,
+  centre: { x: 600, y: 470 },
   cities: [
     { id: "pik", name: "PIK", x: 230, y: 120, label: "n" },
     { id: "pluit", name: "Pluit", x: 400, y: 150, label: "n" },

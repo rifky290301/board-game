@@ -6,6 +6,7 @@ import {
   MAX_PLAYERS,
   ROOM_CODE_LENGTH,
   type BotLevel,
+  type MapId,
 } from "@kj/game";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +14,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Board } from "@/components/game/board";
 import { LanguageToggle } from "@/components/language-toggle";
+import { MapPicker } from "@/components/map-picker";
 import { NameField } from "@/components/room/name-field";
 import { RulesDialog } from "@/components/rules-dialog";
 import { SceneToggle } from "@/components/scene-toggle";
@@ -24,37 +26,48 @@ import { usePlayerName } from "@/hooks/use-player-name";
 import { gameClient, useGameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 
-/** A game in progress, to show on the map what you will be building. */
-const SHOWCASE = {
-  view: {
-    mapId: DEFAULT_MAP_ID,
-    tunnels: false,
-    stationOwners: {},
-    owners: {
-      "pik-pluit": 0,
-      "pluit-kotatua-1": 0,
-      "kotatua-monas-1": 0,
-      "monas-hi-1": 0,
-      "hi-kuningan-1": 0,
-      "kuningan-pasarminggu-1": 0,
-      "cengkareng-grogol-1": 1,
-      "grogol-tanahabang-1": 1,
-      "tanahabang-senayan": 1,
-      "senayan-blokm-1": 1,
-      "marunda-gading": 2,
-      "gading-pulogadung-1": 2,
-      "pulogadung-rawamangun-1": 2,
-      "rawamangun-jatinegara": 2,
-      "jatinegara-halim-1": 2,
-      "halim-tmii-1": 2,
-    },
+/** A game in progress on each map, to show what you will be building. */
+const SHOWCASE: Record<MapId, Record<string, number>> = {
+  jakarta: {
+    "pik-pluit": 0,
+    "pluit-kotatua-1": 0,
+    "kotatua-monas-1": 0,
+    "monas-hi-1": 0,
+    "hi-kuningan-1": 0,
+    "kuningan-pasarminggu-1": 0,
+    "cengkareng-grogol-1": 1,
+    "grogol-tanahabang-1": 1,
+    "tanahabang-senayan": 1,
+    "senayan-blokm-1": 1,
+    "marunda-gading": 2,
+    "gading-pulogadung-1": 2,
+    "pulogadung-rawamangun-1": 2,
+    "rawamangun-jatinegara": 2,
+    "jatinegara-halim-1": 2,
+    "halim-tmii-1": 2,
   },
-  seats: [
-    { name: "", color: 0 },
-    { name: "", color: 1 },
-    { name: "", color: 2 },
-  ],
+  jabar: {
+    "bogor-puncak": 0,
+    "puncak-cianjur-1": 0,
+    "padalarang-cianjur": 0,
+    "padalarang-cimahi-1": 0,
+    "cimahi-bandung-1": 0,
+    "bandung-garut-1": 0,
+    "bekasi-karawang-1": 1,
+    "karawang-purwakarta-1": 1,
+    "purwakarta-subang": 1,
+    "subang-kertajati-1": 1,
+    "kertajati-majalengka-1": 1,
+    "majalengka-kuningan": 1,
+    "jayanti-santolo": 2,
+    "santolo-cipatujah": 2,
+    "cipatujah-tasikmalaya": 2,
+    "tasikmalaya-ciamis-1": 2,
+    "ciamis-banjar-1": 2,
+    "banjar-pangandaran-1": 2,
+  },
 };
+const SHOWCASE_SEATS = [0, 1, 2].map((color) => ({ name: "", color }));
 const NOTHING: ReadonlySet<string> = new Set();
 const EXTRA_RULES = ["tunnel", "station"] as const;
 const BOT_COUNTS = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1);
@@ -65,6 +78,7 @@ export function HomeScreen() {
   const { room, connection } = useGameClient();
   const player = usePlayerName();
   const [code, setCode] = useState("");
+  const [mapId, setMapId] = useState<MapId>(DEFAULT_MAP_ID);
   const [bots, setBots] = useState(2);
   const [level, setLevel] = useState<BotLevel>("medium");
   const [extraRules, setExtraRules] = useState<string[]>([]);
@@ -103,8 +117,8 @@ export function HomeScreen() {
           <RulesDialog />
         </div>
         <div>
-          <h1 className="text-5xl leading-none font-extrabold tracking-tighter">{t.appName}</h1>
-          <p className="mt-3 text-lg leading-snug text-pretty">{t.tagline}</p>
+          <h1 className="text-[clamp(2rem,11vw,2.75rem)] leading-none font-extrabold tracking-tighter">{t.appName}</h1>
+          <p className="mt-3 text-lg leading-snug text-pretty">{t.maps[mapId].tagline}</p>
         </div>
 
         {room && (
@@ -118,6 +132,11 @@ export function HomeScreen() {
 
         <NameField name={player.name} onChange={player.setName} missing={player.missing} />
 
+        <section className="flex flex-col gap-1.5">
+          <h2 className="text-sm font-semibold">{t.maps.title}</h2>
+          <MapPicker value={mapId} onChange={setMapId} />
+        </section>
+
         <section className="flex flex-col gap-3">
           <div>
             <h2 className="text-lg font-extrabold">{t.home.withFriends}</h2>
@@ -126,7 +145,7 @@ export function HomeScreen() {
           <div className="flex gap-2">
             <Button
               className="h-12 flex-1 text-base font-bold"
-              onClick={() => enter((name) => ({ type: "createRoom", name }))}
+              onClick={() => enter((name) => ({ type: "createRoom", name, mapId }))}
             >
               {t.home.createRoom}
             </Button>
@@ -201,6 +220,7 @@ export function HomeScreen() {
                 type: "playBots",
                 name,
                 bots: Array(bots).fill(level),
+                mapId,
                 tunnels: extraRules.includes("tunnel"),
                 stations: extraRules.includes("station"),
               }))
@@ -210,7 +230,8 @@ export function HomeScreen() {
           </Button>
           {EXTRA_RULES.filter((rule) => extraRules.includes(rule)).map((rule) => (
             <p key={rule} className="text-sm text-pretty text-muted-foreground">
-              <b className="text-foreground">{t[rule].name}.</b> {t[rule].hint}
+              <b className="text-foreground">{t[rule].name}.</b>{" "}
+              {rule === "tunnel" ? t.maps[mapId].tunnels : t.station.hint}
             </p>
           ))}
         </section>
@@ -221,7 +242,9 @@ export function HomeScreen() {
       </main>
       <div className="h-[26rem] border-t lg:h-auto lg:border-t-0 lg:border-l">
         <Board
-          {...SHOWCASE}
+          key={mapId}
+          view={{ mapId, tunnels: false, stationOwners: {}, owners: SHOWCASE[mapId] }}
+          seats={SHOWCASE_SEATS}
           claimable={NOTHING}
           destinations={NOTHING}
           focus={null}

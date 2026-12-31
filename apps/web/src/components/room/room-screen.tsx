@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CardMapContext } from "@/components/game/card-scene";
 import { GameScreen } from "@/components/game/game-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useErrorToasts } from "@/hooks/use-error-toasts";
@@ -34,7 +35,9 @@ export function RoomScreen({ code }: { code: string }) {
 
   if (room?.code === code) {
     return room.game ? (
-      <GameScreen room={room} game={room.game} onLeave={leave} />
+      <CardMapContext value={room.game.mapId}>
+        <GameScreen room={room} game={room.game} onLeave={leave} />
+      </CardMapContext>
     ) : (
       <Lobby room={room} onLeave={leave} />
     );

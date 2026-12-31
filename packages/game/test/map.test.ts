@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { COLORS, getMap, isConnected, TRAINS_PER_PLAYER } from "../src";
+import { COLORS, getMap, isConnected, MAP_IDS, TRAINS_PER_PLAYER } from "../src";
 import { shortestPath } from "../src/engine/graph";
 
-const map = getMap("jakarta");
+describe.each([...MAP_IDS])("%s map", (mapId) => {
+  const map = getMap(mapId);
 
-describe("jakarta map", () => {
+  test("goes by its own id", () => {
+    expect(map.id).toBe(mapId);
+  });
+
   test("ids are unique", () => {
     for (const list of [map.cities, map.routes, map.tickets]) {
       expect(new Set(list.map((item) => item.id)).size).toBe(list.length);
@@ -13,7 +17,7 @@ describe("jakarta map", () => {
 
   test("every place can be reached and has at least three ways out", () => {
     for (const city of map.cities) {
-      expect(isConnected(map.routes, "monas", city.id)).toBe(true);
+      expect(isConnected(map.routes, map.cities[0]!.id, city.id)).toBe(true);
       const neighbours = new Set(map.routesAt.get(city.id)!.flatMap((r) => [r.a, r.b]));
       expect(neighbours.size - 1).toBeGreaterThanOrEqual(3);
     }
@@ -37,7 +41,7 @@ describe("jakarta map", () => {
 
   test("tunnels cover both halves of a double route", () => {
     const tunnels = map.routes.filter((r) => r.tunnel);
-    expect(tunnels).toHaveLength(6);
+    expect(tunnels.length).toBeGreaterThanOrEqual(6);
     for (const { twin } of tunnels) expect(map.route.get(twin!)!.tunnel).toBe(true);
   });
 

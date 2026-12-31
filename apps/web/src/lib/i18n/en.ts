@@ -1,10 +1,9 @@
 import type { Dictionary } from "./id";
 
 export const en: Dictionary = {
-  appName: "Keliling Jakarta",
-  tagline: "Build train lines from PIK to Cibubur before your friends block the way.",
+  appName: "Keliling Nusantara",
   metaDescription:
-    "A train board game on a map of Jakarta. Play online with friends using a room code, or against bots.",
+    "A train board game on maps of Jakarta and West Java. Play online with friends using a room code, or against bots.",
   colors: {
     red: "red",
     orange: "orange",
@@ -63,6 +62,22 @@ export const en: Dictionary = {
     toDay: "Switch to day",
     toNight: "Switch to night",
   },
+  maps: {
+    title: "Map",
+    label: (name) => `Map of ${name}`,
+    jakarta: {
+      name: "Jakarta",
+      tagline: "Build train lines from PIK to Cibubur before your friends block the way.",
+      tunnels:
+        "The line Kota Tua – Monas – Bundaran HI – Senayan runs underground. You only learn its full price when you claim it.",
+    },
+    jabar: {
+      name: "West Java",
+      tagline: "Build train lines from Bogor to Pangandaran before your friends block the way.",
+      tunnels:
+        "The routes Purwakarta – Padalarang, Cianjur – Sukabumi, Sumedang – Bandung and Banjar – Pangandaran run through mountains. You only learn their full price when you claim them.",
+    },
+  },
   extraRules: "Extra rules",
   cancel: "Cancel",
   loading: "Connecting…",
@@ -96,7 +111,7 @@ export const en: Dictionary = {
     copied: "Invite link copied.",
     copyFailed: "The link could not be copied. Share the room code instead.",
     share: "Share",
-    shareText: (code) => `Let's play Keliling Jakarta! Room code: ${code}`,
+    shareText: (code) => `Let's play Keliling Nusantara! Room code: ${code}`,
     players: (n) => `Players (${n} of 5)`,
     you: "you",
     host: "Host",
@@ -159,7 +174,6 @@ export const en: Dictionary = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     zoomFit: "Show the whole map",
-    map: "Map of Jakarta",
     leave: "Leave",
     leaveTitle: "Leave the game?",
     leaveBody: "A bot will continue for you, and you cannot return to this seat.",
@@ -188,7 +202,6 @@ export const en: Dictionary = {
 
   tunnel: {
     name: "Tunnels",
-    hint: "The line Kota Tua – Monas – Bundaran HI – Senayan runs underground. You only learn its full price when you claim it.",
     routeNote:
       "This is a tunnel. After you pay, three cards are turned over. Each one that matches costs you one more card.",
     title: (a, b) => `Tunnel ${a} – ${b}`,
@@ -271,7 +284,7 @@ export const en: Dictionary = {
   rules: {
     title: "How to play",
     intro:
-      "Collect train cards, claim routes between places in Jakarta, and connect the destinations on your tickets. The most points wins.",
+      "Collect train cards, claim routes on the map, and connect the destinations on your tickets. The most points wins.",
     turnTitle: "Choose one action each turn",
     turn: [
       ["Draw cards", "Take two cards, face up or from the deck. A face-up locomotive counts as two cards."],

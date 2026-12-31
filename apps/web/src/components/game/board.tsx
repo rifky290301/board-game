@@ -6,6 +6,7 @@ import {
   SINGLE_LANE_PLAYERS,
   type City,
   type GameView,
+  type MapId,
   type Route,
   type SeatView,
   type Ticket,
@@ -28,9 +29,8 @@ import { useI18n } from "@/lib/i18n";
 import { OPEN_ROUTE_PAINT, playerColor, playerLine, SYMBOL_PATHS } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
 import type { Scene } from "@/lib/scene/config";
-import { JakartaOutline, JakartaScene } from "./jakarta-scene";
+import { MapOutline, MapScene } from "./scenery";
 
-const CENTRE = { x: 600, y: 470 };
 /** How far from a route or a place a tap still counts, in screen pixels. */
 const TAP_REACH = 20;
 const CITY_TAP_REACH = 36;
@@ -77,7 +77,7 @@ export function Board({
   const panZoom = usePanZoom(svgRef, groupRef, buttonsRef, {
     width: map.width,
     height: map.height,
-    focus: CENTRE,
+    focus: map.centre,
     readableScale: 0.62,
   });
 
@@ -161,7 +161,7 @@ export function Board({
         style={{ cursor: hovered ? "pointer" : "grab" }}
         data-choosing-city={onSelectCity ? true : undefined}
         role="group"
-        aria-label={t.game.map}
+        aria-label={t.maps.label(t.maps[view.mapId].name)}
         onClick={(event) => {
           if (panZoom.wasDragged()) return;
           const id = near(event);
@@ -173,7 +173,7 @@ export function Board({
         onPointerLeave={() => setHovered(null)}
       >
         <g ref={groupRef}>
-          <JakartaScene night={scene === "night"} />
+          <MapScene mapId={view.mapId} night={scene === "night"} />
           {(networkShown || ticketShown) && (
             // Mutes the city, far beyond the edges of the map.
             <rect
@@ -573,7 +573,7 @@ function distanceToLine(px: number, py: number, { x1, y1, x2, y2 }: RouteShape["
 }
 
 /** A small overview that shows where a ticket leads. */
-export function TicketMap({ mapId, ticket }: { mapId: string; ticket: Ticket }) {
+export function TicketMap({ mapId, ticket }: { mapId: MapId; ticket: Ticket }) {
   const { scene } = useScene();
   const map = getMap(mapId);
   const a = map.city.get(ticket.a)!;
@@ -586,7 +586,7 @@ export function TicketMap({ mapId, ticket }: { mapId: string; ticket: Ticket }) 
       data-scene={scene}
       aria-hidden
     >
-      <JakartaOutline night={scene === "night"} />
+      <MapOutline mapId={mapId} night={scene === "night"} />
       <line
         x1={a.x}
         y1={a.y}

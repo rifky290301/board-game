@@ -35,6 +35,8 @@ export interface GameMap {
   id: string;
   width: number;
   height: number;
+  /** What small screens show first. */
+  centre: { x: number; y: number };
   cities: City[];
   routes: Route[];
   tickets: Ticket[];
@@ -49,6 +51,7 @@ interface MapSource {
   id: string;
   width: number;
   height: number;
+  centre: { x: number; y: number };
   cities: City[];
   routes: (
     | [a: string, b: string, length: number, color: RouteColor]
@@ -86,6 +89,7 @@ export function defineMap(source: MapSource): GameMap {
     id: source.id,
     width: source.width,
     height: source.height,
+    centre: source.centre,
     cities: source.cities,
     routes,
     tickets,

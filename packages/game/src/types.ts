@@ -1,3 +1,5 @@
+import type { MapId } from "./maps";
+
 export const COLORS = [
   "red",
   "orange",
@@ -102,7 +104,7 @@ export interface PlayerResult {
 export type Phase = "setup" | "playing" | "finished";
 
 export interface GameState {
-  mapId: string;
+  mapId: MapId;
   /** Whether the tunnel rule is in play. */
   tunnels: boolean;
   /** Whether the station rule is in play. */
@@ -140,7 +142,7 @@ export interface PlayerPublicView {
 
 /** What one player is allowed to know. This is all that clients and bots get. */
 export interface GameView {
-  mapId: string;
+  mapId: MapId;
   /** Whether the tunnel rule is in play. */
   tunnels: boolean;
   /** Whether the station rule is in play. */

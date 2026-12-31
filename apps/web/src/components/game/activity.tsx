@@ -1,12 +1,12 @@
 "use client";
 
-import { getMap, type GameView, type LogEntry, type SeatView } from "@kj/game";
+import { getMap, type GameView, type LogEntry, type MapId, type SeatView } from "@kj/game";
 import { useI18n } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/id";
 import { playerLine } from "@/lib/palette";
 
 /** Names of the two places that a route connects. */
-export function routeEnds(mapId: string, routeId: string): [a: string, b: string] {
+export function routeEnds(mapId: MapId, routeId: string): [a: string, b: string] {
   const map = getMap(mapId);
   const route = map.route.get(routeId)!;
   return [map.city.get(route.a)!.name, map.city.get(route.b)!.name];
@@ -15,7 +15,7 @@ export function routeEnds(mapId: string, routeId: string): [a: string, b: string
 export function describeEvent(
   event: LogEntry,
   seats: SeatView[],
-  mapId: string,
+  mapId: MapId,
   t: Dictionary,
 ): string {
   if (event.type === "marketReset") return t.log.marketReset;

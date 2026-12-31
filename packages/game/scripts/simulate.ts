@@ -1,13 +1,23 @@
 /**
  * Plays bots against each other to check balance.
- *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels] [stations]
+ *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels] [stations] [jabar]
  */
-import { applyAction, chooseBotAction, createGame, mustAct, viewFor, type BotLevel } from "../src";
+import {
+  applyAction,
+  chooseBotAction,
+  createGame,
+  DEFAULT_MAP_ID,
+  MAP_IDS,
+  mustAct,
+  viewFor,
+  type BotLevel,
+} from "../src";
 import { seededRng } from "../src/rng";
 
 const games = Number(process.argv[2] ?? 200);
 const levels = (process.argv[3] ?? "easy,medium,hard").split(",") as BotLevel[];
 const options = process.argv.slice(4);
+const mapId = MAP_IDS.find((id) => options.includes(id)) ?? DEFAULT_MAP_ID;
 const tunnels = options.includes("tunnels");
 const stations = options.includes("stations");
 const rng = seededRng(7);
@@ -19,7 +29,7 @@ let slowest = 0;
 for (let g = 0; g < games; g++) {
   // Rotate seats so that turn order does not favour one level.
   const seats = levels.map((_, i) => (i + g) % levels.length);
-  let state = createGame({ mapId: "jakarta", playerCount: levels.length, tunnels, stations, rng });
+  let state = createGame({ mapId, playerCount: levels.length, tunnels, stations, rng });
   while (state.phase !== "finished") {
     const player = seats.findIndex((_, i) => mustAct(state, i));
     const started = performance.now();

@@ -12,6 +12,7 @@ import { useId } from "react";
 import { toast } from "sonner";
 import { PlayerBadge } from "@/components/game/player-badge";
 import { LanguageToggle } from "@/components/language-toggle";
+import { MapPicker } from "@/components/map-picker";
 import { RulesDialog } from "@/components/rules-dialog";
 import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,14 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
       </section>
 
       <section>
+        <h2 className="mb-2 font-extrabold">{t.maps.title}</h2>
+        <MapPicker
+          value={room.mapId}
+          onChange={youHost ? (mapId) => gameClient.send({ type: "setMap", mapId }) : null}
+        />
+      </section>
+
+      <section>
         <h2 id="turn-time" className="font-extrabold">
           {t.lobby.turnTime}
         </h2>
@@ -159,7 +168,7 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         <h2 className="font-extrabold">{t.extraRules}</h2>
         <ExtraRule
           name={t.tunnel.name}
-          hint={t.tunnel.hint}
+          hint={t.maps[room.mapId].tunnels}
           enabled={room.tunnels}
           onChange={youHost ? (enabled) => gameClient.send({ type: "setTunnels", enabled }) : null}
         />

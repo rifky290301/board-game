@@ -1,14 +1,15 @@
 import type { GameMap } from "./define";
+import { jabar } from "./jabar";
 import { jakarta } from "./jakarta";
 
 export type { City, GameMap, LabelSide, Route, Ticket } from "./define";
 
-const maps: Record<string, GameMap> = { [jakarta.id]: jakarta };
+export const MAP_IDS = ["jakarta", "jabar"] as const;
+export type MapId = (typeof MAP_IDS)[number];
+export const DEFAULT_MAP_ID: MapId = "jakarta";
 
-export const DEFAULT_MAP_ID = jakarta.id;
+const maps: Record<MapId, GameMap> = { jakarta, jabar };
 
-export function getMap(id: string): GameMap {
-  const map = maps[id];
-  if (!map) throw new Error(`Unknown map: ${id}`);
-  return map;
+export function getMap(id: MapId): GameMap {
+  return maps[id];
 }

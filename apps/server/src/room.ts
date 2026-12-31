@@ -15,6 +15,7 @@ import {
   type ClosedReason,
   type ErrorCode,
   type GameState,
+  type MapId,
   type RoomView,
   type ServerMessage,
 } from "@kj/game";
@@ -69,6 +70,7 @@ export class RoomError extends Error {
 export class Room {
   readonly seats: Seat[] = [];
   game: GameState | null = null;
+  mapId: MapId = DEFAULT_MAP_ID;
   turnSeconds: number = DEFAULT_TURN_SECONDS;
   tunnels = false;
   stations = false;
@@ -213,6 +215,12 @@ export class Room {
 
   // ---------------------------------------------------------------- game
 
+  setMap(mapId: MapId) {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    this.mapId = mapId;
+    this.update();
+  }
+
   setTurnSeconds(seconds: number) {
     if (this.game) throw new RoomError("gameAlreadyStarted");
     this.turnSeconds = seconds;
@@ -235,7 +243,7 @@ export class Room {
     if (this.game) throw new RoomError("gameAlreadyStarted");
     if (this.seats.length < MIN_PLAYERS) throw new RoomError("notEnoughPlayers");
     this.game = createGame({
-      mapId: DEFAULT_MAP_ID,
+      mapId: this.mapId,
       playerCount: this.seats.length,
       tunnels: this.tunnels,
       stations: this.stations,
@@ -393,6 +401,7 @@ export class Room {
       })),
       hostId: this.host?.id ?? "",
       youId: seat.id,
+      mapId: this.mapId,
       turnSeconds: this.turnSeconds,
       tunnels: this.tunnels,
       stations: this.stations,

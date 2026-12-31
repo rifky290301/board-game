@@ -92,6 +92,7 @@ export function startServer(options: ServerOptions) {
         if (!roomLimit.take(session.ip)) throw new RoomError("rateLimited");
         const room = rooms.create();
         sit(room, message.name);
+        room.setMap(message.mapId);
         if (message.type === "playBots") {
           for (const level of message.bots) room.addBot(level);
           // Alone against bots there is nobody to keep waiting.
@@ -141,6 +142,8 @@ export function startServer(options: ServerOptions) {
         return room.addBot(message.level);
       case "removeSeat":
         return room.removeSeat(message.seatId);
+      case "setMap":
+        return room.setMap(message.mapId);
       case "setTurnSeconds":
         return room.setTurnSeconds(message.seconds);
       case "setTunnels":

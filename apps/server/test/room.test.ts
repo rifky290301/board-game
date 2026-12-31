@@ -79,6 +79,20 @@ test("a tunnel leaves time to decide, and a bot decides when it runs out", () =>
   jest.useRealTimers();
 });
 
+test("the host picks the map, which stays the same during a game", () => {
+  const room = new Room("TESTS", { botDelayMs: 1000, graceMs: 15_000 });
+  const a = person();
+  room.addPerson("Ani", a);
+  room.addBot("easy");
+  expect(a.room.mapId).toBe("jakarta");
+  room.setMap("jabar");
+  expect(a.room.mapId).toBe("jabar");
+  room.start();
+  expect(a.room.game!.mapId).toBe("jabar");
+  expect(() => room.setMap("jakarta")).toThrow("gameAlreadyStarted");
+  room.dispose();
+});
+
 test("without a timer the game waits, and it pauses while nobody is connected", () => {
   const table = game(0);
   const { room, a, b, seats } = table;

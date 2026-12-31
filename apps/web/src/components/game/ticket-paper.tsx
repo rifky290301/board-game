@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import type { MapId } from "@kj/game";
+import { use, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { CardMapContext } from "./card-scene";
 
 /**
  * A paper ticket with notches where it tears. The caller says where, with `--tear` and
@@ -39,6 +41,15 @@ export function TicketStops({ from, to, className }: { from: string; to: string;
   );
 }
 
+const SKYLINES: Record<MapId, string> = {
+  // Monas between the towers of the city.
+  jakarta:
+    "M0 44V30H8V24H16V44H18V18H28V44H30V27H38V44H42V34H47L45 29H51L52.5 8 54 2 55.5 8 57 29H63L61 34H66V44H70V14L76 9 82 14V44H84V22H93V44H95V30H103V17H112V44H114V26H120V44Z",
+  // Gedung Sate below the mountains.
+  jabar:
+    "M0 44 15 24 21 30 36 12 41 14 46 11 66 38V44ZM58 44V32L62 26H76L82 19H84L85 12V9H82V7H85V5H83V3H85V0H87V3H89V5H87V7H90V9H87V12L88 19H90L96 26H110L114 32V44Z",
+};
+
 /** The skyline printed on the paper, faint enough to read a name on top of it. */
 export function TicketPrint({ className }: { className?: string }) {
   return (
@@ -49,7 +60,7 @@ export function TicketPrint({ className }: { className?: string }) {
       fill="currentColor"
       aria-hidden
     >
-      <path d="M0 44V30H8V24H16V44H18V18H28V44H30V27H38V44H42V34H47L45 29H51L52.5 8 54 2 55.5 8 57 29H63L61 34H66V44H70V14L76 9 82 14V44H84V22H93V44H95V30H103V17H112V44H114V26H120V44Z" />
+      <path d={SKYLINES[use(CardMapContext)]} />
     </svg>
   );
 }

@@ -1,4 +1,4 @@
-import { getMap, type GameMap, type Route } from "../maps";
+import { getMap, type GameMap, type MapId, type Route } from "../maps";
 import type {
   Action,
   Card,
@@ -67,7 +67,7 @@ export class RuleError extends Error {
 const LOG_LIMIT = 60;
 
 export function createGame(options: {
-  mapId: string;
+  mapId: MapId;
   playerCount: number;
   tunnels?: boolean;
   stations?: boolean;

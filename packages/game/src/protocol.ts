@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BOT_LEVELS, type BotLevel } from "./bot";
 import type { RuleErrorCode } from "./engine/game";
+import { DEFAULT_MAP_ID, MAP_IDS, type MapId } from "./maps";
 import { COLORS, type GameView } from "./types";
 
 export const NAME_MAX_LENGTH = 16;
@@ -18,6 +19,7 @@ const name = z
   .pipe(z.string().min(1).max(NAME_MAX_LENGTH));
 const roomCode = z.string().length(ROOM_CODE_LENGTH).toUpperCase();
 const botLevel = z.enum(BOT_LEVELS);
+const mapId = z.enum(MAP_IDS);
 
 const payment = z.object({
   color: z.enum(COLORS).nullable(),
@@ -37,12 +39,13 @@ const action = z.discriminatedUnion("type", [
 ]);
 
 export const clientMessage = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("createRoom"), name }),
+  z.object({ type: z.literal("createRoom"), name, mapId: mapId.default(DEFAULT_MAP_ID) }),
   /** A private game against bots that starts at once. */
   z.object({
     type: z.literal("playBots"),
     name,
     bots: z.array(botLevel).min(1).max(4),
+    mapId: mapId.default(DEFAULT_MAP_ID),
     tunnels: z.boolean().default(false),
     stations: z.boolean().default(false),
   }),
@@ -51,6 +54,7 @@ export const clientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("leave") }),
   z.object({ type: z.literal("addBot"), level: botLevel }),
   z.object({ type: z.literal("removeSeat"), seatId: id }),
+  z.object({ type: z.literal("setMap"), mapId }),
   z.object({
     type: z.literal("setTurnSeconds"),
     seconds: z.union(TURN_SECONDS.map((s) => z.literal(s))),
@@ -84,6 +88,8 @@ export interface RoomView {
   seats: SeatView[];
   hostId: string;
   youId: string;
+  /** The map for the next game in this room, or for the one in progress. */
+  mapId: MapId;
   turnSeconds: number;
   /** Whether games in this room use the tunnel rule. */
   tunnels: boolean;

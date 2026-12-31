@@ -1,6 +1,6 @@
 "use client";
 
-import { getMap, type TicketOffer } from "@kj/game";
+import { getMap, type MapId, type TicketOffer } from "@kj/game";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export function TicketDialog({
   onOpenChange,
   onKeep,
 }: {
-  mapId: string;
+  mapId: MapId;
   offer: TicketOffer;
   open: boolean;
   onOpenChange: (open: boolean) => void;

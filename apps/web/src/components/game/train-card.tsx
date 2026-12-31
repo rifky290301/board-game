@@ -27,7 +27,7 @@ export function CardSymbol({ card, className }: { card: Card; className?: string
   );
 }
 
-/** A train card: a place in Jakarta in the colour of the card, with a train in front. */
+/** A train card: a place on the map in the colour of the card, with a train in front. */
 export function TrainCard({
   card,
   shine = false,

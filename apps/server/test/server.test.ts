@@ -87,7 +87,7 @@ class Client {
 
 async function lobbyOfTwo() {
   const host = await Client.open();
-  host.send({ type: "createRoom", name: "Ani" });
+  host.send({ type: "createRoom", name: "Ani", mapId: "jakarta" });
   await host.until((c) => c.code !== "");
   const guest = await Client.open();
   guest.send({ type: "joinRoom", code: host.code, name: "Budi" });
@@ -238,8 +238,16 @@ describe("playing", () => {
   test("a stale click after the turn has passed is refused", async () => {
     launch();
     const client = await Client.open();
-    client.send({ type: "playBots", name: "Ani", bots: ["easy"], tunnels: false, stations: false });
+    client.send({
+      type: "playBots",
+      name: "Ani",
+      bots: ["easy"],
+      mapId: "jabar",
+      tunnels: false,
+      stations: false,
+    });
     await client.until((c) => c.room?.game != null);
+    expect(client.room!.game!.mapId).toBe("jabar");
     client.send({
       type: "action",
       turn: 1,

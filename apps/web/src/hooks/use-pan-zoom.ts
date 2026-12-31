@@ -8,6 +8,14 @@ interface Transform {
   y: number;
   /** Where a map that is lower than the view rests: 0 in the middle, 1 at the top. */
   lift?: number;
+  /** Room to the right of the map that it may move away from, in screen pixels. */
+  aside?: number;
+}
+
+interface Place {
+  x: number;
+  y: number;
+  name: string;
 }
 
 interface Options {
@@ -23,8 +31,12 @@ const DRAG_THRESHOLD = 6;
 const EDGE = 24;
 /** How far a lifted map goes past the top, where it shows only the sea. */
 const LIFT_EDGE = 30;
-/** Free space around places that are brought into view, enough for their name tags. */
-const REVEAL_MARGIN = { x: 64, y: 26 };
+/** Free space above and below places that are brought into view, enough for their name tags. */
+const REVEAL_MARGIN = 26;
+/** Half the width of a name tag on screen, a little generously. */
+const tagReach = (name: string) => name.length * 4 + 10;
+/** How much smaller than the view the map may get to keep places clear of the buttons. */
+const BESIDE_SCALE = 0.8;
 /** Distance on the map between a place and its name tag, which grows with the zoom. */
 const TAG_OFFSET = 28;
 /** Space between the buttons in the bottom right corner and the places kept clear of them. */
@@ -57,13 +69,22 @@ export function usePanZoom(
     (next: Transform): Transform => {
       const { w, h } = size.current;
       const fit = fitScale();
-      const k = Math.min(Math.max(next.k, fit), Math.max(fit * 3, 1.8));
       const lift = next.lift ?? transform.current.lift ?? 0;
-      const clamp = (value: number, view: number, content: number, shift = 0) =>
-        content <= view
-          ? ((view - content) / 2) * (1 - shift) - LIFT_EDGE * shift
-          : Math.min(EDGE, Math.max(view - content - EDGE, value));
-      return { k, x: clamp(next.x, w, width * k), y: clamp(next.y, h, height * k, lift), lift };
+      const aside = next.aside ?? transform.current.aside ?? 0;
+      const smallest = aside > 0 ? fit * BESIDE_SCALE : fit;
+      const k = Math.min(Math.max(next.k, smallest), Math.max(fit * 3, 1.8));
+      const between = (value: number, most: number, least: number) =>
+        Math.min(most, Math.max(least, value));
+      const [spareX, spareY] = [w - width * k, h - height * k];
+      const x =
+        spareX >= 0
+          ? between(next.x, spareX / 2, Math.min(spareX / 2, spareX - aside))
+          : between(next.x, EDGE, spareX - Math.max(EDGE, aside));
+      const y =
+        spareY >= 0
+          ? (spareY / 2) * (1 - lift) - LIFT_EDGE * lift
+          : between(next.y, EDGE, spareY - EDGE);
+      return { k, x, y, lift, aside };
     },
     [fitScale, height, width],
   );
@@ -87,15 +108,15 @@ export function usePanZoom(
     (px: number, py: number, factor: number) => {
       const { k, x, y } = transform.current;
       const limit = Math.max(fitScale() * 3, 1.8);
-      const next = Math.min(Math.max(k * factor, fitScale()), limit);
+      const next = Math.min(Math.max(k * factor, Math.min(k, fitScale())), limit);
       apply({ k: next, x: px - ((px - x) * next) / k, y: py - ((py - y) * next) / k });
     },
     [apply, fitScale],
   );
 
   const glideTo = useCallback(
-    ({ lift = 0, ...position }: Transform) => {
-      const target = { ...position, lift };
+    ({ lift = 0, aside = 0, ...position }: Transform) => {
+      const target = { ...position, lift, aside };
       cancelAnimationFrame(animation.current);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return apply(target);
       const from = transform.current;
@@ -109,6 +130,7 @@ export function usePanZoom(
           x: mix(from.x, target.x),
           y: mix(from.y, target.y),
           lift: mix(from.lift ?? 0, target.lift),
+          aside: mix(from.aside ?? 0, target.aside),
         });
         if (t < 1) animation.current = requestAnimationFrame(step);
       };
@@ -226,48 +248,49 @@ export function usePanZoom(
       },
       showAll: () => glideTo(centred(fitScale(), { x: width / 2, y: height / 2 })),
       /** Moves the map only when one of these places cannot be seen well. */
-      reveal(points: { x: number; y: number }[]) {
+      reveal(places: Place[]) {
         const { w, h } = size.current;
-        if (w === 0) return;
+        if (w === 0 || places.length === 0) return;
         const buttons = {
           width: (buttonsRef.current?.offsetWidth ?? 0) + BUTTONS_MARGIN,
           height: (buttonsRef.current?.offsetHeight ?? 0) + BUTTONS_MARGIN,
         };
         // A place that is framed right beside the buttons is clear of them, whatever the rounding.
         const [clearX, clearY] = [w - buttons.width + 0.5, h - buttons.height + 0.5];
-        const mx = REVEAL_MARGIN.x;
-        const marginY = (k: number) => REVEAL_MARGIN.y + TAG_OFFSET * k;
+        const marginY = (k: number) => REVEAL_MARGIN + TAG_OFFSET * k;
         const onScreen = ({ k, x, y }: Transform) =>
-          points.map((p) => ({ px: p.x * k + x, py: p.y * k + y }));
+          places.map((p) => ({ px: p.x * k + x, py: p.y * k + y, mx: tagReach(p.name) }));
         const clearOfButtons = (at: Transform) =>
           onScreen(at).every(
-            ({ px, py }) => px + mx < clearX || py + marginY(at.k) < clearY,
+            ({ px, py, mx }) => px + mx < clearX || py + marginY(at.k) < clearY,
           );
         const my = marginY(transform.current.k);
         const inSight = onScreen(transform.current).every(
-          ({ px, py }) => px > mx && px < w - mx && py > my && py < h - my,
+          ({ px, py, mx }) => px > mx && px < w - mx && py > my && py < h - my,
         );
         if (inSight && clearOfButtons(transform.current)) return;
 
-        const xs = points.map((p) => p.x);
-        const ys = points.map((p) => p.y);
-        const [left, right] = [Math.min(...xs), Math.max(...xs)];
+        const left = places.reduce((a, b) => (b.x < a.x ? b : a));
+        const right = places.reduce((a, b) => (b.x > a.x ? b : a));
+        const [leftReach, rightReach] = [tagReach(left.name), tagReach(right.name)];
+        const ys = places.map((p) => p.y);
         const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
         /** Centres the places in this much of the view, from its top left corner. */
-        const frame = (spaceX: number, spaceY: number, lift = 0): Transform => {
+        const frame = (spaceX: number, spaceY: number, lift = 0, aside = 0): Transform => {
           const k = Math.min(
             Math.max(transform.current.k, readableScale),
-            (spaceX - mx * 2) / Math.max(1, right - left),
-            (spaceY - REVEAL_MARGIN.y * 2) / (bottom - top + TAG_OFFSET * 2),
+            (spaceX - leftReach - rightReach) / Math.max(1, right.x - left.x),
+            (spaceY - REVEAL_MARGIN * 2) / (bottom - top + TAG_OFFSET * 2),
           );
           return {
             k,
-            x: spaceX / 2 - ((left + right) / 2) * k,
+            x: (spaceX + leftReach - rightReach) / 2 - ((left.x + right.x) / 2) * k,
             y: spaceY / 2 - ((top + bottom) / 2) * k,
             lift,
+            aside,
           };
         };
-        const beside = frame(w - buttons.width, h);
+        const beside = frame(w - buttons.width, h, 0, buttons.width + rightReach);
         const above = frame(w, h - buttons.height, 1);
         glideTo(
           [frame(w, h), beside, above].find((target) => clearOfButtons(settle(target))) ?? above,

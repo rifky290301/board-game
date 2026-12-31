@@ -1,6 +1,6 @@
 "use client";
 
-import { getMap, type PlayerResult, type RoomView } from "@kj/game";
+import { getMap, type MapId, type PlayerResult, type RoomView } from "@kj/game";
 import { CheckIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +26,7 @@ export function Results({
   onOpenChange,
 }: {
   room: RoomView;
-  mapId: string;
+  mapId: MapId;
   results: PlayerResult[];
   youIndex: number;
   open: boolean;

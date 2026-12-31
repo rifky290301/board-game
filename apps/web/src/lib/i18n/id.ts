@@ -32,7 +32,7 @@ const errors: Record<ErrorCode, string> = {
   decideTunnel: "Tentukan dulu biaya tunnel-nya.",
   noTunnel: "Tidak ada tunnel yang menunggu keputusanmu.",
   noStations: "Stasiunmu sudah habis.",
-  stationTaken: "Kawasan itu sudah punya stasiun.",
+  stationTaken: "Tempat itu sudah punya stasiun.",
   mustAct: "Kamu masih bisa bergerak, jadi tidak bisa lewat.",
   badMessage: "Permintaan tidak dikenali. Coba muat ulang halaman.",
   rateLimited: "Terlalu cepat. Tunggu sebentar lalu coba lagi.",
@@ -54,10 +54,9 @@ const closed: Record<ClosedReason, string> = {
 };
 
 export const id = {
-  appName: "Keliling Jakarta",
-  tagline: "Bangun jalur kereta dari PIK sampai Cibubur, sebelum temanmu menutup jalannya.",
+  appName: "Keliling Nusantara",
   metaDescription:
-    "Board game kereta di peta Jakarta. Main online bersama teman lewat kode room, atau lawan bot.",
+    "Board game kereta di peta Jakarta dan Jawa Barat. Main online bersama teman lewat kode room, atau lawan bot.",
   colors,
   botLevels,
   errors,
@@ -70,6 +69,22 @@ export const id = {
     night: "Mode malam",
     toDay: "Ganti ke siang",
     toNight: "Ganti ke malam",
+  },
+  maps: {
+    title: "Peta",
+    label: (name: string) => `Peta ${name}`,
+    jakarta: {
+      name: "Jakarta",
+      tagline: "Bangun jalur kereta dari PIK sampai Cibubur, sebelum temanmu menutup jalannya.",
+      tunnels:
+        "Jalur Kota Tua – Monas – Bundaran HI – Senayan berada di bawah tanah. Biayanya baru pasti saat diklaim.",
+    },
+    jabar: {
+      name: "Jawa Barat",
+      tagline: "Bangun jalur kereta dari Bogor sampai Pangandaran, sebelum temanmu menutup jalannya.",
+      tunnels:
+        "Jalur Purwakarta – Padalarang, Cianjur – Sukabumi, Sumedang – Bandung, dan Banjar – Pangandaran menembus gunung. Biayanya baru pasti saat diklaim.",
+    },
   },
   extraRules: "Aturan tambahan",
   cancel: "Batal",
@@ -104,7 +119,7 @@ export const id = {
     copied: "Link undangan disalin.",
     copyFailed: "Link tidak bisa disalin. Bagikan kode room-nya saja.",
     share: "Bagikan",
-    shareText: (code: string) => `Main Keliling Jakarta bareng yuk! Kode room: ${code}`,
+    shareText: (code: string) => `Main Keliling Nusantara bareng yuk! Kode room: ${code}`,
     players: (n: number) => `Pemain (${n} dari 5)`,
     you: "kamu",
     host: "Pembuat room",
@@ -167,7 +182,6 @@ export const id = {
     zoomIn: "Perbesar",
     zoomOut: "Perkecil",
     zoomFit: "Tampilkan seluruh peta",
-    map: "Peta Jakarta",
     leave: "Keluar",
     leaveTitle: "Keluar dari permainan?",
     leaveBody: "Bot akan melanjutkan permainanmu, dan kamu tidak bisa kembali ke kursi ini.",
@@ -196,7 +210,6 @@ export const id = {
 
   tunnel: {
     name: "Tunnel",
-    hint: "Jalur Kota Tua – Monas – Bundaran HI – Senayan berada di bawah tanah. Biayanya baru pasti saat diklaim.",
     routeNote:
       "Ini tunnel. Setelah kamu membayar, tiga kartu dibuka. Tiap kartu yang cocok menambah biaya satu kartu.",
     title: (a: string, b: string) => `Tunnel ${a} – ${b}`,
@@ -220,7 +233,7 @@ export const id = {
       `Bangun stasiun, sisa ${left}, biaya ${cost} kartu`,
     price: (n: number) => (n === 1 ? "1 kartu" : `${n} kartu sewarna`),
     idleHint: "Kartu, jalur, tiket, atau stasiun.",
-    chooseHint: "Pilih kawasannya.",
+    chooseHint: "Pilih tempatnya.",
     buildAt: (city: string) => `Bangun stasiun di ${city}`,
     title: (city: string) => `Stasiun di ${city}`,
     cost: (n: number) => (n === 1 ? "Biayanya 1 kartu apa saja." : `Biayanya ${n} kartu sewarna.`),
@@ -279,7 +292,7 @@ export const id = {
   rules: {
     title: "Cara main",
     intro:
-      "Kumpulkan kartu kereta, klaim jalur antarkawasan Jakarta, dan hubungkan tujuan di tiketmu. Poin terbanyak menang.",
+      "Kumpulkan kartu kereta, klaim jalur di peta, dan hubungkan tujuan di tiketmu. Poin terbanyak menang.",
     turnTitle: "Pilih satu aksi tiap giliran",
     turn: [
       ["Ambil kartu", "Ambil dua kartu, dari kartu terbuka atau tumpukan. Lokomotif terbuka dihitung dua kartu."],
@@ -301,7 +314,7 @@ export const id = {
       "Kalau pembuat room mengaktifkannya, jalur bergaris putus-putus adalah tunnel. Setelah kamu membayar, tiga kartu dari tumpukan dibuka. Tiap kartu yang sewarna dengan pembayaranmu, dan tiap lokomotif, menambah biaya satu kartu. Kalau kamu tidak bisa atau tidak mau membayar, kartumu kembali tetapi giliranmu selesai.",
     stationTitle: "Stasiun (pilihan)",
     station:
-      "Kalau pembuat room mengaktifkannya, setiap pemain punya 3 stasiun. Membangun satu stasiun memakai satu giliran dan berharga 1 kartu, lalu 2 dan 3 kartu sewarna. Tiap stasiun meminjam satu jalur lawan yang terhubung ke kawasannya untuk menyelesaikan tiketmu. Jalur pinjaman tidak memberi poin jalur. Stasiun yang tidak dipakai bernilai 4 poin.",
+      "Kalau pembuat room mengaktifkannya, setiap pemain punya 3 stasiun. Membangun satu stasiun memakai satu giliran dan berharga 1 kartu, lalu 2 dan 3 kartu sewarna. Tiap stasiun meminjam satu jalur lawan yang terhubung ke tempatnya untuk menyelesaikan tiketmu. Jalur pinjaman tidak memberi poin jalur. Stasiun yang tidak dipakai bernilai 4 poin.",
     endTitle: "Akhir permainan",
     end: "Saat gerbong seseorang tersisa 2 atau kurang, semua pemain mendapat satu giliran lagi. Tiket yang selesai menambah poin, yang gagal mengurangi poin, dan jalur terpanjang mendapat 10 poin.",
     scoreTitle: "Poin jalur",
