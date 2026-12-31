@@ -150,6 +150,7 @@ export const en: Dictionary = {
     handEmpty: "No cards yet.",
     yourTickets: "Your tickets",
     drawTickets: "Take tickets",
+    ticketsLeft: "left",
     drawTicketsLabel: (n) => `Take new tickets, ${n} left`,
     ticketDone: "Completed",
     activity: "Activity",
@@ -205,6 +206,7 @@ export const en: Dictionary = {
     build: "Build a station",
     buildLabel: (left, cost) =>
       `Build a station, ${left} left, costs ${cost === 1 ? "1 card" : `${cost} cards`}`,
+    price: (n) => (n === 1 ? "1 card" : `${n} matching cards`),
     idleHint: "Cards, route, tickets, or station.",
     chooseHint: "Choose a place.",
     buildAt: (city) => `Build a station at ${city}`,

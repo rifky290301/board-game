@@ -9,7 +9,7 @@ import {
   type Payment,
   type RoomView,
 } from "@kj/game";
-import { HousePlusIcon, LogOutIcon, TicketIcon, TicketPlusIcon } from "lucide-react";
+import { LogOutIcon, TicketIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { RulesDialog } from "@/components/rules-dialog";
@@ -24,6 +24,8 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
+import { playerColor } from "@/lib/palette";
+import { BuildStationButton, DrawTicketsButton, StationHall } from "./action-buttons";
 import { Activity } from "./activity";
 import { Board } from "./board";
 import { Hand } from "./hand";
@@ -136,27 +138,13 @@ export function GameScreen({
       setStationTurn(choosingCity ? null : game.turn);
     },
   };
-  const stationButton = game.stations && (
-    <Button variant="outline" className="h-10 w-full gap-2 font-bold" {...stationButtonProps}>
-      <HousePlusIcon className="size-4.5" />
-      {t.station.build}
-      <span className="font-semibold text-muted-foreground tabular-nums">{stationsLeft}</span>
-    </Button>
-  );
+  const ownColor = playerColor(room.seats[game.you.index]!.color);
   const drawTicketsButton = (
-    <Button
-      variant="outline"
-      className="h-11 w-full gap-2 font-bold lg:h-10"
+    <DrawTicketsButton
+      count={game.ticketDeckCount}
       disabled={!canDrawTickets}
       onClick={drawTickets}
-      aria-label={t.game.drawTicketsLabel(game.ticketDeckCount)}
-    >
-      <TicketPlusIcon className="size-4.5" />
-      {t.game.drawTickets}
-      <span className="font-semibold text-muted-foreground tabular-nums">
-        {game.ticketDeckCount}
-      </span>
-    </Button>
+    />
   );
   const market = (
     <Market
@@ -202,7 +190,7 @@ export function GameScreen({
         />
       </div>
 
-      <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:border-r lg:p-3">
+      <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:border-r lg:p-3">
         <div className="hidden lg:block">
           <p className="text-lg leading-tight font-extrabold tracking-tight">{t.appName}</p>
           <div className="-ml-2 mt-1">{menu}</div>
@@ -233,9 +221,12 @@ export function GameScreen({
               <button
                 type="button"
                 {...stationButtonProps}
-                className="grid size-10.5 place-items-center rounded-lg border bg-card shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:text-muted-foreground/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:hidden"
+                className="group relative grid size-10.5 place-items-center rounded-lg border bg-card shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-primary lg:hidden"
               >
-                <HousePlusIcon className="size-5" />
+                <StationHall color={ownColor} className="h-8 group-disabled:opacity-45" />
+                <span className="absolute -top-1.5 -left-1.5 grid size-4.5 place-items-center rounded-full bg-primary text-[11px] leading-none font-extrabold text-primary-foreground tabular-nums ring-2 ring-white">
+                  {stationsLeft}
+                </span>
               </button>
             )
           }
@@ -252,16 +243,20 @@ export function GameScreen({
 
       <aside className="hidden min-h-0 flex-col gap-4 border-l bg-background p-3 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:flex">
         <Panel title={t.game.market}>{market}</Panel>
+        <div className="flex flex-col gap-3.5">
+          {drawTicketsButton}
+          {game.stations && (
+            <BuildStationButton left={stationsLeft} color={ownColor} {...stationButtonProps} />
+          )}
+        </div>
         <Panel title={t.game.yourTickets} className="min-h-0 flex-1">
           <div className="-m-1 min-h-0 overflow-y-auto p-1">
             <Tickets view={game} focus={focusId} onFocus={setFocusId} />
           </div>
-          {drawTicketsButton}
-          {stationButton}
         </Panel>
       </aside>
 
-      <section className="flex flex-col gap-1.5 border-t bg-background p-1.5 lg:col-start-2 lg:row-start-3 lg:p-3">
+      <section className="flex flex-col gap-1.5 border-t bg-background p-1.5 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:p-3">
         <div className="flex gap-1.5 lg:hidden">
           <div className="flex-1">{market}</div>
           <Button

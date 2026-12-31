@@ -19,22 +19,6 @@ export function CardScene({ card, ...position }: { card: Card } & SVGProps<SVGSV
   );
 }
 
-/** Only the place, for the narrow cards in the hand. */
-export function CardPlace({ card, className }: { card: Card; className?: string }) {
-  const { sky, art, crop = "xMid" } = SCENES[card];
-  return (
-    <svg
-      viewBox="18 0 42 26"
-      className={className}
-      preserveAspectRatio={`${crop}YMax slice`}
-      aria-hidden
-    >
-      <rect width={60} height={40} fill={sky} />
-      {art}
-    </svg>
-  );
-}
-
 function Train({ card }: { card: Card }) {
   const { fill, edge } = cardPaint(card);
   const dark = card === "white" ? "#3f4b58" : edge;
@@ -80,8 +64,6 @@ function Train({ card }: { card: Card }) {
 interface Scene {
   sky: string;
   ground: string;
-  /** Which side to keep when there is no room for the whole place. */
-  crop?: "xMin" | "xMid" | "xMax";
   art: ReactNode;
 }
 
@@ -112,7 +94,6 @@ const SCENES: Record<Card, Scene> = {
   orange: {
     sky: ROUTE_PAINT.orange.fill,
     ground: "#8a3f00",
-    crop: "xMax",
     art: (
       <g>
         <circle cx={37} cy={16} r={11.5} fill="#ffd45e" />
@@ -132,7 +113,6 @@ const SCENES: Record<Card, Scene> = {
   yellow: {
     sky: ROUTE_PAINT.yellow.fill,
     ground: "#8a6400",
-    crop: "xMin",
     art: (
       <g>
         <rect y={24.5} width={60} height={14} fill="#e0b200" />
@@ -165,7 +145,6 @@ const SCENES: Record<Card, Scene> = {
   green: {
     sky: ROUTE_PAINT.green.fill,
     ground: "#0f5223",
-    crop: "xMax",
     art: (
       <g>
         <g fill="#176a2f">
@@ -241,7 +220,6 @@ const SCENES: Record<Card, Scene> = {
   black: {
     sky: ROUTE_PAINT.black.fill,
     ground: "#0a0d11",
-    crop: "xMin",
     art: (
       <g>
         <rect y={25} width={60} height={14} fill="#1a1f26" />

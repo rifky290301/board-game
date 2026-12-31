@@ -1,5 +1,5 @@
 import { COLORS, type Card } from "@kj/game";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cardPaint, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
 import { cn } from "@/lib/utils";
 import { CardScene } from "./card-scene";
@@ -51,6 +51,25 @@ export function TrainCard({
   );
 }
 
+/** A card of which only the edge can be seen, because another one lies on top of it. */
+export function CardEdge({
+  card,
+  className,
+  style,
+}: {
+  card: Card;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <span
+      className={cn(CARD_SHAPE, "bg-white", className)}
+      style={{ boxShadow: cardShadow(cardPaint(card).edge), ...style }}
+      aria-hidden
+    />
+  );
+}
+
 export function CardBack({ className }: { className?: string }) {
   return (
     <Frame
@@ -75,6 +94,12 @@ export function CardBack({ className }: { className?: string }) {
   );
 }
 
+const CARD_SHAPE = "block aspect-[3/2] rounded-[6%/9%]";
+
+function cardShadow(edge: string): string {
+  return `0 0 0 1px ${edge}80, 0 1px 3px 1px rgb(16 38 79 / 0.16)`;
+}
+
 /** Where the picture goes on a card of 66 x 44. */
 const INSIDE = { x: 2.5, y: 2.5, width: 61, height: 39 };
 
@@ -92,8 +117,8 @@ function Frame({
 }) {
   return (
     <span
-      className={cn("relative block aspect-[3/2] rounded-[6%/9%]", className)}
-      style={{ boxShadow: `0 0 0 1px ${edge}80, 0 1px 3px 1px rgb(16 38 79 / 0.16)` }}
+      className={cn("relative", CARD_SHAPE, className)}
+      style={{ boxShadow: cardShadow(edge) }}
       aria-hidden
     >
       <svg viewBox="0 0 66 44" className="block size-full">

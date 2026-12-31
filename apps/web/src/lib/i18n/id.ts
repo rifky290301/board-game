@@ -158,6 +158,7 @@ export const id = {
     handEmpty: "Belum ada kartu.",
     yourTickets: "Tiketmu",
     drawTickets: "Ambil tiket",
+    ticketsLeft: "sisa",
     drawTicketsLabel: (n: number) => `Ambil tiket baru, sisa ${n}`,
     ticketDone: "Selesai",
     activity: "Aktivitas",
@@ -212,6 +213,7 @@ export const id = {
     build: "Bangun stasiun",
     buildLabel: (left: number, cost: number) =>
       `Bangun stasiun, sisa ${left}, biaya ${cost} kartu`,
+    price: (n: number) => (n === 1 ? "1 kartu" : `${n} kartu sewarna`),
     idleHint: "Kartu, jalur, tiket, atau stasiun.",
     chooseHint: "Pilih kawasannya.",
     buildAt: (city: string) => `Bangun stasiun di ${city}`,

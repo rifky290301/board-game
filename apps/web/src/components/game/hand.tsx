@@ -3,15 +3,16 @@
 import { CARDS, type Card, type Hand as HandType } from "@kj/game";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { cardPaint } from "@/lib/palette";
 import { cn } from "@/lib/utils";
-import { CardPlace } from "./card-scene";
-import { CardSymbol, TrainCard } from "./train-card";
+import { CardEdge, CardSymbol, TrainCard } from "./train-card";
 
 /** How many cards of a pile can be seen behind the top one. */
 const VISIBLE_BELOW = 2;
 
-/** Your cards, grouped by colour. Every colour keeps its place so counts are easy to find. */
+/**
+ * Your cards, grouped by colour and always in the same order. Colours that you do not have
+ * keep their place where there is room, and make way for larger cards where there is not.
+ */
 export function Hand({ hand, drawnFrom }: { hand: HandType; drawnFrom: DOMRect | null }) {
   const { t } = useI18n();
   const [known, setKnown] = useState(hand);
@@ -29,71 +30,65 @@ export function Hand({ hand, drawnFrom }: { hand: HandType; drawnFrom: DOMRect |
 
   return (
     <>
-      <ul className="grid grid-cols-9 gap-1 sm:gap-2" aria-label={t.game.hand}>
-        {CARDS.map((card) => (
-          <li key={card} title={t.colors[card]} data-hand={card} className="@container h-12">
-            <Pile card={card} count={hand[card]} />
-            <span className="sr-only">{t.colors[card]}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="@container">
+        <ul
+          className="flex h-12 items-end justify-center gap-1.5 sm:h-16 sm:gap-2.5 @min-[40rem]:h-auto @min-[40rem]:pt-3"
+          aria-label={t.game.hand}
+        >
+          {CARDS.map((card) => (
+            <li
+              key={card}
+              title={t.colors[card]}
+              data-hand={card}
+              className={cn(
+                "@container max-w-14 min-w-0 flex-1 sm:max-w-20 lg:max-w-[min(8rem,14dvh)]",
+                hand[card] === 0 && "hidden @min-[40rem]:block",
+              )}
+            >
+              <span className="sr-only">
+                {hand[card]} {t.colors[card]}
+              </span>
+              <Pile card={card} count={hand[card]} />
+            </li>
+          ))}
+        </ul>
+      </div>
       {flight && <Flight key={flight.id} card={flight.card} from={flight.from} onLand={land} />}
     </>
   );
 }
 
 function Pile({ card, count }: { card: Card; count: number }) {
-  const { fill, edge, ink } = cardPaint(card);
-  const number = (
-    <span
-      key={count}
-      className={cn(
-        "animate-deal leading-none font-extrabold tabular-nums @min-[5rem]:text-lg",
-        count > 9 ? "text-[13px]" : "text-[15px]",
-      )}
-    >
-      {count}
-    </span>
-  );
   if (count === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed text-[#8492a4] @min-[5rem]:flex-row @min-[5rem]:gap-1.5">
-        <CardSymbol
-          card={card}
-          className="size-3.5 opacity-60 grayscale @min-[5rem]:size-4"
-        />
-        {number}
+      <div className="grid aspect-[3/2] place-items-center rounded-lg border-2 border-dashed text-[#8492a4]">
+        <CardSymbol card={card} className="size-4 opacity-60 grayscale @min-[6rem]:size-6" />
       </div>
     );
   }
-  const below = Array.from({ length: Math.min(count - 1, VISIBLE_BELOW) }, (_, i) => i + 1);
+  const below = Math.min(count - 1, VISIBLE_BELOW);
   return (
-    <div
-      className="flex h-full flex-col rounded-lg border-2 border-white bg-white [--step:2px] @min-[5rem]:flex-row @min-[5rem]:[--step:3px]"
-      style={{
-        marginRight: `calc(var(--step) * ${below.length})`,
-        boxShadow: [
-          `0 0 0 1px ${edge}`,
-          ...below.flatMap((n) => {
-            const at = `calc(var(--step) * ${n}) calc(var(--step) * ${-n}) 0`;
-            return [`${at} 0 #fff`, `${at} 1px ${edge}`];
-          }),
-        ].join(", "),
-      }}
-    >
-      <span className="relative min-w-0 flex-1 overflow-hidden rounded-t-[5px] @min-[5rem]:rounded-l-[5px] @min-[5rem]:rounded-tr-none">
-        <CardPlace card={card} className="absolute inset-0 size-full" />
-      </span>
-      <span
-        className="flex h-5 shrink-0 items-center justify-center gap-0.5 rounded-b-[5px] @min-[5rem]:h-full @min-[5rem]:min-w-[46%] @min-[5rem]:gap-1 @min-[5rem]:rounded-r-[5px] @min-[5rem]:rounded-bl-none @min-[5rem]:px-1.5"
-        style={{ background: fill, color: ink }}
-      >
-        <CardSymbol
+    <div className="relative [--step:2px] @min-[4rem]:[--step:3px] @min-[6rem]:[--step:4px]">
+      {/* The lowest card first, so that each one covers the card below it. */}
+      {Array.from({ length: below }, (_, i) => below - i).map((n) => (
+        <CardEdge
+          key={n}
           card={card}
-          className={cn("@min-[5rem]:size-4", count > 9 ? "size-2.5" : "size-3")}
+          className="absolute inset-0"
+          style={{ translate: `calc(var(--step) * ${n}) calc(var(--step) * ${-n})` }}
         />
-        {number}
-      </span>
+      ))}
+      <TrainCard card={card} shine />
+      {count > 1 && (
+        <span
+          key={count}
+          className="absolute -top-2 -right-1.5 grid h-4 min-w-4 animate-deal place-items-center rounded-full bg-primary px-0.75 text-[10px] leading-none font-extrabold text-primary-foreground tabular-nums ring-[1.5px] ring-white @min-[3rem]:h-4.5 @min-[3rem]:min-w-4.5 @min-[3rem]:text-[11px] @min-[4rem]:-top-2.5 @min-[4rem]:-right-2.5 @min-[4rem]:h-5.5 @min-[4rem]:min-w-5.5 @min-[4rem]:px-1 @min-[4rem]:text-[13px] @min-[4rem]:ring-2 @min-[6rem]:-top-3 @min-[6rem]:-right-3 @min-[6rem]:h-7 @min-[6rem]:min-w-7 @min-[6rem]:px-1.5 @min-[6rem]:text-base"
+          data-count
+          aria-hidden
+        >
+          {count}
+        </span>
+      )}
     </div>
   );
 }
@@ -111,7 +106,7 @@ function Flight({ card, from, onLand }: { card: Card; from: DOMRect; onLand: () 
       [
         { transform: "none", opacity: 1 },
         { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 24}px) scale(1.25)`, opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0.2 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width})`, opacity: 1 },
       ],
       { duration: 480, easing: "ease-in-out", fill: "both" },
     );

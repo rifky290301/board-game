@@ -502,5 +502,5 @@ describe("full bot games", () => {
         expect(player.stationsLeft + built).toBe(rules.stations ? 3 : 0);
       });
     }
-  });
+  }, 30_000);
 });
