@@ -18,7 +18,7 @@ Buka alamat yang ditampilkan Next.js (biasanya http://localhost:3000). Server ga
 | `bun run test`                          | Tes aturan, peta, bot, dan server                                                                            |
 | `bun run typecheck`                     | Pemeriksaan tipe semua paket                                                                                 |
 | `bun run lint`                          | Lint aplikasi web                                                                                            |
-| `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan. Tambahkan `tunnels` atau `stations` di akhir untuk aturan tambahan, dan `jabar`, `jateng`, atau `jatim` untuk peta lain. |
+| `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan. Tambahkan `tunnels` atau `stations` di akhir untuk aturan tambahan, dan `jabar`, `jateng`, `jatim`, atau `bali` untuk peta lain. |
 
 Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
@@ -31,7 +31,7 @@ Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 | `apps/web`      | Tampilan Next.js, Tailwind, dan shadcn/ui.                                 |
 
 - Server memeriksa setiap langkah. Browser dan bot hanya menerima data yang boleh dilihat pemain itu.
-- Tiap peta punya satu berkas di `packages/game/src/maps`: `jakarta.ts`, `jabar.ts`, `jateng.ts`, dan `jatim.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
+- Tiap peta punya satu berkas di `packages/game/src/maps`: `jakarta.ts`, `jabar.ts`, `jateng.ts`, `jatim.ts`, dan `bali.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
 - Untuk peta baru, tambahkan berkasnya ke `maps/index.ts`. Pemeriksaan tipe lalu menunjukkan yang masih kurang: gambar latar (`scenery`), gambar kartu (`card-art`), dan teksnya.
 - Tunnel dan stasiun adalah aturan pilihan yang dinyalakan pembuat room, dan mati secara bawaan. Daftar jalur tunnel ada di `tunnels` pada berkas peta yang sama.
 - Tiap pemain memilih mode siang atau malam untuk layarnya sendiri. Latar petanya digambar di `apps/web/src/components/game/scenery`, dan gambar kartunya di folder `card-art` di sebelahnya. Rumah dan pohon menyesuaikan sendiri kalau jalur berubah, sedangkan ikon seperti Monas letaknya tetap.

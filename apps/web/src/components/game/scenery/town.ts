@@ -24,6 +24,8 @@ interface TownPlan {
   map: GameMap;
   /** Nothing is built outside this shape. */
   outline: Point[];
+  /** Other land where houses may stand. */
+  isles?: Point[][];
   /** The coast and the border. */
   edge: Point[];
   /** Rivers and roads. */
@@ -40,7 +42,7 @@ interface TownPlan {
 }
 
 /** Fills the space between the routes. Equal colours share one path, which keeps panning smooth. */
-export function buildTown({ map, outline, edge, lanes, sights, towers, works, reach, mix }: TownPlan): Town {
+export function buildTown({ map, outline, isles = [], edge, lanes, sights, towers, works, reach, mix }: TownPlan): Town {
   const lines = routeShapes(map).map((shape) => shape.line);
   const labels = map.cities.map((city) => {
     const { x, y, textAnchor } = labelPosition(city);
@@ -60,14 +62,15 @@ export function buildTown({ map, outline, edge, lanes, sights, towers, works, re
     }) &&
     map.cities.every((city) => Math.hypot(city.x - x, city.y - y) > margin + 16) &&
     labels.every((l) => x < l.left - margin || x > l.right + margin || y < l.top - margin || y > l.bottom + margin);
-  const isInside = (x: number, y: number) => {
-    let inside = false;
-    outline.forEach(([ax, ay], i) => {
-      const [bx, by] = outline[(i + 1) % outline.length]!;
-      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+  const isInside = (x: number, y: number) =>
+    [outline, ...isles].some((shape) => {
+      let inside = false;
+      shape.forEach(([ax, ay], i) => {
+        const [bx, by] = shape[(i + 1) % shape.length]!;
+        if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+      });
+      return inside;
     });
-    return inside;
-  };
 
   const out: Town = {
     walls: ["", "", ""], shade: "", roof: "", roofCool: "", windows: ["", "", ""], trees: "", treesDark: "",

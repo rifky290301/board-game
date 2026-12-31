@@ -54,6 +54,9 @@ const SKYLINES: Record<MapId, string> = {
   // The bridge to Madura beside a volcano.
   jatim:
     "M0 44Q14 34 20 14L23 17 27 14Q32 32 44 44ZM40 38H120V41H40ZM60 44V4H63V44ZM97 44V4H100V44ZM60 5 41 38H43.4L60 9ZM60 14 48 38H50.4L60 19ZM63 5 79 38H76.6L63 9ZM63 14 72 38H69.6L63 19ZM97 5 81 38H83.4L97 9ZM97 14 88 38H90.4L97 19ZM100 5 119 38H116.6L100 9ZM100 14 112 38H109.6L100 19Z",
+  // A split gate and a temple tower below Agung.
+  bali:
+    "M0 44Q20 32 30 10L34 14 38 10Q46 30 62 44ZM80 44V8L76 11V17L72 19V26L68 28V36L63 38V44ZM86 44V8L90 11V17L94 19V26L98 28V36L103 38V44ZM109 44V40H102L107 36H109V33H103L107.4 29H109V26H104L107.8 22H109V19H105L108.3 15H109V12H106L108.8 8H109V3H113V8H113.2L116 12H113V15H113.7L117 19H113V22H114.2L118 26H113V29H114.6L119 33H113V36H115L120 40H113V44Z",
 };
 
 /** The skyline printed on the paper, faint enough to read a name on top of it. */
@@ -62,7 +65,7 @@ export function TicketPrint({ className }: { className?: string }) {
     <svg
       viewBox="0 0 120 44"
       preserveAspectRatio="xMaxYMax meet"
-      className={cn("pointer-events-none absolute opacity-[0.08]", className)}
+      className={cn("pointer-events-none absolute opacity-[0.1]", className)}
       fill="currentColor"
       aria-hidden
     >

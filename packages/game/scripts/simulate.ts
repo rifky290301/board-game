@@ -1,6 +1,6 @@
 /**
  * Plays bots against each other to check balance.
- *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels] [stations] [jabar, jateng or jatim]
+ *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels] [stations] [jabar, jateng, jatim or bali]
  */
 import {
   applyAction,

@@ -42,7 +42,8 @@ export function MapPicker({
         <ToggleGroupItem
           key={mapId}
           value={mapId}
-          className="h-auto min-w-0 justify-start gap-1.5 bg-card p-1 text-left sm:gap-2 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          // An odd map out at the end gets the whole row.
+          className="h-auto min-w-0 justify-start gap-1.5 bg-card p-1 text-left font-bold last:odd:col-span-2 sm:gap-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         >
           <span className="block h-12 w-14 shrink-0 sm:w-16">
             <Thumbnail mapId={mapId} />

@@ -35,11 +35,15 @@ interface ProvincePlan {
   eastBorder: Point[];
   /** Whether the land ends at the eastern border, with sea behind it. */
   eastIsCoast?: boolean;
+  /** Whether there is sea behind the western border as well, which makes it an island. */
+  westIsCoast?: boolean;
   /** From the southern coast to the northern one. */
   westBorder: Point[];
   /** Larger islands, as closed shapes, and those of the neighbours. */
   isles?: Point[][];
   farIsles?: Point[][];
+  /** Whether there are places on all of those too, so that they need houses. */
+  islesHaveTowns?: boolean;
   highlands: string;
   /** The main river comes first. */
   rivers: Point[][];
@@ -77,12 +81,15 @@ export function drawProvince(plan: ProvincePlan) {
   const { northShore, southShore, eastBorder, westBorder, Sights } = plan;
   const north = [...plan.northBeyond[0], ...northShore];
   const south = [...plan.southBeyond[0], ...southShore];
-  const coasts = plan.eastIsCoast
-    ? [curve([...north, ...eastBorder, ...south.toReversed()]).d]
-    : [curve([...north, ...plan.northBeyond[1]]).d, curve([...south, ...plan.southBeyond[1]]).d];
-  const coast = coasts.join("");
   const outline = [...northShore, ...eastBorder, ...southShore.toReversed(), ...westBorder];
   const province = curve(outline, true);
+  const coasts = plan.westIsCoast
+    ? [province.d]
+    : plan.eastIsCoast
+      ? [curve([...north, ...eastBorder, ...south.toReversed()]).d]
+      : [curve([...north, ...plan.northBeyond[1]]).d, curve([...south, ...plan.southBeyond[1]]).d];
+  const coast = coasts.join("");
+  const townIsles = plan.islesHaveTowns ? [...(plan.isles ?? []), ...(plan.farIsles ?? [])] : [];
   const isles = (plan.isles ?? []).map((points) => curve(points, true).d).join("");
   const farIsles = (plan.farIsles ?? []).map((points) => curve(points, true).d).join("");
   // Everything that is not land.
@@ -97,7 +104,8 @@ export function drawProvince(plan: ProvincePlan) {
     (town ??= buildTown({
       map: getMap(plan.id),
       outline,
-      edge: province.samples,
+      isles: townIsles,
+      edge: [province, ...townIsles.map((points) => curve(points, true))].flatMap((c) => c.samples),
       lanes: [...rivers, ...roads].flatMap((c) => c.samples),
       sights: [
         ...plan.volcanoes.map(([x, y, w, h]) => [x, y - h / 2, w * 0.55] as const),

@@ -1,6 +1,7 @@
 import { DEFAULT_MAP_ID, type Card, type MapId } from "@kj/game";
 import { createContext, use, type SVGProps } from "react";
 import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
+import { BALI_CARDS } from "./card-art/bali";
 import { JABAR_CARDS } from "./card-art/jabar";
 import { JAKARTA_CARDS } from "./card-art/jakarta";
 import { JATENG_CARDS } from "./card-art/jateng";
@@ -11,6 +12,7 @@ const CARD_ART = {
   jabar: JABAR_CARDS,
   jateng: JATENG_CARDS,
   jatim: JATIM_CARDS,
+  bali: BALI_CARDS,
 };
 
 /** The map in play, since every map has its own pictures on the cards. */

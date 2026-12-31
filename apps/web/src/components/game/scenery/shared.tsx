@@ -465,6 +465,22 @@ export function Turtle({ c }: { c: Colors }) {
   );
 }
 
+/** A bull that runs or stands to the right; the feet are at 0, 0. */
+export function Bull({ fill, horn, run }: { fill: string; horn: string; run?: boolean }) {
+  return (
+    <>
+      <path
+        d={run ? "M-9 -8-17 -1M-5 -7-8 1M9 -7 17 0M6 -7 11 1" : "M-9 -8V0M-4 -7V0M5 -7V0M10 -8V0"}
+        stroke={fill}
+        strokeWidth={3.2}
+      />
+      <path d="M-12 -14Q-12 -19 -5 -18Q3 -21 11 -18L17 -22 23 -18Q24 -14 19 -13L14 -10Q10 -5 3 -6H-7Q-12 -7 -12 -14Z" fill={fill} />
+      <path d="M-12 -15Q-17 -13 -16 -7" fill="none" stroke={fill} strokeWidth={1.6} />
+      <path d="M16 -21Q14 -27 19 -28M19 -20.5Q20 -26 24 -26" fill="none" stroke={horn} strokeWidth={1.8} />
+    </>
+  );
+}
+
 /** A parasol on the beach. */
 export function Parasol({ c }: { c: Colors }) {
   return (

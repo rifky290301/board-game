@@ -1,11 +1,24 @@
 import type { MapId } from "@kj/game";
+import { BaliOutline, BaliScene } from "./bali";
 import { JabarOutline, JabarScene } from "./jabar";
 import { JakartaOutline, JakartaScene } from "./jakarta";
 import { JatengOutline, JatengScene } from "./jateng";
 import { JatimOutline, JatimScene } from "./jatim";
 
-const SCENES = { jakarta: JakartaScene, jabar: JabarScene, jateng: JatengScene, jatim: JatimScene };
-const OUTLINES = { jakarta: JakartaOutline, jabar: JabarOutline, jateng: JatengOutline, jatim: JatimOutline };
+const SCENES = {
+  jakarta: JakartaScene,
+  jabar: JabarScene,
+  jateng: JatengScene,
+  jatim: JatimScene,
+  bali: BaliScene,
+};
+const OUTLINES = {
+  jakarta: JakartaOutline,
+  jabar: JabarOutline,
+  jateng: JatengOutline,
+  jatim: JatimOutline,
+  bali: BaliOutline,
+};
 
 /** The picture below the routes. */
 export function MapScene({ mapId, night }: { mapId: MapId; night: boolean }) {
