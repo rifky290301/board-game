@@ -56,7 +56,7 @@ const closed: Record<ClosedReason, string> = {
 export const id = {
   appName: "Keliling Nusantara",
   metaDescription:
-    "Board game kereta di peta Jakarta dan Jawa Barat. Main online bersama teman lewat kode room, atau lawan bot.",
+    "Board game kereta di peta Jakarta, Jawa Barat, dan Jawa Tengah. Main online bersama teman lewat kode room, atau lawan bot.",
   colors,
   botLevels,
   errors,
@@ -84,6 +84,12 @@ export const id = {
       tagline: "Bangun jalur kereta dari Bogor sampai Pangandaran, sebelum temanmu menutup jalannya.",
       tunnels:
         "Jalur Purwakarta – Padalarang, Cianjur – Sukabumi, Sumedang – Bandung, dan Banjar – Pangandaran menembus gunung. Biayanya baru pasti saat diklaim.",
+    },
+    jateng: {
+      name: "Jawa Tengah",
+      tagline: "Bangun jalur kereta dari Karimunjawa sampai Parangtritis, sebelum temanmu menutup jalannya.",
+      tunnels:
+        "Jalur Semarang – Ambarawa – Magelang, Purwokerto – Cilacap, dan Purwokerto – Kebumen menembus gunung. Biayanya baru pasti saat diklaim.",
     },
   },
   extraRules: "Aturan tambahan",

@@ -33,8 +33,15 @@ const EDGE = 24;
 const LIFT_EDGE = 30;
 /** Free space above and below places that are brought into view, enough for their name tags. */
 const REVEAL_MARGIN = 26;
-/** Half the width of a name tag on screen, a little generously. */
-const tagReach = (name: string) => name.length * 4 + 10;
+/** Half the width that every name tag takes on screen, measured in the font of the map. */
+function tagReaches(places: Place[], svg: SVGSVGElement): Map<string, number> {
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.font = `800 16px ${getComputedStyle(svg).fontFamily}`;
+  // The tag adds 18 pixels around the name and is drawn at 0.85 of its size.
+  return new Map(
+    places.map(({ name }) => [name, ((context.measureText(name).width + 18) * 0.85) / 2 + 2]),
+  );
+}
 /** How much smaller than the view the map may get to keep places clear of the buttons. */
 const BESIDE_SCALE = 0.8;
 /** Distance on the map between a place and its name tag, which grows with the zoom. */
@@ -250,7 +257,8 @@ export function usePanZoom(
       /** Moves the map only when one of these places cannot be seen well. */
       reveal(places: Place[]) {
         const { w, h } = size.current;
-        if (w === 0 || places.length === 0) return;
+        if (w === 0 || places.length === 0 || !svgRef.current) return;
+        const reaches = tagReaches(places, svgRef.current);
         const buttons = {
           width: (buttonsRef.current?.offsetWidth ?? 0) + BUTTONS_MARGIN,
           height: (buttonsRef.current?.offsetHeight ?? 0) + BUTTONS_MARGIN,
@@ -259,7 +267,7 @@ export function usePanZoom(
         const [clearX, clearY] = [w - buttons.width + 0.5, h - buttons.height + 0.5];
         const marginY = (k: number) => REVEAL_MARGIN + TAG_OFFSET * k;
         const onScreen = ({ k, x, y }: Transform) =>
-          places.map((p) => ({ px: p.x * k + x, py: p.y * k + y, mx: tagReach(p.name) }));
+          places.map((p) => ({ px: p.x * k + x, py: p.y * k + y, mx: reaches.get(p.name)! }));
         const clearOfButtons = (at: Transform) =>
           onScreen(at).every(
             ({ px, py, mx }) => px + mx < clearX || py + marginY(at.k) < clearY,
@@ -272,7 +280,7 @@ export function usePanZoom(
 
         const left = places.reduce((a, b) => (b.x < a.x ? b : a));
         const right = places.reduce((a, b) => (b.x > a.x ? b : a));
-        const [leftReach, rightReach] = [tagReach(left.name), tagReach(right.name)];
+        const [leftReach, rightReach] = [reaches.get(left.name)!, reaches.get(right.name)!];
         const ys = places.map((p) => p.y);
         const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
         /** Centres the places in this much of the view, from its top left corner. */

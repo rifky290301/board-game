@@ -19,7 +19,9 @@ export function MapPicker({
   if (!onChange) {
     return (
       <div className="flex items-center gap-3 font-bold">
-        <Thumbnail mapId={value} />
+        <span className="block h-12 w-16">
+          <Thumbnail mapId={value} />
+        </span>
         {t.maps[value].name}
       </div>
     );
@@ -29,7 +31,7 @@ export function MapPicker({
       aria-label={t.maps.title}
       variant="outline"
       spacing={1}
-      className="grid w-full grid-cols-2"
+      className="grid w-full grid-cols-3"
       value={[value]}
       onValueChange={([next]) => {
         const mapId = MAP_IDS.find((id) => id === next);
@@ -40,9 +42,11 @@ export function MapPicker({
         <ToggleGroupItem
           key={mapId}
           value={mapId}
-          className="h-auto justify-start gap-2.5 bg-card p-1.5 text-left font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          className="h-auto min-w-0 flex-col gap-1 bg-card p-1 pb-1.5 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         >
-          <Thumbnail mapId={mapId} />
+          <span className="block h-16 w-full">
+            <Thumbnail mapId={mapId} />
+          </span>
           {t.maps[mapId].name}
         </ToggleGroupItem>
       ))}
@@ -50,15 +54,15 @@ export function MapPicker({
   );
 }
 
+/** Fills its box. The sea and the neighbours go on past the edges of the map. */
 function Thumbnail({ mapId }: { mapId: MapId }) {
   const { scene } = useScene();
   const map = getMap(mapId);
   return (
     <svg
       viewBox={`0 0 ${map.width} ${map.height}`}
-      preserveAspectRatio="xMidYMid slice"
       // Buttons resize every picture inside them that has no `size-` of its own.
-      className="size-12 shrink-0 rounded-md"
+      className="size-full rounded-md"
       data-map={mapId}
       aria-hidden
     >

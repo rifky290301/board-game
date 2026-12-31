@@ -3,8 +3,9 @@ import { createContext, use, type SVGProps } from "react";
 import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
 import { JABAR_CARDS } from "./card-art/jabar";
 import { JAKARTA_CARDS } from "./card-art/jakarta";
+import { JATENG_CARDS } from "./card-art/jateng";
 
-const CARD_ART = { jakarta: JAKARTA_CARDS, jabar: JABAR_CARDS };
+const CARD_ART = { jakarta: JAKARTA_CARDS, jabar: JABAR_CARDS, jateng: JATENG_CARDS };
 
 /** The map in play, since every map has its own pictures on the cards. */
 export const CardMapContext = createContext<MapId>(DEFAULT_MAP_ID);
@@ -15,13 +16,13 @@ export const CardMapContext = createContext<MapId>(DEFAULT_MAP_ID);
  * Each scene uses few, large shapes, because cards are under 50 pixels wide on phones.
  */
 export function CardScene({ card, ...position }: { card: Card } & SVGProps<SVGSVGElement>) {
-  const { sky, ground, art } = CARD_ART[use(CardMapContext)][card];
+  const { sky, ground, art, train } = CARD_ART[use(CardMapContext)][card];
   return (
     <svg viewBox="0 0 60 40" preserveAspectRatio="xMaxYMax slice" {...position}>
       <rect width={60} height={40} fill={sky} />
       {art}
       <rect y={36} width={60} height={4} fill={ground} />
-      <Train card={card} />
+      {train ?? <Train card={card} />}
     </svg>
   );
 }

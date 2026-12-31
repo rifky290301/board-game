@@ -6,6 +6,8 @@ export interface CardArt {
   sky: string;
   ground: string;
   art: ReactNode;
+  /** Drawn instead of the usual train. */
+  train?: ReactNode;
 }
 
 export const JAKARTA_CARDS: Record<Card, CardArt> = {

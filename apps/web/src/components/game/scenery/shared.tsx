@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Town } from "./town";
 
 export type Point = [x: number, y: number];
@@ -360,5 +361,124 @@ export function Plane({ c, night }: { c: Colors; night: boolean }) {
       </g>
       {night && <path d="M-34 28 42 12M-38 15 36 -1" stroke="#ffd27a" strokeWidth={2} strokeDasharray="0.1 9" fill="none" />}
     </>
+  );
+}
+
+/** The lights of the big cities. */
+export function CityGlow({ at }: { at: readonly (readonly [x: number, y: number, reach: number])[] }) {
+  return (
+    <>
+      <radialGradient id="town-glow">
+        <stop offset="0" stopColor="#ffb75e" stopOpacity={0.2} />
+        <stop offset="1" stopColor="#ffb75e" stopOpacity={0} />
+      </radialGradient>
+      {at.map(([x, y, r]) => (
+        <circle key={x} cx={x} cy={y} r={r} fill="url(#town-glow)" />
+      ))}
+    </>
+  );
+}
+
+/** A mountain with an open top; the foot is at 0, 0. */
+export function Volcano({
+  c,
+  night,
+  width: w,
+  height: h,
+  smoke,
+}: {
+  c: Colors;
+  night: boolean;
+  width: number;
+  height: number;
+  smoke?: boolean;
+}) {
+  const half = w / 2;
+  const rim = w * 0.1;
+  return (
+    <>
+      {smoke && (
+        <path
+          d={`M0 ${-h}q-7 -5 -1 -10q7 -4 1 -10q-4 -5 3 -8`}
+          fill="none"
+          stroke={night ? c.metal : "#fff"}
+          strokeWidth={4.5}
+          opacity={night ? 0.5 : 0.85}
+        />
+      )}
+      <path
+        d={`M${-half} 0Q${-half * 0.42} ${-h * 0.3} ${-rim} ${-h}L${-rim * 0.2} ${-h + 3} ${rim} ${-h}Q${half * 0.42} ${-h * 0.3} ${half} 0Z`}
+        fill={c.tree}
+      />
+      <path
+        d={`M${-rim * 0.2} ${-h + 3}L${rim} ${-h}Q${half * 0.42} ${-h * 0.3} ${half} 0H${half * 0.12}Q${half * 0.16} ${-h * 0.4} ${-rim * 0.2} ${-h + 3}Z`}
+        fill={c.treeDark}
+      />
+      <path
+        d={`M${-half * 0.5} ${-h * 0.16}Q${-half * 0.3} ${-h * 0.3} ${-half * 0.22} ${-h * 0.52}M${half * 0.6} ${-h * 0.1}Q${half * 0.4} ${-h * 0.24} ${half * 0.32} ${-h * 0.42}`}
+        fill="none"
+        stroke={c.shade}
+        strokeOpacity={0.3}
+        strokeWidth={1.4}
+      />
+    </>
+  );
+}
+
+/** A narrow boat with outriggers. */
+export function FishingBoat({ c, night }: { c: Colors; night: boolean }) {
+  return (
+    <>
+      <path d="M-15 -2Q0 6 15 -2L11 4H-11Z" fill={c.boxes[0]} />
+      <path d="M-12 8H12M-7 1V8M7 1V8" fill="none" stroke={c.metal} strokeWidth={1.2} />
+      <path d="M0 0V-20" stroke={c.metal} strokeWidth={1.4} />
+      <path d="M1.5 -19Q12 -10 11 -3H1.5Z" fill={c.white} />
+      {night && <circle cy={-21} r={1.8} fill={c.window} />}
+    </>
+  );
+}
+
+/** A waterfall over a green cliff. */
+export function Waterfall({ c, night }: { c: Colors; night: boolean }) {
+  const line = outline(c, night);
+  return (
+    <>
+      <path d="M-26 0V-24Q-16 -36 0 -34Q18 -36 27 -22V0Z" fill={c.treeDark} />
+      <path d="M-13 0V-28H15V0Z" fill={c.walls[2]} {...line} />
+      <path d="M-8 -28Q-9 -14 -10 1H-3Q-2 -14 -2 -28ZM3 -28Q4 -14 4 1H11Q9 -14 8 -28Z" fill={c.white} />
+      <ellipse cy={2} rx={22} ry={5} fill={c.river} />
+      <Tree c={c} x={-23} y={-22} size={7} />
+      <Tree c={c} x={23} y={-22} size={6} />
+    </>
+  );
+}
+
+/** A sea turtle. */
+export function Turtle({ c }: { c: Colors }) {
+  return (
+    <>
+      <path d="M-9 -4-15 -9M8 -4 14 -10M-8 4-13 9M8 4 13 8" stroke={c.treeDark} strokeWidth={4} />
+      <circle cx={13} cy={0} r={3.6} fill={c.treeDark} />
+      <ellipse rx={11} ry={7.5} fill={c.tree} />
+      <path d="M-5 -4 0 -6 5 -4V3L0 5-5 3Z" fill="none" stroke={c.treeDark} strokeWidth={1.4} />
+    </>
+  );
+}
+
+/** A parasol on the beach. */
+export function Parasol({ c }: { c: Colors }) {
+  return (
+    <>
+      <path d="M0 4V-14" stroke={c.metal} strokeWidth={1.6} />
+      <path d="M-12 -11Q-10 -21 0 -22Q10 -21 12 -11Q6 -14 0 -11Q-6 -14 -12 -11Z" fill={c.boxes[0]} />
+      <path d="M-4 -12Q-4 -19 0 -22Q4 -19 4 -12Q2 -13 0 -11Q-2 -13 -4 -12Z" fill={c.white} />
+    </>
+  );
+}
+
+/** Puts a drawing on the map. */
+export function at(x: number, y: number, art: ReactNode, size = 1) {
+  return (
+    <g transform={`translate(${x} ${y})${size === 1 ? "" : ` scale(${size})`}`}>{art}</g>
   );
 }
