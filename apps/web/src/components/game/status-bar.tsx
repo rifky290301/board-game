@@ -13,12 +13,15 @@ import { PlayerBadge } from "./player-badge";
 /** Says whose turn it is and what to do, like the sign above a platform. */
 export function StatusBar({
   room,
+  canClaim,
   onReopenTickets,
   onShowResults,
   onCancelStation,
   onOpenMenu,
 }: {
   room: RoomView;
+  /** Whether the map frames any routes that the player can claim now. */
+  canClaim: boolean;
   /** Set while the player is choosing a place for a station. */
   onCancelStation: (() => void) | null;
   onReopenTickets: (() => void) | null;
@@ -36,6 +39,8 @@ export function StatusBar({
 
   let title: string;
   let detail: string;
+  // Phones have room for one hint only, and what the frames mean is the harder one to guess.
+  let claimHint = "";
   if (game.phase === "finished") {
     title = t.game.finished;
     detail = "";
@@ -44,6 +49,7 @@ export function StatusBar({
     const names = room.seats.filter((_, i) => game.players[i]!.choosingTickets).map((s) => s.name);
     detail = game.you.offer ? "" : t.game.waitingTickets(names.join(", "));
   } else if (myTurn) {
+    if (canClaim && !onCancelStation) claimHint = t.game.claimHint;
     title = game.you.offer ? t.game.choosing : t.game.yourTurn;
     detail = game.you.offer
       ? ""
@@ -86,7 +92,16 @@ export function StatusBar({
               myTurn ? "text-white/85" : "text-muted-foreground",
             )}
           >
-            {connection === "open" ? detail : t.reconnecting}
+            {connection !== "open" ? (
+              t.reconnecting
+            ) : claimHint ? (
+              <>
+                <span className="max-lg:hidden">{detail} </span>
+                {claimHint}
+              </>
+            ) : (
+              detail
+            )}
           </p>
         )}
       </div>

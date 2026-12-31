@@ -11,7 +11,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { SLOT_HEIGHT } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
+import { ROUTE_PAINT } from "@/lib/palette";
 
 export function RulesDialog({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
@@ -62,6 +64,25 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
             ))}
           </dl>
         </section>
+        <section>
+          <h3 className="font-extrabold">{rules.marksTitle}</h3>
+          <dl className="mt-1 flex flex-col gap-2">
+            {(
+              [
+                ["claimable", rules.claimableMark, rules.claimable],
+                ["tunnel", rules.tunnelMark, rules.tunnelRoute],
+              ] as const
+            ).map(([mark, name, text]) => (
+              <div key={mark} className="grid grid-cols-[auto_1fr] items-center gap-x-3">
+                <RouteSample mark={mark} />
+                <div>
+                  <dt className="font-bold">{name}</dt>
+                  <dd className="text-muted-foreground">{text}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
+        </section>
         {sections.map(([name, text]) => (
           <section key={name}>
             <h3 className="font-extrabold">{name}</h3>
@@ -90,5 +111,37 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
         </section>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A short grey route, drawn with the same mark as on the map. */
+function RouteSample({ mark }: { mark: "claimable" | "tunnel" }) {
+  const claimable = mark === "claimable";
+  const { fill, edge } = ROUTE_PAINT.any;
+  return (
+    <svg viewBox="0 0 68 28" className="w-17 rounded-md border bg-(--city)" aria-hidden>
+      <line
+        x1={5}
+        x2={63}
+        y1={14}
+        y2={14}
+        stroke={claimable ? "var(--primary)" : "var(--tunnel)"}
+        strokeWidth={SLOT_HEIGHT + (claimable ? 6 : 12)}
+        strokeDasharray={claimable ? undefined : "4 4"}
+      />
+      {[8, 35].map((x) => (
+        <rect
+          key={x}
+          x={x}
+          y={14 - SLOT_HEIGHT / 2}
+          width={25}
+          height={SLOT_HEIGHT}
+          rx={3.5}
+          fill={fill}
+          stroke={claimable ? "#fff" : edge}
+          strokeWidth={claimable ? 1.2 : 1.6}
+        />
+      ))}
+    </svg>
   );
 }

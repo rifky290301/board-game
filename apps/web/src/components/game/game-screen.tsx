@@ -185,6 +185,7 @@ export function GameScreen({
       <div className="border-b lg:col-start-2">
         <StatusBar
           room={room}
+          canClaim={claimable.size > 0}
           onReopenTickets={offer && minimized === offerKey ? () => setMinimized(null) : null}
           onShowResults={showResults && minimized === "results" ? () => setMinimized(null) : null}
           onCancelStation={choosingCity ? closeStation : null}
