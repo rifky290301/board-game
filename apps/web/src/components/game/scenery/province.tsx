@@ -35,15 +35,17 @@ interface ProvincePlan {
   eastBorder: Point[];
   /** Whether the land ends at the eastern border, with sea behind it. */
   eastIsCoast?: boolean;
-  /** Whether there is sea behind the western border as well, which makes it an island. */
+  /** The same for the western border. With both it is an island. */
   westIsCoast?: boolean;
   /** From the southern coast to the northern one. */
   westBorder: Point[];
   /** Larger islands, as closed shapes, and those of the neighbours. */
   isles?: Point[][];
   farIsles?: Point[][];
-  /** Whether there are places on all of those too, so that they need houses. */
-  islesHaveTowns?: boolean;
+  /** Other land with places on it, so that it needs houses too. */
+  townsBeyond?: Point[][];
+  /** Whether land reaches into the north, so that the ships have to pass behind it. */
+  shipsPassBehind?: boolean;
   highlands: string;
   /** The main river comes first. */
   rivers: Point[][];
@@ -83,17 +85,22 @@ export function drawProvince(plan: ProvincePlan) {
   const south = [...plan.southBeyond[0], ...southShore];
   const outline = [...northShore, ...eastBorder, ...southShore.toReversed(), ...westBorder];
   const province = curve(outline, true);
-  const coasts = plan.westIsCoast
-    ? [province.d]
-    : plan.eastIsCoast
-      ? [curve([...north, ...eastBorder, ...south.toReversed()]).d]
-      : [curve([...north, ...plan.northBeyond[1]]).d, curve([...south, ...plan.southBeyond[1]]).d];
+  const northToEast = [...north, ...plan.northBeyond[1]];
+  const southToEast = [...south, ...plan.southBeyond[1]];
+  const coasts =
+    plan.westIsCoast && plan.eastIsCoast
+      ? [province.d]
+      : plan.westIsCoast
+        ? [curve([...northToEast.toReversed(), ...westBorder.toReversed(), ...southToEast]).d]
+        : plan.eastIsCoast
+          ? [curve([...north, ...eastBorder, ...south.toReversed()]).d]
+          : [curve(northToEast).d, curve(southToEast).d];
   const coast = coasts.join("");
-  const townIsles = plan.islesHaveTowns ? [...(plan.isles ?? []), ...(plan.farIsles ?? [])] : [];
+  const townsBeyond = plan.townsBeyond ?? [];
   const isles = (plan.isles ?? []).map((points) => curve(points, true).d).join("");
   const farIsles = (plan.farIsles ?? []).map((points) => curve(points, true).d).join("");
   // Everything that is not land.
-  const sea = plan.eastIsCoast
+  const sea = plan.eastIsCoast || plan.westIsCoast
     ? `M-1200 -1000H2400V2000H-1200Z${coast}Z${farIsles}`
     : `${coasts[0]}V-1000H-1200Z${coasts[1]}V2000H-1200Z${farIsles}`;
   const rivers = plan.rivers.map((points) => curve(points));
@@ -104,8 +111,8 @@ export function drawProvince(plan: ProvincePlan) {
     (town ??= buildTown({
       map: getMap(plan.id),
       outline,
-      isles: townIsles,
-      edge: [province, ...townIsles.map((points) => curve(points, true))].flatMap((c) => c.samples),
+      isles: townsBeyond,
+      edge: [province, ...townsBeyond.map((points) => curve(points, true))].flatMap((c) => c.samples),
       lanes: [...rivers, ...roads].flatMap((c) => c.samples),
       sights: [
         ...plan.volcanoes.map(([x, y, w, h]) => [x, y - h / 2, w * 0.55] as const),
@@ -183,7 +190,18 @@ export function drawProvince(plan: ProvincePlan) {
         {plan.islands.map(([x, y, size]) => (
           <Island key={x} c={c} x={x} y={y} size={size} />
         ))}
-        <Ships c={c} night={night} />
+        {plan.shipsPassBehind ? (
+          <>
+            <clipPath id="open-sea">
+              <path d={sea} clipRule="evenodd" />
+            </clipPath>
+            <g clipPath="url(#open-sea)">
+              <Ships c={c} night={night} />
+            </g>
+          </>
+        ) : (
+          <Ships c={c} night={night} />
+        )}
         {plan.boats.map(([x, y]) => (
           <g key={x} transform={`translate(${x} ${y})`}>
             <FishingBoat c={c} night={night} />

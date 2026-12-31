@@ -3,7 +3,7 @@ import type { Dictionary } from "./id";
 export const en: Dictionary = {
   appName: "Keliling Nusantara",
   metaDescription:
-    "A train board game on maps of Jakarta, West Java, Central Java, East Java and Bali. Play online with friends using a room code, or against bots.",
+    "A train board game on maps of Jakarta, West Java, Central Java, East Java, Bali and Banten. Play online with friends using a room code, or against bots.",
   colors: {
     red: "red",
     orange: "orange",
@@ -94,6 +94,12 @@ export const en: Dictionary = {
       tagline: "Build train lines from Banyuwangi across Bali to Lombok before your friends block the way.",
       tunnels:
         "The routes Negara – Munduk, Singaraja – Bedugul, Bedugul – Kintamani and Tulamben – Besakih run through mountains. You only learn their full price when you claim them.",
+    },
+    banten: {
+      name: "Banten",
+      tagline: "Build train lines from Lampung across Banten to Jakarta and Bogor before your friends block the way.",
+      tunnels:
+        "The routes Carita – Pandeglang and Baduy – Citorek run through mountains, and Bakauheni – Merak and Krakatau – Carita below the sea. You only learn their full price when you claim them.",
     },
   },
   extraRules: "Extra rules",

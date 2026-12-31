@@ -1,5 +1,6 @@
 import type { MapId } from "@kj/game";
 import { BaliOutline, BaliScene } from "./bali";
+import { BantenOutline, BantenScene } from "./banten";
 import { JabarOutline, JabarScene } from "./jabar";
 import { JakartaOutline, JakartaScene } from "./jakarta";
 import { JatengOutline, JatengScene } from "./jateng";
@@ -11,6 +12,7 @@ const SCENES = {
   jateng: JatengScene,
   jatim: JatimScene,
   bali: BaliScene,
+  banten: BantenScene,
 };
 const OUTLINES = {
   jakarta: JakartaOutline,
@@ -18,6 +20,7 @@ const OUTLINES = {
   jateng: JatengOutline,
   jatim: JatimOutline,
   bali: BaliOutline,
+  banten: BantenOutline,
 };
 
 /** The picture below the routes. */

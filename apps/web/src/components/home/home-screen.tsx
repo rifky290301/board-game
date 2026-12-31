@@ -124,6 +124,27 @@ const SHOWCASE: Record<MapId, Record<string, number>> = {
     "mataram-lembar": 2,
     "senggigi-mataram-1": 2,
   },
+  banten: {
+    "kalianda-bakauheni": 0,
+    "bakauheni-merak-1": 0,
+    "merak-bantenlama": 0,
+    "bantenlama-mauk": 0,
+    "tanjungpasir-mauk": 0,
+    "tanjungpasir-jakarta": 0,
+    "krakatau-carita-1": 1,
+    "carita-pandeglang-1": 1,
+    "pandeglang-rangkasbitung": 1,
+    "rangkasbitung-maja-1": 1,
+    "serpong-maja-1": 1,
+    "serpong-depok": 1,
+    "depok-bogor-1": 1,
+    "sumur-peucang": 2,
+    "sumur-cibaliung": 2,
+    "cibaliung-malingping": 2,
+    "malingping-bayah-1": 2,
+    "bayah-sawarna": 2,
+    "sawarna-pelabuhanratu": 2,
+  },
 };
 const SHOWCASE_SEATS = [0, 1, 2].map((color) => ({ name: "", color }));
 const NOTHING: ReadonlySet<string> = new Set();
