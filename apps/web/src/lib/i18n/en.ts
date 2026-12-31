@@ -177,6 +177,8 @@ export const en: Dictionary = {
     network: "Your routes",
     networkLabel: "Highlight your routes on the map",
     networkNone: "You have no routes yet.",
+    networkOf: (name) => `Highlight ${name}'s routes on the map`,
+    networkNoneOf: (name) => `${name} has no routes yet.`,
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     zoomFit: "Show the whole map",

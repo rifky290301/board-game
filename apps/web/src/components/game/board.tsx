@@ -15,6 +15,7 @@ import { MaximizeIcon, MinusIcon, PlusIcon, WaypointsIcon } from "lucide-react";
 import {
   memo,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -48,8 +49,8 @@ interface BoardProps {
   onSelectRoute: (routeId: string) => void;
   /** While set, taps choose a place for a station instead of a route. */
   onSelectCity?: ((cityId: string) => void) | null;
-  /** Shows the routes that this player has claimed, with everything else in the background. */
-  network?: { player: number; shown: boolean; onToggle: () => void };
+  /** Points out the routes that one player has claimed, with everything else in the background. */
+  network?: { you: number; shown: number | null; onToggle: (player: number) => void };
   /** An extra button above the zoom buttons. */
   action?: ReactNode;
 }
@@ -85,17 +86,22 @@ export function Board({
     if (focus) panZoom.reveal([map.city.get(focus.a)!, map.city.get(focus.b)!]);
   }, [focus, map, panZoom]);
 
-  const ownShapes = network
-    ? shapes.filter(({ route }) => view.owners[route.id] === network.player)
-    : [];
-  const ownCities = new Set(ownShapes.flatMap(({ route }) => [route.a, route.b]));
-  const ownColor = network && playerColor(seats[network.player]!.color);
-  const networkShown = network?.shown ?? false;
+  const shownPlayer = network?.shown ?? null;
+  const networkShown = shownPlayer !== null;
+  /** Whose routes and places stay clear while the rest steps back. */
+  const clearPlayer = shownPlayer ?? network?.you;
+  const clearShapes = shapes.filter(
+    ({ route }) => clearPlayer !== undefined && view.owners[route.id] === clearPlayer,
+  );
+  const clearCities = new Set(clearShapes.flatMap(({ route }) => [route.a, route.b]));
 
-  const toggleNetwork = () => {
-    if (!networkShown) panZoom.reveal([...ownCities].map((id) => map.city.get(id)!));
-    network!.onToggle();
-  };
+  // Only when another network is chosen: a new route must not move the map by itself.
+  const revealNetwork = useEffectEvent(() =>
+    panZoom.reveal([...clearCities].map((id) => map.city.get(id)!)),
+  );
+  useEffect(() => {
+    if (shownPlayer !== null) revealNetwork();
+  }, [shownPlayer]);
 
   const routeNear = (event: MouseEvent) => {
     const { x, y, scale } = panZoom.toMap(event.clientX, event.clientY);
@@ -142,12 +148,12 @@ export function Board({
   /** How clearly a route is drawn: what matters least at the moment steps back the most. */
   const routeOpacity = (route: Route) => {
     const owner = view.owners[route.id];
-    const own = owner !== undefined && owner === network?.player;
-    if (networkShown) return own ? 1 : owner === undefined ? 0.22 : 0.25;
+    const clear = owner !== undefined && owner === clearPlayer;
+    if (networkShown) return clear ? 1 : owner === undefined ? 0.22 : 0.25;
     // A station is about the claimed routes.
     if (owner === undefined && (isClosed(route) || onSelectCity)) return 0.22;
     // You may be looking for a way between two places, so the colours can still be read.
-    if (ticketShown && !own && route.id !== highlighted) return 0.45;
+    if (ticketShown && !clear && route.id !== highlighted) return 0.45;
     return 1;
   };
 
@@ -187,9 +193,9 @@ export function Board({
             />
           )}
           {networkShown && (
-            <g data-network opacity={0.5}>
-              <g className="animate-glow" stroke={ownColor} fill={ownColor}>
-                {ownShapes.map(({ route, line }) => {
+            <g data-network={shownPlayer} opacity={0.5}>
+              <g className="animate-glow" stroke={playerColor(seats[shownPlayer]!.color)}>
+                {clearShapes.map(({ route, line }) => {
                   const [a, b] = [map.city.get(route.a)!, map.city.get(route.b)!];
                   return (
                     <path
@@ -279,8 +285,9 @@ export function Board({
             const { textAnchor, ...label } = labelPosition(city, station ? 3 : available ? 1 : 0);
             // While one ticket is chosen, the places of the other tickets step back.
             const marked = focus ? focused : destinations.has(city.id);
-            const muted =
-              !marked && !ownCities.has(city.id) && stationOwner !== network?.player;
+            // Among the routes of a rival, your destinations would look like theirs.
+            const yours = marked && (focused || !networkShown || shownPlayer === network!.you);
+            const muted = !yours && !clearCities.has(city.id) && stationOwner !== clearPlayer;
             return (
               <g
                 key={city.id}
@@ -363,29 +370,12 @@ export function Board({
       <div ref={buttonsRef} className="absolute right-2 bottom-2 flex flex-col items-end gap-1.5 lg:gap-2">
         {action}
         {network && (
-          <button
-            type="button"
-            aria-pressed={networkShown}
-            aria-label={t.game.networkLabel}
-            title={ownShapes.length ? t.game.networkLabel : t.game.networkNone}
-            disabled={ownShapes.length === 0}
-            onClick={toggleNetwork}
-            // The colour of the routes that it points out.
-            style={
-              {
-                "--own": ownColor,
-                "--own-line": playerLine(seats[network.player]!.color),
-              } as CSSProperties
-            }
-            className="group flex h-10.5 items-center justify-center gap-2 rounded-lg border bg-card text-sm font-bold shadow-sm outline-none enabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring max-xl:w-10.5 xl:px-3 aria-pressed:border-white aria-pressed:bg-(--own) aria-pressed:text-white aria-pressed:enabled:hover:bg-(--own)"
-          >
-            <WaypointsIcon
-              className="size-5.5 text-(--own-line) group-disabled:text-muted-foreground/60 group-aria-pressed:text-white"
-              strokeWidth={2.4}
-              aria-hidden
-            />
-            <span className="group-disabled:text-muted-foreground/80 max-xl:hidden">{t.game.network}</span>
-          </button>
+          <NetworkButton
+            color={seats[network.you]!.color}
+            pressed={shownPlayer === network.you}
+            disabled={!Object.values(view.owners).includes(network.you)}
+            onClick={() => network.onToggle(network.you)}
+          />
         )}
         <div className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
           {(
@@ -409,6 +399,40 @@ export function Board({
         </div>
       </div>
     </div>
+  );
+}
+
+function NetworkButton({
+  color,
+  pressed,
+  disabled,
+  onClick,
+}: {
+  color: number;
+  pressed: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-label={t.game.networkLabel}
+      title={disabled ? t.game.networkNone : t.game.networkLabel}
+      disabled={disabled}
+      onClick={onClick}
+      // The colour of the routes that it points out.
+      style={{ "--own": playerColor(color), "--own-line": playerLine(color) } as CSSProperties}
+      className="group flex h-10.5 items-center justify-center gap-2 rounded-lg border bg-card text-sm font-bold shadow-sm outline-none enabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring max-xl:w-10.5 xl:px-3 aria-pressed:border-white aria-pressed:bg-(--own) aria-pressed:text-white aria-pressed:enabled:hover:bg-(--own)"
+    >
+      <WaypointsIcon
+        className="size-5.5 text-(--own-line) group-disabled:text-muted-foreground/60 group-aria-pressed:text-white"
+        strokeWidth={2.4}
+        aria-hidden
+      />
+      <span className="group-disabled:text-muted-foreground/80 max-xl:hidden">{t.game.network}</span>
+    </button>
   );
 }
 

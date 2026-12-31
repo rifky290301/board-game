@@ -65,8 +65,8 @@ export function GameScreen({
   // Choosing a place for a station ends by itself when that turn is over.
   const [stationTurn, setStationTurn] = useState<number | null>(null);
   const [stationCity, setStationCity] = useState<string | null>(null);
-  /** Whether the map points out your own routes. It hides what you can claim or build. */
-  const [networkShown, setNetworkShown] = useState(false);
+  /** The player whose routes the map points out. It hides what you can claim or build. */
+  const [networkOf, setNetworkOf] = useState<number | null>(null);
   // The last tunnel of yours that you have dealt with. A reload does not bring old ones back.
   const [seenTunnel, setSeenTunnel] = useState(() => game.log.at(-1)?.seq ?? 0);
 
@@ -131,6 +131,10 @@ export function GameScreen({
     setStationTurn(null);
     setStationCity(null);
   };
+  const toggleNetwork = (player: number) => {
+    closeStation();
+    setNetworkOf(player === networkOf ? null : player);
+  };
 
   const stationButtonProps = {
     disabled: !canBuildStation,
@@ -141,7 +145,7 @@ export function GameScreen({
         : t.errors.noStations,
     onClick: () => {
       setFocusId(null);
-      setNetworkShown(false);
+      setNetworkOf(null);
       setStationTurn(choosingCity ? null : game.turn);
     },
   };
@@ -191,7 +195,7 @@ export function GameScreen({
       <div className="border-b lg:col-start-2">
         <StatusBar
           room={room}
-          canClaim={claimable.size > 0 && !networkShown}
+          canClaim={claimable.size > 0 && networkOf === null}
           onReopenTickets={offer && minimized === offerKey ? () => setMinimized(null) : null}
           onShowResults={showResults && minimized === "results" ? () => setMinimized(null) : null}
           onCancelStation={choosingCity ? closeStation : null}
@@ -204,7 +208,7 @@ export function GameScreen({
           <p className="text-lg leading-tight font-extrabold tracking-tight">{t.appName}</p>
           <div className="-mx-2 mt-1">{menu}</div>
         </div>
-        <Players room={room} view={game} />
+        <Players room={room} view={game} networkOf={networkOf} onToggleNetwork={toggleNetwork} />
         <Panel title={t.game.activity} className="hidden min-h-0 flex-1 lg:flex">
           <div className="min-h-0 overflow-y-auto">
             <Activity view={game} seats={room.seats} />
@@ -222,14 +226,7 @@ export function GameScreen({
           selectedRoute={routeId}
           onSelectRoute={selectRoute}
           onSelectCity={choosingCity ? setStationCity : null}
-          network={{
-            player: game.you.index,
-            shown: networkShown,
-            onToggle: () => {
-              closeStation();
-              setNetworkShown(!networkShown);
-            },
-          }}
+          network={{ you: game.you.index, shown: networkOf, onToggle: toggleNetwork }}
           action={
             game.stations && (
               <button

@@ -185,6 +185,8 @@ export const id = {
     network: "Jalurmu",
     networkLabel: "Sorot jalurmu di peta",
     networkNone: "Kamu belum punya jalur.",
+    networkOf: (name: string) => `Sorot jalur ${name} di peta`,
+    networkNoneOf: (name: string) => `${name} belum punya jalur.`,
     zoomIn: "Perbesar",
     zoomOut: "Perkecil",
     zoomFit: "Tampilkan seluruh peta",
