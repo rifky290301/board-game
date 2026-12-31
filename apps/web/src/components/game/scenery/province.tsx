@@ -33,10 +33,13 @@ interface ProvincePlan {
   southBeyond: [west: Point[], east: Point[]];
   /** From the northern coast to the southern one. */
   eastBorder: Point[];
+  /** Whether the land ends at the eastern border, with sea behind it. */
+  eastIsCoast?: boolean;
   /** From the southern coast to the northern one. */
   westBorder: Point[];
-  /** Larger islands, as closed shapes. */
+  /** Larger islands, as closed shapes, and those of the neighbours. */
   isles?: Point[][];
+  farIsles?: Point[][];
   highlands: string;
   /** The main river comes first. */
   rivers: Point[][];
@@ -72,11 +75,20 @@ const TOWN_SIZE = 62;
 
 export function drawProvince(plan: ProvincePlan) {
   const { northShore, southShore, eastBorder, westBorder, Sights } = plan;
-  const north = curve([...plan.northBeyond[0], ...northShore, ...plan.northBeyond[1]]);
-  const south = curve([...plan.southBeyond[0], ...southShore, ...plan.southBeyond[1]]);
+  const north = [...plan.northBeyond[0], ...northShore];
+  const south = [...plan.southBeyond[0], ...southShore];
+  const coasts = plan.eastIsCoast
+    ? [curve([...north, ...eastBorder, ...south.toReversed()]).d]
+    : [curve([...north, ...plan.northBeyond[1]]).d, curve([...south, ...plan.southBeyond[1]]).d];
+  const coast = coasts.join("");
   const outline = [...northShore, ...eastBorder, ...southShore.toReversed(), ...westBorder];
   const province = curve(outline, true);
   const isles = (plan.isles ?? []).map((points) => curve(points, true).d).join("");
+  const farIsles = (plan.farIsles ?? []).map((points) => curve(points, true).d).join("");
+  // Everything that is not land.
+  const sea = plan.eastIsCoast
+    ? `M-1200 -1000H2400V2000H-1200Z${coast}Z${farIsles}`
+    : `${coasts[0]}V-1000H-1200Z${coasts[1]}V2000H-1200Z${farIsles}`;
   const rivers = plan.rivers.map((points) => curve(points));
   const roads = plan.roads.map((points) => curve(points));
 
@@ -100,9 +112,8 @@ export function drawProvince(plan: ProvincePlan) {
   function Water({ c, wide }: { c: Colors; wide: number }) {
     return (
       <>
-        <path d={`${north.d}V-1000H-1200Z`} fill={c.sea} />
-        <path d={`${south.d}V2000H-1200Z`} fill={c.sea} />
-        <path d={`${north.d}${south.d}${isles}`} fill="none" stroke={c.shallow} strokeWidth={wide} />
+        <path d={sea} fill={c.sea} fillRule="evenodd" />
+        <path d={`${coast}${isles}${farIsles}`} fill="none" stroke={c.shallow} strokeWidth={wide} />
         {isles && <path d={isles} fill={c.city} />}
       </>
     );
@@ -148,7 +159,7 @@ export function drawProvince(plan: ProvincePlan) {
             <path key={d} d={d} />
           ))}
         </g>
-        <path d={`${north.d}${south.d}${isles}`} fill="none" stroke={c.sand} strokeWidth={5} />
+        <path d={`${coast}${isles}${farIsles}`} fill="none" stroke={c.sand} strokeWidth={5} />
         {roads.map(({ d }) => (
           <g key={d} fill="none">
             <path d={d} stroke={c.roadEdge} strokeWidth={7} />
@@ -160,7 +171,7 @@ export function drawProvince(plan: ProvincePlan) {
         ))}
 
         <Waves c={c} at={plan.waves} />
-        {night && <CoastLights d={`${north.d}${south.d}`} />}
+        {night && <CoastLights d={coast} />}
         {plan.islands.map(([x, y, size]) => (
           <Island key={x} c={c} x={x} y={y} size={size} />
         ))}

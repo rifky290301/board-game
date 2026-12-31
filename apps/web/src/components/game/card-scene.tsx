@@ -4,8 +4,14 @@ import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
 import { JABAR_CARDS } from "./card-art/jabar";
 import { JAKARTA_CARDS } from "./card-art/jakarta";
 import { JATENG_CARDS } from "./card-art/jateng";
+import { JATIM_CARDS } from "./card-art/jatim";
 
-const CARD_ART = { jakarta: JAKARTA_CARDS, jabar: JABAR_CARDS, jateng: JATENG_CARDS };
+const CARD_ART = {
+  jakarta: JAKARTA_CARDS,
+  jabar: JABAR_CARDS,
+  jateng: JATENG_CARDS,
+  jatim: JATIM_CARDS,
+};
 
 /** The map in play, since every map has its own pictures on the cards. */
 export const CardMapContext = createContext<MapId>(DEFAULT_MAP_ID);

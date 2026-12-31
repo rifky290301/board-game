@@ -31,7 +31,7 @@ export function MapPicker({
       aria-label={t.maps.title}
       variant="outline"
       spacing={1}
-      className="grid w-full grid-cols-3"
+      className="grid w-full grid-cols-2"
       value={[value]}
       onValueChange={([next]) => {
         const mapId = MAP_IDS.find((id) => id === next);
@@ -42,9 +42,9 @@ export function MapPicker({
         <ToggleGroupItem
           key={mapId}
           value={mapId}
-          className="h-auto min-w-0 flex-col gap-1 bg-card p-1 pb-1.5 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          className="h-auto min-w-0 justify-start gap-1.5 bg-card p-1 text-left sm:gap-2 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         >
-          <span className="block h-16 w-full">
+          <span className="block h-12 w-14 shrink-0 sm:w-16">
             <Thumbnail mapId={mapId} />
           </span>
           {t.maps[mapId].name}

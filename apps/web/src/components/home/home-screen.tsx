@@ -84,6 +84,26 @@ const SHOWCASE: Record<MapId, Record<string, number>> = {
     "rembang-blora": 2,
     "blora-cepu": 2,
   },
+  jatim: {
+    "ngawi-madiun": 0,
+    "nganjuk-madiun-1": 0,
+    "jombang-nganjuk-1": 0,
+    "jombang-mojokerto-1": 0,
+    "surabaya-mojokerto-1": 0,
+    "surabaya-bangkalan-1": 0,
+    "bangkalan-sampang-1": 0,
+    "trenggalek-pacitan": 1,
+    "trenggalek-tulungagung-1": 1,
+    "tulungagung-blitar-1": 1,
+    "blitar-malang-1": 1,
+    "malang-bromo": 1,
+    "bromo-pasuruan-1": 1,
+    "lumajang-jember-1": 2,
+    "jember-ijen": 2,
+    "baluran-ijen": 2,
+    "situbondo-baluran": 2,
+    "probolinggo-situbondo-1": 2,
+  },
 };
 const SHOWCASE_SEATS = [0, 1, 2].map((color) => ({ name: "", color }));
 const NOTHING: ReadonlySet<string> = new Set();
