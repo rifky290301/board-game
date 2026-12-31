@@ -17,6 +17,7 @@ function write(key: string, value: string) {
 
 const SESSIONS_KEY = "kj:sessions";
 const NAME_KEY = "kj:name";
+const MUTED_KEY = "kj:muted";
 const MAX_SESSIONS = 5;
 
 function readSessions(): [code: string, token: string][] {
@@ -43,4 +44,9 @@ export const sessions = {
 export const savedName = {
   get: () => read(NAME_KEY) ?? "",
   set: (name: string) => write(NAME_KEY, name),
+};
+
+export const savedMuted = {
+  get: () => read(MUTED_KEY) === "1",
+  set: (muted: boolean) => write(MUTED_KEY, muted ? "1" : "0"),
 };

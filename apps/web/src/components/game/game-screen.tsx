@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useGameSounds } from "@/hooks/use-game-sounds";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { playerColor } from "@/lib/palette";
@@ -34,6 +35,7 @@ import { Players } from "./players";
 import { Results } from "./results";
 import { RouteDialog } from "./route-dialog";
 import { SceneToggle } from "./scene-toggle";
+import { SoundToggle } from "./sound-toggle";
 import { StationDialog } from "./station-dialog";
 import { StatusBar } from "./status-bar";
 import { TicketDialog } from "./ticket-dialog";
@@ -67,6 +69,8 @@ export function GameScreen({
   const [networkShown, setNetworkShown] = useState(false);
   // The last tunnel of yours that you have dealt with. A reload does not bring old ones back.
   const [seenTunnel, setSeenTunnel] = useState(() => game.log.at(-1)?.seq ?? 0);
+
+  useGameSounds(game, room.seats[game.you.index]!.autoplay);
 
   const { offer } = game.you;
   const offerKey = offer?.ticketIds.join() ?? null;
@@ -166,6 +170,7 @@ export function GameScreen({
   const menu = (
     <div className="flex items-center gap-1">
       <LanguageToggle />
+      <SoundToggle />
       <RulesDialog compact />
       <Button
         variant="ghost"

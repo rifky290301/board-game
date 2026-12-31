@@ -174,6 +174,9 @@ export const id = {
     leaveBody: "Bot akan melanjutkan permainanmu, dan kamu tidak bisa kembali ke kursi ini.",
     leaveConfirm: "Keluar",
     menu: "Menu",
+    sound: "Suara",
+    soundOn: "Nyalakan suara",
+    soundOff: "Matikan suara",
   },
 
   route: {

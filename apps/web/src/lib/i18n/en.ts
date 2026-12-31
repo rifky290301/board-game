@@ -166,6 +166,9 @@ export const en: Dictionary = {
     leaveBody: "A bot will continue for you, and you cannot return to this seat.",
     leaveConfirm: "Leave",
     menu: "Menu",
+    sound: "Sound",
+    soundOn: "Turn sound on",
+    soundOff: "Turn sound off",
   },
 
   route: {

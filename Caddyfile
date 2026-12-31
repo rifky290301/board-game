@@ -1,8 +1,12 @@
-{$DOMAIN} {
+# Cloudflare Tunnel terminates HTTPS and forwards plain HTTP to this port.
+:80 {
 	encode zstd gzip
 
 	handle /ws {
-		reverse_proxy server:3001
+		reverse_proxy server:3001 {
+			# Without this, every player shares the tunnel's address and one rate limit.
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+		}
 	}
 	handle {
 		reverse_proxy web:3000

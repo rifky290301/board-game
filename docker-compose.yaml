@@ -1,10 +1,12 @@
 services:
   web:
+    image: zoadev/game-board:web-latest
     build: { context: ., target: web }
     restart: unless-stopped
 
   # Rooms live in this process's memory: run exactly one, and expect a restart to end games.
   server:
+    image: zoadev/game-board:latest
     build: { context: ., target: server }
     restart: unless-stopped
     environment:
@@ -20,12 +22,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on: [web, server]
-    ports: ["80:80", "443:443", "443:443/udp"]
-    environment:
-      DOMAIN: ${DOMAIN}
+    # Localhost only: Caddy trusts the visitor address that Cloudflare sends.
+    ports: ["127.0.0.1:8080:80"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-
-volumes:
-  caddy_data:

@@ -34,18 +34,34 @@ Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 - Peta ada di `packages/game/src/maps/jakarta.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
 - Tunnel dan stasiun adalah aturan pilihan yang dinyalakan pembuat room, dan mati secara bawaan. Daftar jalur tunnel ada di `tunnels` pada berkas peta yang sama.
 - Tiap pemain memilih tampilan petanya sendiri: Transit, Siang, atau Malam. Transit digambar di `jakarta-ground.tsx`, dan Siang serta Malam di `jakarta-scene.tsx`, keduanya di `apps/web/src/components/game`. Rumah dan pohon menyesuaikan sendiri kalau jalur berubah, sedangkan ikon seperti Monas letaknya tetap.
+- Suara dibuat lewat kode di `apps/web/src/lib/sound/synth.ts`, tanpa berkas audio. Kapan tiap suara berbunyi diatur di `cues.ts` pada folder yang sama.
 - Teks ada di `apps/web/src/lib/i18n`. Kalau satu bahasa kurang teksnya, pemeriksaan tipe akan gagal.
 
 ## Memasang di VPS
 
-Butuh Docker, serta domain yang mengarah ke IP VPS. Port 80 dan 443 harus terbuka.
+Butuh Docker, serta Cloudflare Tunnel (`cloudflared`) yang terpasang langsung di VPS. Port 80 dan 443 tidak perlu dibuka.
 
-```sh
-cp .env.example .env   # lalu isi DOMAIN
-docker compose up -d --build
-```
+Image dibuat di laptop dan disimpan di Docker Hub, jadi VPS tidak butuh kode sumbernya.
 
-Caddy membuat sertifikat HTTPS otomatis, meneruskan `/ws` ke server game, dan sisanya ke Next.js. Kalau VPS sudah punya reverse proxy sendiri, hapus layanan `caddy`, buka port `web` dan `server` ke localhost, lalu buat aturan yang sama di sana. Proxy itu harus mengisi `X-Forwarded-For` dan mendukung WebSocket.
+1. Di laptop, jalankan `docker login` (cukup sekali), lalu:
+
+   ```sh
+   make push-all
+   ```
+
+   Untuk VPS dengan prosesor ARM, tambahkan `PLATFORM=linux/arm64`.
+2. Salin `docker-compose.yaml`, `Caddyfile`, dan `.env` ke satu folder di VPS. Isi `.env` mengikuti `.env.example`.
+3. Di folder itu, jalankan:
+
+   ```sh
+   docker compose pull
+   docker compose up -d
+   ```
+4. Di pengaturan tunnel, arahkan domain itu ke `http://localhost:8080`.
+
+Untuk memperbarui, ulangi langkah 1 dan 3. Tanpa `docker compose pull`, VPS tetap memakai versi lama. Salin ulang berkas di langkah 2 hanya kalau isinya berubah.
+
+Cloudflare mengurus HTTPS. Caddy meneruskan `/ws` ke server game, dan sisanya ke Next.js. Port 8080 sengaja hanya dibuka di localhost, karena Caddy memercayai alamat IP pemain dari header `CF-Connecting-IP`. Kalau port itu sudah dipakai, ganti di `docker-compose.yaml` dan di pengaturan tunnel.
 
 Yang perlu diketahui:
 

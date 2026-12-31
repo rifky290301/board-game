@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { SoundUnlock } from "@/components/sound-unlock";
 import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <SceneProvider initial={scene}>
             {children}
             <Toaster position="top-center" />
+            <SoundUnlock />
           </SceneProvider>
         </I18nProvider>
       </body>
