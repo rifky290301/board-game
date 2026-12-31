@@ -1,7 +1,9 @@
 import type { GameMap, Route } from "../maps";
 
+type Link = Pick<Route, "a" | "b">;
+
 /** Whether two cities are linked using only the given routes. */
-export function isConnected(routes: Iterable<Route>, from: string, to: string): boolean {
+export function isConnected(routes: Iterable<Link>, from: string, to: string): boolean {
   const neighbours = new Map<string, string[]>();
   const link = (a: string, b: string) => {
     const list = neighbours.get(a);
@@ -23,6 +25,21 @@ export function isConnected(routes: Iterable<Route>, from: string, to: string): 
     }
   }
   return false;
+}
+
+/** Names the network that each city belongs to: linked cities get the same name. */
+export function networks(routes: Iterable<Link>): (city: string) => string {
+  const parent = new Map<string, string>();
+  const root = (city: string) => {
+    let name = city;
+    for (let up = parent.get(name); up !== undefined; up = parent.get(name)) name = up;
+    return name;
+  };
+  for (const { a, b } of routes) {
+    const [x, y] = [root(a), root(b)];
+    if (x !== y) parent.set(x, y);
+  }
+  return root;
 }
 
 export interface Path {

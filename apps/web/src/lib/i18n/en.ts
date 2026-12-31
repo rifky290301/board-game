@@ -34,6 +34,8 @@ export const en: Dictionary = {
     invalidPayment: "You do not have the cards for that route.",
     decideTunnel: "Decide about the tunnel first.",
     noTunnel: "There is no tunnel waiting for you.",
+    noStations: "You have no stations left.",
+    stationTaken: "That place already has a station.",
     mustAct: "You can still make a move, so you cannot pass.",
     badMessage: "That request was not understood. Try reloading the page.",
     rateLimited: "Too fast. Wait a moment and try again.",
@@ -54,6 +56,9 @@ export const en: Dictionary = {
   },
   language: "Language",
   close: "Close",
+  on: "On",
+  off: "Off",
+  extraRules: "Extra rules",
   cancel: "Cancel",
   loading: "Connecting…",
   reconnecting: "Connection lost. Reconnecting…",
@@ -127,6 +132,7 @@ export const en: Dictionary = {
     trains: "trains",
     cards: "cards",
     tickets: "tickets",
+    stations: "stations",
     standIn: "Played by a bot",
     market: "Face-up cards",
     deck: "Deck",
@@ -169,8 +175,6 @@ export const en: Dictionary = {
 
   tunnel: {
     name: "Tunnels",
-    on: "On",
-    off: "Off",
     hint: "The line Kota Tua – Monas – Bundaran HI – Senayan runs underground. You only learn its full price when you claim it.",
     routeNote:
       "This is a tunnel. After you pay, three cards are turned over. Each one that matches costs you one more card.",
@@ -186,6 +190,25 @@ export const en: Dictionary = {
     paid: "The extra cost has been paid. The route is yours.",
     failed: "You do not have enough cards. You get all your cards back, but your turn ends.",
     done: "Continue",
+  },
+
+  station: {
+    name: "Stations",
+    hint: "Each player has 3 stations for borrowing a rival's route. Unused ones are worth 4 points.",
+    build: "Build a station",
+    buildLabel: (left, cost) =>
+      `Build a station, ${left} left, costs ${cost === 1 ? "1 card" : `${cost} cards`}`,
+    idleHint: "Cards, route, tickets, or station.",
+    chooseHint: "Choose a place.",
+    buildAt: (city) => `Build a station at ${city}`,
+    title: (city) => `Station at ${city}`,
+    cost: (n) => (n === 1 ? "It costs any 1 card." : `It costs ${n} cards of one colour.`),
+    borrow: "Rival routes here",
+    borrowNone: "None yet. Routes that rivals claim later can be borrowed too.",
+    borrowHint:
+      "You can borrow one route. At the end of the game, the one that helps your tickets most is picked for you.",
+    route: (a, b, owner) => `${a} – ${b}, owned by ${owner}`,
+    pay: (parts) => `Build with ${parts}`,
   },
 
   ticketDialog: {
@@ -204,7 +227,9 @@ export const en: Dictionary = {
     titleTie: "It's a tie!",
     routes: "Routes",
     tickets: "Tickets",
+    stations: "Stations",
     longest: "Longest path",
+    borrowed: (routes) => `Borrowed through stations: ${routes}`,
     longestTrains: (n) => `${n} trains`,
     total: "Total",
     showMap: "Look at the map",
@@ -223,6 +248,7 @@ export const en: Dictionary = {
     tunnel: (name, cards, extra) =>
       `${name} turned over ${cards} in a tunnel, ${extra === 0 ? "no extra cost" : `+${extra} ${extra === 1 ? "card" : "cards"}`}`,
     tunnelFailed: (name, a, b) => `${name} gave up on ${a} – ${b}`,
+    buildStation: (name, city) => `${name} built a station at ${city}`,
     keepTickets: (name, n) => `${name} kept ${n === 1 ? "1 ticket" : `${n} tickets`}`,
     finalRound: (name) => `${name} is almost out of trains. Last round!`,
     pass: (name) => `${name} passed`,
@@ -245,6 +271,9 @@ export const en: Dictionary = {
     tunnelTitle: "Tunnels (optional)",
     tunnel:
       "If the host switched them on, routes with dashed edges are tunnels. After you pay, three cards from the deck are turned over. Each card of the colour you paid with, and each locomotive, costs one more card. If you cannot or do not want to pay, you get your cards back but your turn ends.",
+    stationTitle: "Stations (optional)",
+    station:
+      "If the host switched them on, each player has 3 stations. Building one takes a whole turn and costs 1 card, then 2 and 3 cards of one colour. Each station borrows one rival route into its place to complete your tickets. Borrowed routes score no route points. Unused stations are worth 4 points each.",
     endTitle: "End of the game",
     end: "When someone has 2 trains or fewer, everyone gets one more turn. Completed tickets add points, failed ones take points away, and the longest path earns 10 points.",
     scoreTitle: "Route points",

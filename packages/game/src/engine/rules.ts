@@ -27,6 +27,9 @@ export const LONGEST_PATH_BONUS = 10;
 export const SINGLE_LANE_PLAYERS = 3;
 /** Cards turned over when someone tries a tunnel. */
 export const TUNNEL_CARDS = 3;
+export const STATIONS_PER_PLAYER = 3;
+/** For every station that is still unbuilt at the end. */
+export const STATION_POINTS = 4;
 
 const ROUTE_POINTS = [0, 1, 2, 4, 7, 10, 15];
 
@@ -89,14 +92,23 @@ export function paymentOptions(hand: Hand, route: Pick<Route, "length" | "color"
   return options.sort((x, y) => x.locos - y.locos);
 }
 
-export function isValidPayment(hand: Hand, route: Route, payment: Payment): boolean {
+export function isValidPayment(
+  hand: Hand,
+  route: Pick<Route, "length" | "color">,
+  payment: Payment,
+): boolean {
   return paymentOptions(hand, route).some(
     (option) => option.color === payment.color && option.locos === payment.locos,
   );
 }
 
+/** The price of the next station, in the form of a route: one card more each time. */
+export function stationPrice(stationsLeft: number): Pick<Route, "length" | "color"> {
+  return { length: STATIONS_PER_PLAYER - stationsLeft + 1, color: "any" };
+}
+
 /** Whether this route is a tunnel in this game. */
-export function isTunnel(game: { tunnels: boolean }, route: Route): boolean {
+export function isTunnel(game: { tunnels: boolean }, route: Pick<Route, "tunnel">): boolean {
   return game.tunnels && route.tunnel;
 }
 

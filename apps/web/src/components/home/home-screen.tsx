@@ -28,6 +28,7 @@ const SHOWCASE = {
   view: {
     mapId: DEFAULT_MAP_ID,
     tunnels: false,
+    stationOwners: {},
     owners: {
       "pik-pluit": 0,
       "pluit-kotatua-1": 0,
@@ -54,6 +55,7 @@ const SHOWCASE = {
   ],
 };
 const NOTHING: ReadonlySet<string> = new Set();
+const EXTRA_RULES = ["tunnel", "station"] as const;
 const BOT_COUNTS = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1);
 
 export function HomeScreen() {
@@ -64,7 +66,7 @@ export function HomeScreen() {
   const [code, setCode] = useState("");
   const [bots, setBots] = useState(2);
   const [level, setLevel] = useState<BotLevel>("medium");
-  const [tunnels, setTunnels] = useState<"off" | "on">("off");
+  const [extraRules, setExtraRules] = useState<string[]>([]);
   /** The room we were in when the page opened; entering another one navigates. */
   const entering = useRef(false);
   useErrorToasts();
@@ -168,15 +170,28 @@ export function HomeScreen() {
             value={level}
             onChange={setLevel}
           />
-          <Choice
-            label={t.tunnel.name}
-            options={(["off", "on"] as const).map((value) => ({ value, text: t.tunnel[value] }))}
-            value={tunnels}
-            onChange={setTunnels}
-          />
-          {tunnels === "on" && (
-            <p className="text-sm text-pretty text-muted-foreground">{t.tunnel.hint}</p>
-          )}
+          <div className="flex items-center gap-3">
+            <span className="w-24 shrink-0 text-sm leading-tight font-semibold">{t.extraRules}</span>
+            <ToggleGroup
+              aria-label={t.extraRules}
+              multiple
+              variant="outline"
+              spacing={1}
+              className="grid flex-1 grid-cols-2"
+              value={extraRules}
+              onValueChange={setExtraRules}
+            >
+              {EXTRA_RULES.map((rule) => (
+                <ToggleGroupItem
+                  key={rule}
+                  value={rule}
+                  className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  {t[rule].name}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
           <Button
             className="h-12 text-base font-bold"
             onClick={() =>
@@ -184,12 +199,18 @@ export function HomeScreen() {
                 type: "playBots",
                 name,
                 bots: Array(bots).fill(level),
-                tunnels: tunnels === "on",
+                tunnels: extraRules.includes("tunnel"),
+                stations: extraRules.includes("station"),
               }))
             }
           >
             {t.home.play}
           </Button>
+          {EXTRA_RULES.filter((rule) => extraRules.includes(rule)).map((rule) => (
+            <p key={rule} className="text-sm text-pretty text-muted-foreground">
+              <b className="text-foreground">{t[rule].name}.</b> {t[rule].hint}
+            </p>
+          ))}
         </section>
         <p role="status" className="min-h-5 text-sm font-medium text-muted-foreground">
           {connection === "connecting" && t.loading}

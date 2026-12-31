@@ -97,6 +97,7 @@ export function startServer(options: ServerOptions) {
           // Alone against bots there is nobody to keep waiting.
           room.setTurnSeconds(0);
           room.setTunnels(message.tunnels);
+          room.setStations(message.stations);
           room.start();
         }
         return;
@@ -144,6 +145,8 @@ export function startServer(options: ServerOptions) {
         return room.setTurnSeconds(message.seconds);
       case "setTunnels":
         return room.setTunnels(message.enabled);
+      case "setStations":
+        return room.setStations(message.enabled);
       case "start":
         return room.start();
       case "backToLobby":

@@ -31,6 +31,8 @@ export function describeEvent(
       return t.log.tunnel(name, event.revealed.map((c) => t.colors[c]).join(", "), event.extra);
     case "tunnelFailed":
       return t.log.tunnelFailed(name, ...routeEnds(mapId, event.routeId));
+    case "buildStation":
+      return t.log.buildStation(name, getMap(mapId).city.get(event.cityId)!.name);
     case "keepTickets":
       return t.log.keepTickets(name, event.count);
     case "finalRound":

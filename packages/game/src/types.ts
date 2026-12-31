@@ -30,6 +30,7 @@ export type Action =
   | { type: "payTunnel"; payment: Payment }
   /** Takes the cards back instead, which ends the turn. */
   | { type: "leaveTunnel" }
+  | { type: "buildStation"; cityId: string; payment: Payment }
   | { type: "drawTickets" }
   | { type: "keepTickets"; ticketIds: string[] }
   /** Only legal when a player can neither draw nor claim anything. */
@@ -56,6 +57,8 @@ export interface PlayerState {
   tickets: string[];
   offer: TicketOffer | null;
   routePoints: number;
+  /** Always 0 in games without the station rule. */
+  stationsLeft: number;
 }
 
 /** Public events only: a card drawn from the deck is logged without its colour. */
@@ -74,6 +77,7 @@ export type LogEvent =
       extra: number;
     }
   | { type: "tunnelFailed"; player: number; routeId: string }
+  | { type: "buildStation"; player: number; cityId: string }
   | { type: "keepTickets"; player: number; count: number }
   | { type: "finalRound"; player: number }
   | { type: "pass"; player: number };
@@ -86,6 +90,10 @@ export interface PlayerResult {
   routePoints: number;
   tickets: { id: string; completed: boolean }[];
   ticketPoints: number;
+  /** For stations that were never built. */
+  stationPoints: number;
+  /** The rival routes that this player's stations were used for. */
+  borrowed: { cityId: string; routeId: string }[];
   longestPath: number;
   longestPathBonus: number;
   total: number;
@@ -97,10 +105,14 @@ export interface GameState {
   mapId: string;
   /** Whether the tunnel rule is in play. */
   tunnels: boolean;
+  /** Whether the station rule is in play. */
+  stations: boolean;
   phase: Phase;
   players: PlayerState[];
   /** routeId -> player index */
   owners: Record<string, number>;
+  /** cityId -> player index */
+  stationOwners: Record<string, number>;
   deck: Card[];
   discard: Card[];
   market: (Card | null)[];
@@ -122,6 +134,7 @@ export interface PlayerPublicView {
   handCount: number;
   ticketCount: number;
   routePoints: number;
+  stationsLeft: number;
   choosingTickets: boolean;
 }
 
@@ -130,9 +143,12 @@ export interface GameView {
   mapId: string;
   /** Whether the tunnel rule is in play. */
   tunnels: boolean;
+  /** Whether the station rule is in play. */
+  stations: boolean;
   phase: Phase;
   players: PlayerPublicView[];
   owners: Record<string, number>;
+  stationOwners: Record<string, number>;
   market: (Card | null)[];
   deckCount: number;
   /** Cards that can still be drawn blind, counting the discard pile. */

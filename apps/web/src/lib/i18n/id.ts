@@ -31,6 +31,8 @@ const errors: Record<ErrorCode, string> = {
   invalidPayment: "Kartumu tidak cukup untuk jalur itu.",
   decideTunnel: "Tentukan dulu biaya tunnel-nya.",
   noTunnel: "Tidak ada tunnel yang menunggu keputusanmu.",
+  noStations: "Stasiunmu sudah habis.",
+  stationTaken: "Kawasan itu sudah punya stasiun.",
   mustAct: "Kamu masih bisa bergerak, jadi tidak bisa lewat.",
   badMessage: "Permintaan tidak dikenali. Coba muat ulang halaman.",
   rateLimited: "Terlalu cepat. Tunggu sebentar lalu coba lagi.",
@@ -62,6 +64,9 @@ export const id = {
   closed,
   language: "Bahasa",
   close: "Tutup",
+  on: "Aktif",
+  off: "Tidak",
+  extraRules: "Aturan tambahan",
   cancel: "Batal",
   loading: "Menghubungkan…",
   reconnecting: "Koneksi terputus. Menyambungkan lagi…",
@@ -135,6 +140,7 @@ export const id = {
     trains: "gerbong",
     cards: "kartu",
     tickets: "tiket",
+    stations: "stasiun",
     standIn: "Diganti bot",
     market: "Kartu terbuka",
     deck: "Tumpukan",
@@ -177,8 +183,6 @@ export const id = {
 
   tunnel: {
     name: "Tunnel",
-    on: "Aktif",
-    off: "Tidak",
     hint: "Jalur Kota Tua – Monas – Bundaran HI – Senayan berada di bawah tanah. Biayanya baru pasti saat diklaim.",
     routeNote:
       "Ini tunnel. Setelah kamu membayar, tiga kartu dibuka. Tiap kartu yang cocok menambah biaya satu kartu.",
@@ -193,6 +197,25 @@ export const id = {
     paid: "Biaya tambahannya sudah dibayar. Jalur ini milikmu.",
     failed: "Kartumu tidak cukup. Semua kartumu kembali, tetapi giliranmu selesai.",
     done: "Lanjut",
+  },
+
+  station: {
+    name: "Stasiun",
+    hint: "Setiap pemain punya 3 stasiun untuk meminjam jalur lawan. Yang tidak dipakai bernilai 4 poin.",
+    build: "Bangun stasiun",
+    buildLabel: (left: number, cost: number) =>
+      `Bangun stasiun, sisa ${left}, biaya ${cost} kartu`,
+    idleHint: "Kartu, jalur, tiket, atau stasiun.",
+    chooseHint: "Pilih kawasannya.",
+    buildAt: (city: string) => `Bangun stasiun di ${city}`,
+    title: (city: string) => `Stasiun di ${city}`,
+    cost: (n: number) => (n === 1 ? "Biayanya 1 kartu apa saja." : `Biayanya ${n} kartu sewarna.`),
+    borrow: "Jalur lawan di sini",
+    borrowNone: "Belum ada. Jalur yang diklaim lawan nanti juga bisa dipinjam.",
+    borrowHint:
+      "Kamu bisa meminjam satu jalur. Di akhir permainan, yang paling menguntungkan tiketmu dipilih otomatis.",
+    route: (a: string, b: string, owner: string) => `${a} – ${b}, milik ${owner}`,
+    pay: (parts: string) => `Bangun dengan ${parts}`,
   },
 
   ticketDialog: {
@@ -211,7 +234,9 @@ export const id = {
     titleTie: "Seri!",
     routes: "Jalur",
     tickets: "Tiket",
+    stations: "Stasiun",
     longest: "Jalur terpanjang",
+    borrowed: (routes: string) => `Meminjam lewat stasiun: ${routes}`,
     longestTrains: (n: number) => `${n} gerbong`,
     total: "Total",
     showMap: "Lihat peta",
@@ -231,6 +256,7 @@ export const id = {
     tunnel: (name: string, cards: string, extra: number) =>
       `${name} membuka ${cards} di tunnel, ${extra === 0 ? "tanpa biaya tambahan" : `biaya +${extra} kartu`}`,
     tunnelFailed: (name: string, a: string, b: string) => `${name} batal mengklaim ${a} – ${b}`,
+    buildStation: (name: string, city: string) => `${name} membangun stasiun di ${city}`,
     keepTickets: (name: string, n: number) => `${name} menyimpan ${n} tiket`,
     finalRound: (name: string) => `Gerbong ${name} hampir habis. Putaran terakhir!`,
     pass: (name: string) => `${name} melewati giliran`,
@@ -253,6 +279,9 @@ export const id = {
     tunnelTitle: "Tunnel (pilihan)",
     tunnel:
       "Kalau pembuat room mengaktifkannya, jalur bergaris putus-putus adalah tunnel. Setelah kamu membayar, tiga kartu dari tumpukan dibuka. Tiap kartu yang sewarna dengan pembayaranmu, dan tiap lokomotif, menambah biaya satu kartu. Kalau kamu tidak bisa atau tidak mau membayar, kartumu kembali tetapi giliranmu selesai.",
+    stationTitle: "Stasiun (pilihan)",
+    station:
+      "Kalau pembuat room mengaktifkannya, setiap pemain punya 3 stasiun. Membangun satu stasiun memakai satu giliran dan berharga 1 kartu, lalu 2 dan 3 kartu sewarna. Tiap stasiun meminjam satu jalur lawan yang terhubung ke kawasannya untuk menyelesaikan tiketmu. Jalur pinjaman tidak memberi poin jalur. Stasiun yang tidak dipakai bernilai 4 poin.",
     endTitle: "Akhir permainan",
     end: "Saat gerbong seseorang tersisa 2 atau kurang, semua pemain mendapat satu giliran lagi. Tiket yang selesai menambah poin, yang gagal mengurangi poin, dan jalur terpanjang mendapat 10 poin.",
     scoreTitle: "Poin jalur",

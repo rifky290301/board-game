@@ -1,7 +1,7 @@
 "use client";
 
 import type { GameView, RoomView } from "@kj/game";
-import { CopyIcon, TicketIcon, TrainFrontIcon } from "lucide-react";
+import { CopyIcon, HouseIcon, TicketIcon, TrainFrontIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { playerColor } from "@/lib/palette";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,8 @@ export function Players({ room, view }: { room: RoomView; view: GameView }) {
   const { t } = useI18n();
   return (
     <ul
-      className="flex gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible"
+      // Relative, so that the hidden texts scroll along instead of widening the page.
+      className="relative flex gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible"
       aria-label={t.game.players}
     >
       {room.seats.map((seat, index) => {
@@ -23,6 +24,7 @@ export function Players({ room, view }: { room: RoomView; view: GameView }) {
           [TrainFrontIcon, player.trains, t.game.trains],
           [CopyIcon, player.handCount, t.game.cards],
           [TicketIcon, player.ticketCount, t.game.tickets],
+          ...(view.stations ? [[HouseIcon, player.stationsLeft, t.game.stations] as const] : []),
         ] as const;
         return (
           <li
@@ -42,7 +44,7 @@ export function Players({ room, view }: { room: RoomView; view: GameView }) {
                 <span className="sr-only"> {t.game.points}</span>
               </span>
             </div>
-            <div className="flex items-center gap-2.5 text-xs text-muted-foreground lg:gap-4 lg:text-sm">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground lg:gap-x-4 lg:text-sm">
               {stats.map(([Icon, value, label]) => (
                 <span
                   key={label}

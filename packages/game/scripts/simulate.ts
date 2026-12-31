@@ -1,15 +1,17 @@
 /**
  * Plays bots against each other to check balance.
- *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels]
+ *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels] [stations]
  */
 import { applyAction, chooseBotAction, createGame, mustAct, viewFor, type BotLevel } from "../src";
 import { seededRng } from "../src/rng";
 
 const games = Number(process.argv[2] ?? 200);
 const levels = (process.argv[3] ?? "easy,medium,hard").split(",") as BotLevel[];
-const tunnels = process.argv[4] === "tunnels";
+const options = process.argv.slice(4);
+const tunnels = options.includes("tunnels");
+const stations = options.includes("stations");
 const rng = seededRng(7);
-const stats = levels.map(() => ({ wins: 0, total: 0, done: 0, tickets: 0, longest: 0 }));
+const stats = levels.map(() => ({ wins: 0, total: 0, done: 0, tickets: 0, longest: 0, stations: 0, used: 0 }));
 const digs = { tried: 0, failed: 0 };
 let turns = 0;
 let slowest = 0;
@@ -17,7 +19,7 @@ let slowest = 0;
 for (let g = 0; g < games; g++) {
   // Rotate seats so that turn order does not favour one level.
   const seats = levels.map((_, i) => (i + g) % levels.length);
-  let state = createGame({ mapId: "jakarta", playerCount: levels.length, tunnels, rng });
+  let state = createGame({ mapId: "jakarta", playerCount: levels.length, tunnels, stations, rng });
   while (state.phase !== "finished") {
     const player = seats.findIndex((_, i) => mustAct(state, i));
     const started = performance.now();
@@ -39,6 +41,8 @@ for (let g = 0; g < games; g++) {
     s.tickets += result.tickets.length;
     s.done += result.tickets.filter((t) => t.completed).length;
     s.longest += result.longestPathBonus > 0 ? 1 : 0;
+    s.stations += Object.values(state.stationOwners).filter((p) => p === result.player).length;
+    s.used += result.borrowed.length;
   }
 }
 
@@ -55,5 +59,8 @@ console.table(
     "avg points": (s.total / games).toFixed(1),
     "tickets done": `${(s.done / games).toFixed(1)} / ${(s.tickets / games).toFixed(1)}`,
     "longest path %": ((100 * s.longest) / games).toFixed(0),
+    ...(stations && {
+      "stations used": `${(s.used / games).toFixed(2)} / ${(s.stations / games).toFixed(2)}`,
+    }),
   })),
 );

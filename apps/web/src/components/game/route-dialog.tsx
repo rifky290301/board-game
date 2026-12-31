@@ -44,10 +44,7 @@ export function RouteDialog({
   const obstacle = whyNot(view, seats, routeId, t);
 
   const options = obstacle ? [] : paymentOptions(view.you.hand, route);
-  // Usually the cheapest payment per colour is all a player wants to see.
-  const simplest = options.filter(
-    (option, i) => options.findIndex((o) => o.color === option.color) === i,
-  );
+  const simplest = cheapestPerColor(options);
   const shown = showAll ? options : simplest;
 
   return (
@@ -92,6 +89,11 @@ export function RouteDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Usually this is all that a player wants to see. Expects the fewest locomotives first. */
+export function cheapestPerColor(options: readonly Payment[]): Payment[] {
+  return options.filter((option, i) => options.findIndex((o) => o.color === option.color) === i);
 }
 
 /** One way to pay `count` cards, shown as the cards themselves. */

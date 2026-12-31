@@ -71,6 +71,7 @@ export class Room {
   game: GameState | null = null;
   turnSeconds: number = DEFAULT_TURN_SECONDS;
   tunnels = false;
+  stations = false;
   /** When the last person disconnected; null while anyone is here. */
   emptySince: number | null = Date.now();
 
@@ -224,6 +225,12 @@ export class Room {
     this.update();
   }
 
+  setStations(enabled: boolean) {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    this.stations = enabled;
+    this.update();
+  }
+
   start() {
     if (this.game) throw new RoomError("gameAlreadyStarted");
     if (this.seats.length < MIN_PLAYERS) throw new RoomError("notEnoughPlayers");
@@ -231,6 +238,7 @@ export class Room {
       mapId: DEFAULT_MAP_ID,
       playerCount: this.seats.length,
       tunnels: this.tunnels,
+      stations: this.stations,
       rng: secureRng,
     });
     this.clockKey = "";
@@ -387,6 +395,7 @@ export class Room {
       youId: seat.id,
       turnSeconds: this.turnSeconds,
       tunnels: this.tunnels,
+      stations: this.stations,
       timeLeftMs:
         this.deadline !== null && personToMove ? Math.max(0, this.deadline - Date.now()) : null,
       game: this.game && viewFor(this.game, index),

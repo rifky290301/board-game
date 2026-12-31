@@ -4,11 +4,12 @@ import {
   getMap,
   isRouteOpen,
   paymentOptions,
+  stationPrice,
   type GameView,
   type Payment,
   type RoomView,
 } from "@kj/game";
-import { LogOutIcon, TicketIcon, TicketPlusIcon } from "lucide-react";
+import { HousePlusIcon, LogOutIcon, TicketIcon, TicketPlusIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { RulesDialog } from "@/components/rules-dialog";
@@ -30,6 +31,7 @@ import { Market } from "./market";
 import { Players } from "./players";
 import { Results } from "./results";
 import { RouteDialog } from "./route-dialog";
+import { StationDialog } from "./station-dialog";
 import { StatusBar } from "./status-bar";
 import { TicketDialog } from "./ticket-dialog";
 import { ownTickets, Tickets } from "./tickets";
@@ -53,6 +55,9 @@ export function GameScreen({
   // Which offer or result was put aside to look at the map.
   const [minimized, setMinimized] = useState<string | null>(null);
 
+  // Choosing a place for a station ends by itself when that turn is over.
+  const [stationTurn, setStationTurn] = useState<number | null>(null);
+  const [stationCity, setStationCity] = useState<string | null>(null);
   // The last tunnel of yours that you have dealt with. A reload does not bring old ones back.
   const [seenTunnel, setSeenTunnel] = useState(() => game.log.at(-1)?.seq ?? 0);
 
@@ -69,6 +74,13 @@ export function GameScreen({
   const showTunnel = tunnel && (deciding || tunnel.seq > seenTunnel);
   const canStartAction = canDraw && !game.drewCard;
   const canDrawTickets = canStartAction && game.ticketDeckCount > 0;
+
+  const { stationsLeft } = game.players[game.you.index]!;
+  const canBuildStation =
+    canStartAction &&
+    stationsLeft > 0 &&
+    paymentOptions(game.you.hand, stationPrice(stationsLeft)).length > 0;
+  const choosingCity = canBuildStation && stationTurn === game.turn;
 
   const claimable = useMemo(() => claimableRoutes(game), [game]);
   const tickets = useMemo(() => ownTickets(game), [game]);
@@ -104,6 +116,30 @@ export function GameScreen({
     gameClient.act({ type: "drawTickets" });
   };
 
+  const closeStation = () => {
+    setStationTurn(null);
+    setStationCity(null);
+  };
+
+  const stationButtonProps = {
+    disabled: !canBuildStation,
+    "aria-pressed": choosingCity,
+    "aria-label":
+      stationsLeft > 0
+        ? t.station.buildLabel(stationsLeft, stationPrice(stationsLeft).length)
+        : t.errors.noStations,
+    onClick: () => {
+      setFocusId(null);
+      setStationTurn(choosingCity ? null : game.turn);
+    },
+  };
+  const stationButton = game.stations && (
+    <Button variant="outline" className="h-10 w-full gap-2 font-bold" {...stationButtonProps}>
+      <HousePlusIcon className="size-4.5" />
+      {t.station.build}
+      <span className="font-semibold text-muted-foreground tabular-nums">{stationsLeft}</span>
+    </Button>
+  );
   const drawTicketsButton = (
     <Button
       variant="outline"
@@ -151,6 +187,7 @@ export function GameScreen({
           room={room}
           onReopenTickets={offer && minimized === offerKey ? () => setMinimized(null) : null}
           onShowResults={showResults && minimized === "results" ? () => setMinimized(null) : null}
+          onCancelStation={choosingCity ? closeStation : null}
           onOpenMenu={() => setMenuOpen(true)}
         />
       </div>
@@ -177,6 +214,18 @@ export function GameScreen({
           focus={focus}
           selectedRoute={routeId}
           onSelectRoute={selectRoute}
+          onSelectCity={choosingCity ? setStationCity : null}
+          action={
+            game.stations && (
+              <button
+                type="button"
+                {...stationButtonProps}
+                className="grid size-10.5 place-items-center rounded-lg border bg-card shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:text-muted-foreground/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:hidden"
+              >
+                <HousePlusIcon className="size-5" />
+              </button>
+            )
+          }
         />
         {nothingToDo && (
           <Button
@@ -195,6 +244,7 @@ export function GameScreen({
             <Tickets view={game} focus={focusId} onFocus={setFocusId} />
           </div>
           {drawTicketsButton}
+          {stationButton}
         </Panel>
       </aside>
 
@@ -258,6 +308,18 @@ export function GameScreen({
           routeId={routeId}
           onClose={() => setRouteId(null)}
           onClaim={claim}
+        />
+      )}
+      {choosingCity && stationCity && (
+        <StationDialog
+          view={game}
+          seats={room.seats}
+          cityId={stationCity}
+          onClose={() => setStationCity(null)}
+          onBuild={(payment) => {
+            gameClient.act({ type: "buildStation", cityId: stationCity, payment });
+            closeStation();
+          }}
         />
       )}
       {showTunnel && (

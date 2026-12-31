@@ -15,9 +15,12 @@ export function StatusBar({
   room,
   onReopenTickets,
   onShowResults,
+  onCancelStation,
   onOpenMenu,
 }: {
   room: RoomView;
+  /** Set while the player is choosing a place for a station. */
+  onCancelStation: (() => void) | null;
   onReopenTickets: (() => void) | null;
   onShowResults: (() => void) | null;
   /** Phones only: wide screens show the menu beside the map. */
@@ -46,9 +49,13 @@ export function StatusBar({
       ? ""
       : game.attempt
         ? t.game.tunnelHint
-        : game.drewCard
-          ? t.game.secondCardHint
-          : t.game.idleHint;
+        : onCancelStation
+          ? t.station.chooseHint
+          : game.drewCard
+            ? t.game.secondCardHint
+            : game.players[game.you.index]!.stationsLeft > 0
+              ? t.station.idleHint
+              : t.game.idleHint;
   } else {
     title = t.game.turnOf(current.name);
     detail = lastEvent ? describeEvent(lastEvent, room.seats, game.mapId, t) : "";
@@ -96,6 +103,11 @@ export function StatusBar({
       {onReopenTickets && (
         <Button variant="secondary" className="h-9 px-3 font-bold" onClick={onReopenTickets}>
           {t.ticketDialog.reopen}
+        </Button>
+      )}
+      {onCancelStation && (
+        <Button variant="secondary" className="h-9 px-3 font-bold" onClick={onCancelStation}>
+          {t.cancel}
         </Button>
       )}
       {onShowResults && (

@@ -20,6 +20,7 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
     [rules.locoTitle, rules.loco],
     [rules.doubleTitle, rules.double],
     [rules.tunnelTitle, rules.tunnel],
+    [rules.stationTitle, rules.station],
     [rules.endTitle, rules.end],
   ] as const;
   return (

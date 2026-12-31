@@ -11,7 +11,7 @@ import {
   type Ticket,
 } from "@kj/game";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
@@ -19,11 +19,12 @@ import { playerColor, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
 import { JakartaGround } from "./jakarta-ground";
 
 const CENTRE = { x: 600, y: 470 };
-/** How far from a route a tap still counts, in screen pixels. */
+/** How far from a route or a place a tap still counts, in screen pixels. */
 const TAP_REACH = 20;
+const CITY_TAP_REACH = 36;
 
 interface BoardProps {
-  view: Pick<GameView, "mapId" | "owners" | "tunnels">;
+  view: Pick<GameView, "mapId" | "owners" | "tunnels" | "stationOwners">;
   seats: Pick<SeatView, "color" | "name">[];
   /** Routes the player can pay for right now. */
   claimable: ReadonlySet<string>;
@@ -33,6 +34,10 @@ interface BoardProps {
   focus: Ticket | null;
   selectedRoute: string | null;
   onSelectRoute: (routeId: string) => void;
+  /** While set, taps choose a place for a station instead of a route. */
+  onSelectCity?: ((cityId: string) => void) | null;
+  /** An extra button above the zoom buttons. */
+  action?: ReactNode;
 }
 
 export function Board({
@@ -43,14 +48,17 @@ export function Board({
   focus,
   selectedRoute,
   onSelectRoute,
+  onSelectCity = null,
+  action,
 }: BoardProps) {
   const { t } = useI18n();
   const map = getMap(view.mapId);
   const shapes = useMemo(() => routeShapes(map), [map]);
   const svgRef = useRef<SVGSVGElement>(null);
   const groupRef = useRef<SVGGElement>(null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const panZoom = usePanZoom(svgRef, groupRef, {
+  const panZoom = usePanZoom(svgRef, groupRef, buttonsRef, {
     width: map.width,
     height: map.height,
     focus: CENTRE,
@@ -75,6 +83,15 @@ export function Board({
     return nearest?.route.id ?? null;
   };
 
+  const cityNear = (event: MouseEvent) => {
+    const { x, y, scale } = panZoom.toMap(event.clientX, event.clientY);
+    const nearest = map.cities
+      .filter((city) => view.stationOwners[city.id] === undefined)
+      .map((city) => ({ id: city.id, distance: Math.hypot(city.x - x, city.y - y) }))
+      .reduce((best, city) => (city.distance < best.distance ? city : best));
+    return nearest.distance <= CITY_TAP_REACH / scale ? nearest.id : null;
+  };
+
   const focusA = focus && map.city.get(focus.a)!;
   const focusB = focus && map.city.get(focus.b)!;
   // The two places of the chosen ticket come last, so that nothing covers their names.
@@ -89,8 +106,10 @@ export function Board({
     view.owners[twin] !== undefined &&
     seats.length <= SINGLE_LANE_PLAYERS;
 
-  const highlighted = selectedRoute ?? hovered;
+  const highlighted = selectedRoute ?? (onSelectCity ? null : hovered);
   const highlightedShape = shapes.find((s) => s.route.id === highlighted);
+
+  const near = onSelectCity ? cityNear : routeNear;
 
   return (
     <div className="relative size-full overflow-hidden bg-sea">
@@ -98,15 +117,16 @@ export function Board({
         ref={svgRef}
         className="size-full touch-none select-none"
         style={{ cursor: hovered ? "pointer" : "grab" }}
+        data-choosing-city={onSelectCity ? true : undefined}
         role="group"
         aria-label={t.game.map}
         onClick={(event) => {
           if (panZoom.wasDragged()) return;
-          const id = routeNear(event);
-          if (id) onSelectRoute(id);
+          const id = near(event);
+          if (id) (onSelectCity ?? onSelectRoute)(id);
         }}
         onPointerMove={(event) => {
-          if (event.pointerType === "mouse") setHovered(event.buttons ? null : routeNear(event));
+          if (event.pointerType === "mouse") setHovered(event.buttons ? null : near(event));
         }}
         onPointerLeave={() => setHovered(null)}
       >
@@ -123,7 +143,7 @@ export function Board({
           )}
           {/* Below all routes, so that a tunnel never covers the other half of a double route. */}
           {shapes
-            .filter(({ route }) => isTunnel(view, route) && !isClosed(route))
+            .filter(({ route }) => isTunnel(view, route) && !isClosed(route) && !onSelectCity)
             .map(({ route, line }) => (
               <line
                 key={route.id}
@@ -143,8 +163,9 @@ export function Board({
                 key={route.id}
                 shape={shape}
                 owner={seat ? playerColor(seat.color) : null}
-                closed={isClosed(route)}
-                claimable={claimable.has(route.id)}
+                // A station is about the claimed routes, so the others step back.
+                faded={isClosed(route) || onSelectCity !== null}
+                claimable={claimable.has(route.id) && !onSelectCity}
                 label={[
                   names,
                   t.colors[route.color],
@@ -178,11 +199,28 @@ export function Board({
           )}
           {cities.map((city) => {
             const focused = city === focusA || city === focusB;
-            const { textAnchor, ...label } = labelPosition(city);
+            const stationOwner = view.stationOwners[city.id];
+            const station = stationOwner === undefined ? undefined : seats[stationOwner];
+            const available = onSelectCity !== null && !station;
+            const { textAnchor, ...label } = labelPosition(city, station ? 3 : available ? 1 : 0);
             // While one ticket is chosen, the places of the other tickets step back.
             const marked = focus ? focused : destinations.has(city.id);
             return (
-              <g key={city.id} data-focused={focused || undefined}>
+              <g
+                key={city.id}
+                data-focused={focused || undefined}
+                {...(available && {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": t.station.buildAt(city.name),
+                  className: "outline-none focus-visible:[&>circle]:stroke-ring",
+                  onKeyDown: (event: KeyboardEvent) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onSelectCity(city.id);
+                  },
+                })}
+              >
                 {focused && (
                   <>
                     <circle
@@ -202,6 +240,17 @@ export function Board({
                       strokeWidth={5}
                     />
                   </>
+                )}
+                {station && <StationMark city={city} color={playerColor(station.color)} />}
+                {available && (
+                  <circle
+                    cx={city.x}
+                    cy={city.y}
+                    r={hovered === city.id ? 19 : 15}
+                    fill="#fff"
+                    stroke="var(--primary)"
+                    strokeWidth={2.5}
+                  />
                 )}
                 <circle
                   cx={city.x}
@@ -234,27 +283,45 @@ export function Board({
           })}
         </g>
       </svg>
-      <div className="absolute right-2 bottom-2 flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
-        {(
-          [
-            [PlusIcon, t.game.zoomIn, () => panZoom.zoomBy(1.5)],
-            [MinusIcon, t.game.zoomOut, () => panZoom.zoomBy(1 / 1.5)],
-            [MaximizeIcon, t.game.zoomFit, () => panZoom.showAll()],
-          ] as const
-        ).map(([Icon, label, run]) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={label}
-            title={label}
-            onClick={run}
-            className="grid size-10 place-items-center not-first:border-t hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-          >
-            <Icon className="size-4.5" />
-          </button>
-        ))}
+      <div ref={buttonsRef} className="absolute right-2 bottom-2 flex flex-col gap-2">
+        {action}
+        <div className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
+          {(
+            [
+              [PlusIcon, t.game.zoomIn, () => panZoom.zoomBy(1.5)],
+              [MinusIcon, t.game.zoomOut, () => panZoom.zoomBy(1 / 1.5)],
+              [MaximizeIcon, t.game.zoomFit, () => panZoom.showAll()],
+            ] as const
+          ).map(([Icon, label, run]) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={label}
+              title={label}
+              onClick={run}
+              className="grid size-10 place-items-center not-first:border-t hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+            >
+              <Icon className="size-4.5" />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
+  );
+}
+
+/** A station building behind a place, in the colour of its owner. */
+function StationMark({ city, color }: { city: City; color: string }) {
+  return (
+    <path
+      data-station={city.id}
+      d="M0 -24 18 -10V15Q18 18 15 18H-15Q-18 18 -18 15V-10Z"
+      transform={`translate(${city.x} ${city.y})`}
+      fill={color}
+      stroke="#fff"
+      strokeWidth={3}
+      strokeLinejoin="round"
+    />
   );
 }
 
@@ -294,14 +361,14 @@ function NameTag({ city, mapWidth, above }: { city: City; mapWidth: number; abov
 const RouteLine = memo(function RouteLine({
   shape,
   owner,
-  closed,
+  faded,
   claimable,
   label,
   onSelect,
 }: {
   shape: RouteShape;
   owner: string | null;
-  closed: boolean;
+  faded: boolean;
   claimable: boolean;
   label: string;
   onSelect: (routeId: string) => void;
@@ -338,13 +405,13 @@ const RouteLine = memo(function RouteLine({
   const symbol = route.color === "any" ? null : SYMBOL_PATHS[route.color];
   return (
     <g
-      opacity={closed ? 0.22 : 1}
+      opacity={faded ? 0.22 : 1}
       {...(claimable && {
         role: "button",
         tabIndex: 0,
         "aria-label": label,
         className: "outline-none focus-visible:[&>line]:stroke-ring",
-        onKeyDown: (event: React.KeyboardEvent) => {
+        onKeyDown: (event: KeyboardEvent) => {
           if (event.key !== "Enter" && event.key !== " ") return;
           event.preventDefault();
           onSelect(route.id);

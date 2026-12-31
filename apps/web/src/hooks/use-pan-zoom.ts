@@ -23,8 +23,8 @@ const EDGE = 24;
 const REVEAL_MARGIN = { x: 64, y: 26 };
 /** Distance on the map between a place and its name tag, which grows with the zoom. */
 const TAG_OFFSET = 28;
-/** The corner at the bottom right that the zoom buttons cover. */
-const BUTTONS = { width: 56, height: 136 };
+/** Space between the buttons in the bottom right corner and the places kept clear of them. */
+const BUTTONS_MARGIN = 14;
 
 /**
  * Pan and zoom for an SVG group. The transform is written straight to the DOM,
@@ -33,6 +33,8 @@ const BUTTONS = { width: 56, height: 136 };
 export function usePanZoom(
   svgRef: RefObject<SVGSVGElement | null>,
   groupRef: RefObject<SVGGElement | null>,
+  /** The buttons that cover the bottom right corner. */
+  buttonsRef: RefObject<HTMLElement | null>,
   { width, height, focus, readableScale }: Options,
 ) {
   const transform = useRef<Transform>({ k: 1, x: 0, y: 0 });
@@ -203,13 +205,17 @@ export function usePanZoom(
       reveal(points: { x: number; y: number }[]) {
         const { w, h } = size.current;
         if (w === 0) return;
+        const buttons = {
+          width: (buttonsRef.current?.offsetWidth ?? 0) + BUTTONS_MARGIN,
+          height: (buttonsRef.current?.offsetHeight ?? 0) + BUTTONS_MARGIN,
+        };
         const mx = REVEAL_MARGIN.x;
         const marginY = (k: number) => REVEAL_MARGIN.y + TAG_OFFSET * k;
         const onScreen = ({ k, x, y }: Transform) =>
           points.map((p) => ({ px: p.x * k + x, py: p.y * k + y }));
         const clearOfButtons = (at: Transform) =>
           onScreen(at).every(
-            ({ px, py }) => px + mx < w - BUTTONS.width || py + marginY(at.k) < h - BUTTONS.height,
+            ({ px, py }) => px + mx < w - buttons.width || py + marginY(at.k) < h - buttons.height,
           );
         const my = marginY(transform.current.k);
         const inSight = onScreen(transform.current).every(
@@ -230,7 +236,7 @@ export function usePanZoom(
           return { k, x: space / 2 - ((left + right) / 2) * k, y: h / 2 - ((top + bottom) / 2) * k };
         };
         const target = frame(w);
-        glideTo(clearOfButtons(target) ? target : frame(w - BUTTONS.width));
+        glideTo(clearOfButtons(target) ? target : frame(w - buttons.width));
       },
       wasDragged: () => dragged.current,
       /** Converts a screen position to map coordinates. */
@@ -240,6 +246,6 @@ export function usePanZoom(
         return { x: (clientX - box.left - x) / k, y: (clientY - box.top - y) / k, scale: k };
       },
     }),
-    [centred, fitScale, glideTo, height, readableScale, svgRef, width],
+    [buttonsRef, centred, fitScale, glideTo, height, readableScale, svgRef, width],
   );
 }

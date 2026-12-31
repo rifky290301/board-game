@@ -1,14 +1,25 @@
 "use client";
 
-import { getMap, isConnected, routesOf, type GameView, type Ticket } from "@kj/game";
+import {
+  borrowRoutes,
+  getMap,
+  isConnected,
+  routesOf,
+  type GameView,
+  type Ticket,
+} from "@kj/game";
 import { CheckIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function ownTickets(view: GameView): (Ticket & { done: boolean })[] {
   const map = getMap(view.mapId);
-  const routes = routesOf(map, view.owners, view.you.index);
-  return view.you.tickets
+  const { index, tickets } = view.you;
+  const routes = [
+    ...routesOf(map, view.owners, index),
+    ...borrowRoutes(map, view, index, tickets).map((loan) => loan.route),
+  ];
+  return tickets
     .map((id) => {
       const ticket = map.ticket.get(id)!;
       return { ...ticket, done: isConnected(routes, ticket.a, ticket.b) };

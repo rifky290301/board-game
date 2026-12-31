@@ -8,6 +8,7 @@ import {
   type RoomView,
 } from "@kj/game";
 import { LinkIcon, LogOutIcon, PlusIcon, Share2Icon, XIcon } from "lucide-react";
+import { useId } from "react";
 import { toast } from "sonner";
 import { PlayerBadge } from "@/components/game/player-badge";
 import { LanguageToggle } from "@/components/language-toggle";
@@ -152,38 +153,20 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         )}
       </section>
 
-      <section>
-        <h2 id="tunnels" className="font-extrabold">
-          {t.tunnel.name}
-        </h2>
-        <p id="tunnels-hint" className="text-sm text-pretty text-muted-foreground">
-          {t.tunnel.hint}
-        </p>
-        {youHost ? (
-          <ToggleGroup
-            aria-labelledby="tunnels"
-            aria-describedby="tunnels-hint"
-            variant="outline"
-            spacing={1}
-            className="mt-2 grid w-full grid-cols-2"
-            value={[room.tunnels ? "on" : "off"]}
-            onValueChange={([value]) => {
-              if (value) gameClient.send({ type: "setTunnels", enabled: value === "on" });
-            }}
-          >
-            {(["off", "on"] as const).map((value) => (
-              <ToggleGroupItem
-                key={value}
-                value={value}
-                className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                {t.tunnel[value]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        ) : (
-          <p className="mt-1">{room.tunnels ? t.tunnel.on : t.tunnel.off}</p>
-        )}
+      <section className="flex flex-col gap-4">
+        <h2 className="font-extrabold">{t.extraRules}</h2>
+        <ExtraRule
+          name={t.tunnel.name}
+          hint={t.tunnel.hint}
+          enabled={room.tunnels}
+          onChange={youHost ? (enabled) => gameClient.send({ type: "setTunnels", enabled }) : null}
+        />
+        <ExtraRule
+          name={t.station.name}
+          hint={t.station.hint}
+          enabled={room.stations}
+          onChange={youHost ? (enabled) => gameClient.send({ type: "setStations", enabled }) : null}
+        />
       </section>
 
       <footer className="sticky bottom-0 -mx-4 mt-auto bg-background px-4 py-3">
@@ -201,5 +184,58 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         )}
       </footer>
     </main>
+  );
+}
+
+function ExtraRule({
+  name,
+  hint,
+  enabled,
+  onChange,
+}: {
+  name: string;
+  hint: string;
+  enabled: boolean;
+  /** null for guests, who can only see the setting. */
+  onChange: ((enabled: boolean) => void) | null;
+}) {
+  const { t } = useI18n();
+  const id = useId();
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex-1">
+        <h3 id={id} className="font-bold">
+          {name}
+        </h3>
+        <p id={`${id}-hint`} className="text-sm text-pretty text-muted-foreground">
+          {hint}
+        </p>
+      </div>
+      {onChange ? (
+        <ToggleGroup
+          aria-labelledby={id}
+          aria-describedby={`${id}-hint`}
+          variant="outline"
+          spacing={1}
+          className="grid w-36 shrink-0 grid-cols-2"
+          value={[enabled ? "on" : "off"]}
+          onValueChange={([value]) => {
+            if (value) onChange(value === "on");
+          }}
+        >
+          {(["off", "on"] as const).map((value) => (
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {t[value]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ) : (
+        <p className="shrink-0 font-bold">{enabled ? t.on : t.off}</p>
+      )}
+    </div>
   );
 }

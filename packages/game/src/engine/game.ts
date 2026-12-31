@@ -28,6 +28,8 @@ import {
   routePoints,
   shuffle,
   STARTING_CARDS,
+  stationPrice,
+  STATIONS_PER_PLAYER,
   TICKETS_PER_DRAW,
   TRAINS_PER_PLAYER,
   TUNNEL_CARDS,
@@ -51,6 +53,8 @@ export type RuleErrorCode =
   | "invalidPayment"
   | "decideTunnel"
   | "noTunnel"
+  | "noStations"
+  | "stationTaken"
   | "mustAct";
 
 export class RuleError extends Error {
@@ -66,9 +70,10 @@ export function createGame(options: {
   mapId: string;
   playerCount: number;
   tunnels?: boolean;
+  stations?: boolean;
   rng: Rng;
 }): GameState {
-  const { mapId, playerCount, tunnels = false, rng } = options;
+  const { mapId, playerCount, tunnels = false, stations = false, rng } = options;
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     throw new Error(`Unsupported player count: ${playerCount}`);
   }
@@ -85,15 +90,18 @@ export function createGame(options: {
       tickets: [],
       offer: { ticketIds: ticketDeck.splice(0, TICKETS_PER_DRAW), minKeep: MIN_KEEP_SETUP },
       routePoints: 0,
+      stationsLeft: stations ? STATIONS_PER_PLAYER : 0,
     };
   });
 
   const state: GameState = {
     mapId,
     tunnels,
+    stations,
     phase: "setup",
     players,
     owners: {},
+    stationOwners: {},
     deck,
     discard: [],
     market: Array<Card | null>(MARKET_SIZE).fill(null),
@@ -195,6 +203,23 @@ export function applyAction(state: GameState, player: number, action: Action, rn
     case "leaveTunnel": {
       if (!next.attempt) throw new RuleError("noTunnel");
       failTunnel(next, player, map.route.get(next.attempt.routeId)!, map, rng);
+      break;
+    }
+    case "buildStation": {
+      const { cityId, payment } = action;
+      if (next.drewCard) throw new RuleError("finishDrawing");
+      if (me.stationsLeft === 0) throw new RuleError("noStations");
+      if (!map.city.has(cityId) || next.stationOwners[cityId] !== undefined) {
+        throw new RuleError("stationTaken");
+      }
+      const price = stationPrice(me.stationsLeft);
+      if (!isValidPayment(me.hand, price, payment)) throw new RuleError("invalidPayment");
+      payCards(next, player, payment, price.length);
+      me.stationsLeft--;
+      next.stationOwners[cityId] = player;
+      log(next, { type: "buildStation", player, cityId });
+      refillMarket(next, rng);
+      endTurn(next, player, map);
       break;
     }
     case "drawTickets": {
@@ -338,6 +363,7 @@ function canDrawSecondCard(state: GameState): boolean {
   );
 }
 
+/** A station is left out on purpose: nobody should have to give one up just to end a turn. */
 function hasMove(state: GameState, player: number, map: GameMap): boolean {
   const me = state.players[player]!;
   return (
@@ -376,15 +402,18 @@ export function viewFor(state: GameState, player: number): GameView {
   return {
     mapId: state.mapId,
     tunnels: state.tunnels,
+    stations: state.stations,
     phase: state.phase,
     players: state.players.map((p) => ({
       trains: p.trains,
       handCount: handSize(p.hand),
       ticketCount: p.tickets.length,
       routePoints: p.routePoints,
+      stationsLeft: p.stationsLeft,
       choosingTickets: p.offer !== null,
     })),
     owners: state.owners,
+    stationOwners: state.stationOwners,
     market: state.market,
     deckCount: state.deck.length,
     drawableCount: state.deck.length + state.discard.length,

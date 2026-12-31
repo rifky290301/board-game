@@ -116,7 +116,8 @@ describe("lobby", () => {
     expect(host.room!.tunnels).toBe(false);
     guest.send({ type: "setTunnels", enabled: true });
     host.send({ type: "setTunnels", enabled: true });
-    await guest.until((c) => c.room?.turnSeconds === 90 && c.room.tunnels);
+    host.send({ type: "setStations", enabled: true });
+    await guest.until((c) => c.room?.turnSeconds === 90 && c.room.tunnels && c.room.stations);
     await guest.until((c) => c.received.filter((m) => m.type === "error").length === 2);
     await guest.until((c) => c.room?.seats.length === 3);
     expect(new Set(guest.room!.seats.map((s) => s.color)).size).toBe(3);
@@ -229,6 +230,7 @@ describe("playing", () => {
       handCount: 4,
       ticketCount: 0,
       routePoints: 0,
+      stationsLeft: 0,
       choosingTickets: true,
     });
   });
@@ -236,7 +238,7 @@ describe("playing", () => {
   test("a stale click after the turn has passed is refused", async () => {
     launch();
     const client = await Client.open();
-    client.send({ type: "playBots", name: "Ani", bots: ["easy"], tunnels: false });
+    client.send({ type: "playBots", name: "Ani", bots: ["easy"], tunnels: false, stations: false });
     await client.until((c) => c.room?.game != null);
     client.send({
       type: "action",
@@ -255,6 +257,7 @@ describe("playing", () => {
     host.send({ type: "addBot", level: "easy" });
     host.send({ type: "setTurnSeconds", seconds: 0 });
     host.send({ type: "setTunnels", enabled: true });
+    host.send({ type: "setStations", enabled: true });
     let pending: Timer[] = [];
     for (const client of [host, guest]) {
       let answered = "";

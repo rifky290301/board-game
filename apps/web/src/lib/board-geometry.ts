@@ -48,13 +48,17 @@ export function routeShapes(map: GameMap): RouteShape[] {
   });
 }
 
-export function labelPosition(city: City): {
+export function labelPosition(
+  city: City,
+  /** Extra distance, for places that are drawn larger. */
+  gap = 0,
+): {
   x: number;
   y: number;
   textAnchor: "start" | "middle" | "end";
 } {
   const side = city.label;
-  const reach = side.length > 1 ? 12 : 18;
+  const reach = (side.length > 1 ? 12 : 18) + gap;
   const east = side.includes("e");
   const west = side.includes("w");
   const dy = side.startsWith("n") ? -reach + 1 : side.startsWith("s") ? reach + 12 : 6;

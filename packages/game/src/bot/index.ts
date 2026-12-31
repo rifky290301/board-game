@@ -5,8 +5,11 @@ import {
   isTunnel,
   paymentOptions,
   routePoints,
+  STATION_POINTS,
+  stationPrice,
   tunnelOptions,
 } from "../engine/rules";
+import { borrowRoutes } from "../engine/scoring";
 import { getMap, type Route, type Ticket } from "../maps";
 import {
   COLORS,
@@ -18,7 +21,15 @@ import {
   type Rng,
   type TunnelAttempt,
 } from "../types";
-import { detour, openTickets, planTickets, readBoard, type Board } from "./plan";
+import {
+  detour,
+  openTickets,
+  planScore,
+  planTickets,
+  readBoard,
+  usableRoutes,
+  type Board,
+} from "./plan";
 
 export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
 export type BotLevel = (typeof BOT_LEVELS)[number];
@@ -66,6 +77,11 @@ export function chooseBotAction(view: GameView, level: BotLevel, rng: Rng): Acti
   const claim = skill.tactical
     ? tacticalClaim(board, claims, wanted)
     : simpleClaim(board, claims, wanted);
+  if (level !== "easy") {
+    const station = bestStation(board, wanted, skill, rng);
+    const rivalling = claim && view.finalTurns !== null ? lastTurnGain(board, claim.route) : 0;
+    if (station && station.gain > rivalling) return station.action;
+  }
   if (claim) return claimAction(claim);
 
   if (wanted.length === 0 && wantsMoreTickets(board, skill)) return { type: "drawTickets" };
@@ -90,8 +106,10 @@ function affordableClaims(board: Board): Route[] {
   );
 }
 
+type Price = Pick<Route, "length" | "color" | "tunnel">;
+
 /** Cards left after this payment that could cover the surcharge of a tunnel. */
-function spareCards(hand: Hand, route: Route, { color, locos }: Payment): number {
+function spareCards(hand: Hand, route: Price, { color, locos }: Payment): number {
   return hand.loco - locos + (color ? hand[color] - (route.length - locos) : 0);
 }
 
@@ -117,8 +135,71 @@ function payTunnel(board: Board, attempt: TunnelAttempt, skill: Skill, rng: Rng)
   return payment ? { type: "payTunnel", payment } : { type: "leaveTunnel" };
 }
 
+/** What claiming this route adds to the score if the game ends right after. */
+function lastTurnGain(board: Board, route: Route): number {
+  const usable = [...usableRoutes(board), route];
+  const finished = openTickets(board).filter((t) => isConnected(usable, t.a, t.b));
+  const gain = routePoints(route.length) + finished.reduce((sum, t) => sum + t.points * 2, 0);
+  return gain * tunnelOdds(board, route);
+}
+
+/** The station that rescues the most ticket points, when that is worth its price. */
+function bestStation(
+  board: Board,
+  wanted: readonly Route[],
+  skill: Skill,
+  rng: Rng,
+): { action: Action; gain: number } | null {
+  const { map, view, me } = board;
+  const { stationsLeft } = view.players[me]!;
+  const tickets = openTickets(board);
+  if (stationsLeft === 0 || tickets.length === 0) return null;
+  const price = { ...stationPrice(stationsLeft), tunnel: false };
+  if (paymentOptions(view.you.hand, price).length === 0) return null;
+
+  // Look only where the direct way of a ticket runs over the track of a rival.
+  const usable = new Set(usableRoutes(board).map((r) => r.id));
+  const cities = new Set<string>();
+  for (const ticket of tickets) {
+    const path = shortestPath(map, ticket.a, ticket.b, (route) => {
+      if (usable.has(route.id)) return 0;
+      if (board.open.has(route.id)) return route.length;
+      return view.owners[route.id] === undefined ? Infinity : 1.5;
+    });
+    for (const { id, a, b } of path?.routes ?? []) {
+      if (usable.has(id) || view.owners[id] === undefined) continue;
+      for (const city of [a, b]) if (view.stationOwners[city] === undefined) cities.add(city);
+    }
+  }
+  if (cities.size === 0) return null;
+
+  const lastTurn = view.finalTurns !== null;
+  const worth = (at: Board) => {
+    // Several cities are compared, so fewer orders each keep the bot quick.
+    if (!lastTurn) return planScore(planTickets(at, tickets, Math.min(skill.orders, 6), rng));
+    return tickets.reduce(
+      (sum, t) => sum + (isConnected(usableRoutes(at), t.a, t.b) ? t.points * 2 : 0),
+      0,
+    );
+  };
+  const before = worth(board);
+  let best: { city: string; gain: number } | null = null;
+  for (const city of cities) {
+    const stationOwners = { ...view.stationOwners, [city]: me };
+    const loans = borrowRoutes(map, { ...view, stationOwners }, me, view.you.tickets);
+    const stations = [...board.stations, city];
+    // The turn and the cards count too, but not when there is no later turn to use them.
+    const cost = STATION_POINTS + (lastTurn ? 0 : 1 + price.length);
+    const gain = worth({ ...board, loans, stations }) - before - cost;
+    if (gain > (best?.gain ?? 0)) best = { city, gain };
+  }
+  if (!best) return null;
+  const payment = cheapestPayment(board, price, reservedColors(board, wanted));
+  return { action: { type: "buildStation", cityId: best.city, payment }, gain: best.gain };
+}
+
 /** Few locomotives first, then the colour that the plan can best spare. */
-function cheapestPayment(board: Board, route: Route, reserved: Record<Color, number>): Payment {
+function cheapestPayment(board: Board, route: Price, reserved: Record<Color, number>): Payment {
   const { hand } = board.view.you;
   const tunnel = isTunnel(board.view, route);
   const strain = (payment: Payment) => {
@@ -276,12 +357,7 @@ function tacticalClaim(board: Board, claims: Route[], wanted: Route[]): Claim | 
 
   // Last turn: take whatever is worth the most right now.
   if (view.finalTurns !== null) {
-    const pending = openTickets(board);
-    return best(claims, (route) => {
-      const finished = pending.filter((t) => isConnected([...board.mine, route], t.a, t.b));
-      const gain = routePoints(route.length) + finished.reduce((sum, t) => sum + t.points * 2, 0);
-      return gain * tunnelOdds(board, route);
-    });
+    return best(claims, (route) => lastTurnGain(board, route));
   }
 
   const planned = wanted.filter((route) => claims.includes(route));

@@ -13,6 +13,7 @@ import {
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { routeEnds } from "./activity";
 import { PlayerBadge } from "./player-badge";
 
 export function Results({
@@ -57,8 +58,10 @@ export function Results({
             const parts = [
               [t.results.routes, result.routePoints],
               [t.results.tickets, result.ticketPoints],
+              ...(room.stations ? [[t.results.stations, result.stationPoints] as const] : []),
               [t.results.longest, result.longestPathBonus],
             ] as const;
+            const borrowed = result.borrowed.map((loan) => routeEnds(mapId, loan.routeId).join(" – "));
             return (
               <li
                 key={seat.id}
@@ -104,6 +107,11 @@ export function Results({
                     );
                   })}
                 </ul>
+                {borrowed.length > 0 && (
+                  <p className="mt-2 pl-7.5 text-[13px] text-muted-foreground">
+                    {t.results.borrowed(borrowed.join(", "))}
+                  </p>
+                )}
               </li>
             );
           })}

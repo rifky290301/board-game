@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   applyAction,
+  borrowRoutes,
   chooseBotAction,
   createGame,
   emptyHand,
@@ -290,6 +291,116 @@ describe("tunnels", () => {
   });
 });
 
+describe("stations", () => {
+  const build = (cityId: string, payment: Payment = { color: "red", locos: 0 }): Action => ({
+    type: "buildStation",
+    cityId,
+    payment,
+  });
+  function withStations(hand: Partial<Hand>): GameState {
+    let state = createGame({ mapId: "jakarta", playerCount: 2, stations: true, rng });
+    for (const i of [0, 1]) {
+      const { ticketIds } = state.players[i]!.offer!;
+      state = act(state, i, { type: "keepTickets", ticketIds });
+    }
+    state.current = 0;
+    state.players[0]!.hand = { ...emptyHand(), ...hand };
+    return state;
+  }
+
+  test("do not exist unless the rule is switched on", () => {
+    const state = startedGame();
+    expect(state.stations).toBe(false);
+    state.players[0]!.hand.red = 1;
+    expectError("noStations", () => act(state, 0, build("monas")));
+    expect(scoreGame(map, state).every((r) => r.stationPoints === 0)).toBe(true);
+  });
+
+  test("take a turn and cost one card more each time, of a single colour", () => {
+    let state = withStations({ red: 5, blue: 1, loco: 1 });
+    const cards = allCards(state).length;
+    state = act(state, 0, build("monas"));
+    expect(state.stationOwners).toEqual({ monas: 0 });
+    expect(state.players[0]).toMatchObject({ stationsLeft: 2, trains: 45, routePoints: 0 });
+    expect(state.current).toBe(1);
+    state.current = 0;
+    expectError("invalidPayment", () => act(state, 0, build("hi", { color: "blue", locos: 0 })));
+    state = act(state, 0, build("hi", { color: "blue", locos: 1 }));
+    state.current = 0;
+    state = act(state, 0, build("ancol"));
+    expect(state.players[0]).toMatchObject({ stationsLeft: 0, hand: { red: 1, blue: 0, loco: 0 } });
+    expect(allCards(state)).toHaveLength(cards);
+    state.current = 0;
+    expectError("noStations", () => act(state, 0, build("pik")));
+  });
+
+  test("need a free place that exists, and a whole turn", () => {
+    const state = withStations({ red: 4 });
+    state.stationOwners = { monas: 1 };
+    expectError("stationTaken", () => act(state, 0, build("monas")));
+    expectError("stationTaken", () => act(state, 0, build("bandung")));
+    expectError("stationTaken", () => act(state, 0, build("constructor")));
+    const drawing = act(state, 0, { type: "drawDeck" });
+    expectError("finishDrawing", () => act(drawing, 0, build("hi")));
+  });
+
+  test("borrow one rival route to complete a ticket, without points for the route", () => {
+    const state = withStations({});
+    state.owners = { "kotatua-monas-1": 0, "monas-hi-1": 1, "hi-senayan-1": 0 };
+    state.players[0]!.tickets = ["kotatua-senayan"];
+    state.players[1]!.tickets = [];
+    expect(scoreGame(map, state).find((r) => r.player === 0)).toMatchObject({
+      ticketPoints: -6,
+      stationPoints: 12,
+      borrowed: [],
+    });
+    state.stationOwners = { hi: 0 };
+    state.players[0]!.stationsLeft = 2;
+    expect(scoreGame(map, state).find((r) => r.player === 0)).toMatchObject({
+      ticketPoints: 6,
+      stationPoints: 8,
+      borrowed: [{ cityId: "hi", routeId: "monas-hi-1" }],
+      longestPath: 3,
+      longestPathBonus: 10,
+    });
+  });
+
+  test("one station serves one route, two stations serve two", () => {
+    const state = withStations({});
+    // The rival owns the whole way from Kota Tua to Senayan.
+    state.owners = { "kotatua-monas-1": 1, "monas-hi-1": 1, "hi-senayan-1": 1 };
+    const borrow = (stationOwners: Record<string, number>, tickets = ["kotatua-senayan"]) =>
+      borrowRoutes(map, { ...state, stationOwners }, 0, tickets).map((loan) => loan.route.id);
+    expect(borrow({ monas: 0 })).toEqual([]);
+    expect(borrow({ monas: 0, hi: 0 })).toEqual([]);
+    expect(borrow({ kotatua: 0, monas: 0, hi: 0 }).sort()).toEqual(Object.keys(state.owners).sort());
+    // Another player's station is of no use.
+    expect(borrow({ kotatua: 0, monas: 1, hi: 0 })).toEqual([]);
+    state.owners["kotatua-monas-1"] = 0;
+    expect(borrow({ monas: 0, hi: 0 }).sort()).toEqual(["hi-senayan-1", "monas-hi-1"]);
+  });
+
+  test("choose the route that is worth the most", () => {
+    const state = withStations({});
+    state.owners = {
+      "senayan-ragunan": 1, // no such route, must be ignored
+      "blokm-kemang": 1,
+      "kemang-ragunan": 0,
+      "senayan-blokm-1": 0,
+      "blokm-lebakbulus": 1,
+      "pondokindah-lebakbulus-1": 0,
+      "pondokindah-bintaro": 0,
+      "tanahabang-senayan": 0,
+    };
+    // From Blok M: Kemang completes Senayan - Ragunan (6), Lebak Bulus completes Tanah Abang - Bintaro (9).
+    const [loan] = borrowRoutes(map, { ...state, stationOwners: { blokm: 0 } }, 0, [
+      "senayan-ragunan",
+      "tanahabang-bintaro",
+    ]);
+    expect(loan?.route.id).toBe("blokm-lebakbulus");
+  });
+});
+
 describe("the end", () => {
   test("everyone, including the player who triggered it, gets one more turn", () => {
     let state = startedGame(3);
@@ -346,7 +457,14 @@ describe("secrecy", () => {
     }
     for (const player of view.players) {
       expect(Object.keys(player).sort()).toEqual(
-        ["choosingTickets", "handCount", "routePoints", "ticketCount", "trains"].sort(),
+        [
+          "choosingTickets",
+          "handCount",
+          "routePoints",
+          "stationsLeft",
+          "ticketCount",
+          "trains",
+        ].sort(),
       );
     }
     expect(Object.keys(view)).not.toContain("deck");
@@ -363,8 +481,8 @@ describe("full bot games", () => {
   ];
   test.each(lineups.map((levels) => [levels.join(" "), levels] as const))("%s", (_, levels) => {
     for (let game = 0; game < 12; game++) {
-      const tunnels = game % 2 === 1;
-      let state = createGame({ mapId: "jakarta", playerCount: levels.length, tunnels, rng });
+      const rules = { tunnels: game % 2 === 1, stations: game % 4 >= 2 };
+      let state = createGame({ mapId: "jakarta", playerCount: levels.length, ...rules, rng });
       while (state.phase !== "finished") {
         const player = levels.findIndex((_, i) => mustAct(state, i));
         state = act(state, player, chooseBotAction(viewFor(state, player), levels[player]!, rng));
@@ -380,6 +498,8 @@ describe("full bot games", () => {
           .filter((r) => state.owners[r.id] === i)
           .reduce((sum, r) => sum + r.length, 0);
         expect(player.trains + used).toBe(45);
+        const built = Object.values(state.stationOwners).filter((owner) => owner === i).length;
+        expect(player.stationsLeft + built).toBe(rules.stations ? 3 : 0);
       });
     }
   });
