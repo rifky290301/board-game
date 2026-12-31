@@ -1,0 +1,307 @@
+"use client";
+
+import { getMap, type GameView, type SeatView, type Ticket } from "@kj/game";
+import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { usePanZoom } from "@/hooks/use-pan-zoom";
+import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
+import { useI18n } from "@/lib/i18n";
+import { playerColor, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
+import { JakartaGround } from "./jakarta-ground";
+
+const CENTRE = { x: 600, y: 470 };
+/** How far from a route a tap still counts, in screen pixels. */
+const TAP_REACH = 20;
+
+interface BoardProps {
+  view: Pick<GameView, "mapId" | "owners">;
+  seats: Pick<SeatView, "color" | "name">[];
+  /** Routes the player can pay for right now. */
+  claimable: ReadonlySet<string>;
+  /** Places on the player's own tickets. */
+  destinations: ReadonlySet<string>;
+  /** A ticket to point out on the map. */
+  focus: Ticket | null;
+  selectedRoute: string | null;
+  onSelectRoute: (routeId: string) => void;
+}
+
+export function Board({
+  view,
+  seats,
+  claimable,
+  destinations,
+  focus,
+  selectedRoute,
+  onSelectRoute,
+}: BoardProps) {
+  const { t } = useI18n();
+  const map = getMap(view.mapId);
+  const shapes = useMemo(() => routeShapes(map), [map]);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const groupRef = useRef<SVGGElement>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const panZoom = usePanZoom(svgRef, groupRef, {
+    width: map.width,
+    height: map.height,
+    focus: CENTRE,
+    readableScale: 0.62,
+  });
+
+  useEffect(() => {
+    if (focus) panZoom.reveal([map.city.get(focus.a)!, map.city.get(focus.b)!]);
+  }, [focus, map, panZoom]);
+
+  const routeNear = (event: MouseEvent) => {
+    const { x, y, scale } = panZoom.toMap(event.clientX, event.clientY);
+    let nearest: RouteShape | null = null;
+    let best = TAP_REACH / scale;
+    for (const shape of shapes) {
+      const distance = distanceToLine(x, y, shape.line);
+      if (distance < best) {
+        best = distance;
+        nearest = shape;
+      }
+    }
+    return nearest?.route.id ?? null;
+  };
+
+  const highlighted = selectedRoute ?? hovered;
+  const highlightedShape = shapes.find((s) => s.route.id === highlighted);
+
+  return (
+    <div className="relative size-full overflow-hidden bg-sea">
+      <svg
+        ref={svgRef}
+        className="size-full touch-none select-none"
+        style={{ cursor: hovered ? "pointer" : "grab" }}
+        role="group"
+        aria-label={t.game.map}
+        onClick={(event) => {
+          if (panZoom.wasDragged()) return;
+          const id = routeNear(event);
+          if (id) onSelectRoute(id);
+        }}
+        onPointerMove={(event) => {
+          if (event.pointerType === "mouse") setHovered(event.buttons ? null : routeNear(event));
+        }}
+        onPointerLeave={() => setHovered(null)}
+      >
+        <g ref={groupRef}>
+          <JakartaGround />
+          {highlightedShape && (
+            <line
+              {...highlightedShape.line}
+              stroke="var(--primary)"
+              strokeOpacity={0.35}
+              strokeWidth={30}
+              strokeLinecap="round"
+            />
+          )}
+          {shapes.map((shape) => {
+            const { route } = shape;
+            const owner = view.owners[route.id];
+            const seat = owner === undefined ? undefined : seats[owner];
+            const twinOwner = route.twin ? view.owners[route.twin] : undefined;
+            const names = `${map.city.get(route.a)!.name} – ${map.city.get(route.b)!.name}`;
+            return (
+              <RouteLine
+                key={route.id}
+                shape={shape}
+                owner={seat ? playerColor(seat.color) : null}
+                closed={!seat && twinOwner !== undefined && seats.length <= 3}
+                claimable={claimable.has(route.id)}
+                label={`${names}, ${t.colors[route.color]}, ${t.route.trains(route.length)}`}
+                onSelect={onSelectRoute}
+              />
+            );
+          })}
+          {map.cities.map((city) => {
+            const { textAnchor, ...label } = labelPosition(city);
+            const focused = focus !== null && (focus.a === city.id || focus.b === city.id);
+            const destination = destinations.has(city.id);
+            return (
+              <g key={city.id}>
+                {focused && (
+                  <circle cx={city.x} cy={city.y} r={25} fill="var(--primary)" fillOpacity={0.22} />
+                )}
+                <circle
+                  cx={city.x}
+                  cy={city.y}
+                  r={destination || focused ? 11 : 9}
+                  fill={destination || focused ? "var(--primary)" : "#fff"}
+                  stroke="var(--primary)"
+                  strokeWidth={4}
+                />
+                {(destination || focused) && <circle cx={city.x} cy={city.y} r={4.5} fill="#fff" />}
+                <text
+                  {...label}
+                  textAnchor={textAnchor}
+                  fill="var(--foreground)"
+                  fontWeight={destination || focused ? 800 : 700}
+                  stroke="#fff"
+                  strokeWidth={4.5}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  style={{ fontSize: "var(--label-size, 17px)" }}
+                >
+                  {city.name}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+      <div className="absolute right-2 bottom-2 flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
+        {(
+          [
+            [PlusIcon, t.game.zoomIn, () => panZoom.zoomBy(1.5)],
+            [MinusIcon, t.game.zoomOut, () => panZoom.zoomBy(1 / 1.5)],
+            [MaximizeIcon, t.game.zoomFit, () => panZoom.showAll()],
+          ] as const
+        ).map(([Icon, label, run]) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={label}
+            title={label}
+            onClick={run}
+            className="grid size-10 place-items-center not-first:border-t hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+          >
+            <Icon className="size-4.5" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const RouteLine = memo(function RouteLine({
+  shape,
+  owner,
+  closed,
+  claimable,
+  label,
+  onSelect,
+}: {
+  shape: RouteShape;
+  owner: string | null;
+  closed: boolean;
+  claimable: boolean;
+  label: string;
+  onSelect: (routeId: string) => void;
+}) {
+  const { route, line, slots, slotWidth, angle } = shape;
+
+  if (owner) {
+    // A claimed route becomes one solid line with a train on it.
+    return (
+      <g>
+        <line {...line} stroke="#fff" strokeWidth={SLOT_HEIGHT + 7} strokeLinecap="round" />
+        <line
+          {...line}
+          stroke={owner}
+          strokeWidth={SLOT_HEIGHT + 2}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          className="animate-lay-track"
+        />
+        {slots.map(({ x, y }, i) => (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`} fill="#fff">
+            {[-1, 0, 1].map((n) => (
+              <rect key={n} x={n * 8 - 2.75} y={-3.5} width={5.5} height={5} rx={1.2} />
+            ))}
+            <rect x={-slotWidth / 2 + 1} y={4} width={slotWidth - 2} height={1.4} opacity={0.6} />
+          </g>
+        ))}
+      </g>
+    );
+  }
+
+  const paint = ROUTE_PAINT[route.color];
+  const symbol = route.color === "any" ? null : SYMBOL_PATHS[route.color];
+  return (
+    <g
+      opacity={closed ? 0.22 : 1}
+      {...(claimable && {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": label,
+        className: "outline-none focus-visible:[&>line]:stroke-ring",
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          onSelect(route.id);
+        },
+      })}
+    >
+      {claimable && (
+        <line {...line} stroke="var(--primary)" strokeWidth={SLOT_HEIGHT + 6} />
+      )}
+      {slots.map(({ x, y }, i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`}>
+          <rect
+            x={-slotWidth / 2}
+            y={-SLOT_HEIGHT / 2}
+            width={slotWidth}
+            height={SLOT_HEIGHT}
+            rx={3.5}
+            fill={paint.fill}
+            stroke={claimable ? "#fff" : paint.edge}
+            strokeWidth={claimable ? 1.2 : 1.6}
+          />
+          {symbol && (
+            <path
+              d={symbol}
+              transform="translate(-4.25 -4.25) scale(.85)"
+              fill={paint.ink}
+              fillOpacity={0.9}
+            />
+          )}
+        </g>
+      ))}
+    </g>
+  );
+});
+
+function distanceToLine(px: number, py: number, { x1, y1, x2, y2 }: RouteShape["line"]): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const along = ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy);
+  const t = Math.min(1, Math.max(0, along));
+  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+}
+
+/** A small overview that shows where a ticket leads. */
+export function TicketMap({ mapId, ticket }: { mapId: string; ticket: Ticket }) {
+  const map = getMap(mapId);
+  const a = map.city.get(ticket.a)!;
+  const b = map.city.get(ticket.b)!;
+  return (
+    <svg viewBox={`0 0 ${map.width} ${map.height}`} className="size-full" aria-hidden>
+      <JakartaGround detailed={false} />
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={b.x}
+        y2={b.y}
+        stroke="var(--primary)"
+        strokeWidth={26}
+        strokeDasharray="8 48"
+        strokeLinecap="round"
+      />
+      {[a, b].map((city) => (
+        <circle
+          key={city.id}
+          cx={city.x}
+          cy={city.y}
+          r={44}
+          fill="#fff"
+          stroke="var(--primary)"
+          strokeWidth={30}
+        />
+      ))}
+    </svg>
+  );
+}

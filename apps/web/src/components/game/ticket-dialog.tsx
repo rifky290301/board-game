@@ -1,0 +1,104 @@
+"use client";
+
+import { getMap, type TicketOffer } from "@kj/game";
+import { CheckIcon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { TicketMap } from "./board";
+
+/** Mount with a key per offer, so that each one starts with nothing chosen. */
+export function TicketDialog({
+  mapId,
+  offer,
+  open,
+  onOpenChange,
+  onKeep,
+}: {
+  mapId: string;
+  offer: TicketOffer;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onKeep: (ticketIds: string[]) => void;
+}) {
+  const { t } = useI18n();
+  const map = getMap(mapId);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const toggle = (id: string) =>
+    setChosen((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl"
+      >
+        <DialogHeader>
+          <DialogTitle className="text-lg font-extrabold">{t.ticketDialog.title}</DialogTitle>
+          <DialogDescription>{t.ticketDialog.body(offer.minKeep)}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+          {offer.ticketIds.map((id) => {
+            const ticket = map.ticket.get(id)!;
+            const selected = chosen.includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                role="checkbox"
+                aria-checked={selected}
+                onClick={() => toggle(id)}
+                className={cn(
+                  "flex overflow-hidden rounded-xl border-2 bg-card text-left outline-none focus-visible:ring-3 focus-visible:ring-ring sm:flex-col",
+                  selected ? "border-primary" : "hover:border-input",
+                )}
+              >
+                <span className="block w-28 shrink-0 sm:aspect-[6/5] sm:w-full">
+                  <TicketMap mapId={mapId} ticket={ticket} />
+                </span>
+                <span className="flex flex-1 items-center gap-2.5 px-3 py-2">
+                  <span
+                    className={cn(
+                      "grid size-6 shrink-0 place-items-center rounded-md border-2 border-primary",
+                      selected && "bg-primary text-primary-foreground",
+                    )}
+                  >
+                    {selected && <CheckIcon className="size-4" strokeWidth={3.5} />}
+                  </span>
+                  <span className="flex-1 leading-snug font-bold">
+                    {map.city.get(ticket.a)!.name}
+                    <br />
+                    {map.city.get(ticket.b)!.name}
+                  </span>
+                  <span className="text-2xl font-extrabold tabular-nums">{ticket.points}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+          <Button variant="outline" className="h-11 px-4" onClick={() => onOpenChange(false)}>
+            {t.ticketDialog.showMap}
+          </Button>
+          <Button
+            className="h-11 px-5 font-bold"
+            disabled={chosen.length < offer.minKeep}
+            onClick={() => onKeep(chosen)}
+          >
+            {chosen.length < offer.minKeep
+              ? t.ticketDialog.keepMin(offer.minKeep)
+              : t.ticketDialog.keep(chosen.length)}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

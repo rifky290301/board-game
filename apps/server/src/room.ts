@@ -1,0 +1,391 @@
+import {
+  applyAction,
+  chooseBotAction,
+  createGame,
+  DEFAULT_MAP_ID,
+  DEFAULT_TURN_SECONDS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  mustAct,
+  RuleError,
+  secureRng,
+  viewFor,
+  type Action,
+  type BotLevel,
+  type ClosedReason,
+  type ErrorCode,
+  type GameState,
+  type RoomView,
+  type ServerMessage,
+} from "@kj/game";
+
+/** The part of a WebSocket that a room needs; tests use a stub. */
+export interface Connection {
+  send(message: ServerMessage): void;
+}
+
+export interface Pace {
+  /** Pause before a bot moves, so that people can follow the game. */
+  botDelayMs: number;
+  /** How long a dropped player keeps their seat before a bot plays for them. */
+  graceMs: number;
+}
+
+export const DEFAULT_PACE: Pace = { botDelayMs: 1100, graceMs: 15_000 };
+
+const STAND_IN_LEVEL: BotLevel = "medium";
+/** After this many missed turns in a row a bot takes over, so others do not keep waiting. */
+const MISSED_TURNS_LIMIT = 2;
+/** Everyone reads three tickets at the start, so that takes at least this long. */
+const MIN_SETUP_SECONDS = 60;
+const RETURN_SECONDS = 20;
+
+const BOT_NAMES = ["Bang Jampang", "Mpok Nori", "Si Doel", "Mandor", "Nyai Dasima", "Ondel"];
+
+export interface Seat {
+  id: string;
+  name: string;
+  color: number;
+  bot: BotLevel | null;
+  /** Secret that lets a person return to this seat. */
+  token: string | null;
+  connection: Connection | null;
+  /** A bot plays for this person: dropped, left, or missed several turns. */
+  away: boolean;
+  left: boolean;
+  missedTurns: number;
+  graceTimer: Timer | null;
+}
+
+export class RoomError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(code);
+    this.name = "RoomError";
+  }
+}
+
+export class Room {
+  readonly seats: Seat[] = [];
+  game: GameState | null = null;
+  turnSeconds: number = DEFAULT_TURN_SECONDS;
+  /** When the last person disconnected; null while anyone is here. */
+  emptySince: number | null = Date.now();
+
+  private timer: Timer | null = null;
+  private deadline: number | null = null;
+  /** The phase and turn that `deadline` belongs to. */
+  private clockKey = "";
+
+  constructor(
+    readonly code: string,
+    private readonly pace: Pace = DEFAULT_PACE,
+  ) {}
+
+  // ---------------------------------------------------------------- seats
+
+  addPerson(name: string, connection: Connection): Seat {
+    const seat = this.addSeat({ name: this.uniqueName(name), bot: null });
+    seat.token = randomToken();
+    seat.connection = connection;
+    this.emptySince = null;
+    this.update();
+    return seat;
+  }
+
+  addBot(level: BotLevel) {
+    const free = BOT_NAMES.filter((name) => !this.seats.some((s) => s.name === name));
+    this.addSeat({ name: free[0] ?? this.uniqueName("Bot"), bot: level });
+    this.update();
+  }
+
+  private addSeat({ name, bot }: Pick<Seat, "name" | "bot">): Seat {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    if (this.seats.length >= MAX_PLAYERS) throw new RoomError("roomFull");
+    const used = new Set(this.seats.map((s) => s.color));
+    const color = [0, 1, 2, 3, 4].find((c) => !used.has(c))!;
+    const seat: Seat = {
+      id: crypto.randomUUID(),
+      name,
+      color,
+      bot,
+      token: null,
+      connection: null,
+      away: false,
+      left: false,
+      missedTurns: 0,
+      graceTimer: null,
+    };
+    this.seats.push(seat);
+    return seat;
+  }
+
+  private uniqueName(name: string): string {
+    const taken = (candidate: string) => this.seats.some((s) => s.name === candidate);
+    let result = name;
+    for (let n = 2; taken(result); n++) result = `${name} ${n}`;
+    return result;
+  }
+
+  get host(): Seat | undefined {
+    const people = this.seats.filter((s) => !s.bot && !s.left);
+    return people.find((s) => !s.away) ?? people[0];
+  }
+
+  resume(token: string, connection: Connection): Seat {
+    const seat = this.seats.find((s) => s.token === token && !s.left);
+    if (!seat) throw new RoomError("roomNotFound");
+    if (seat.connection && seat.connection !== connection) close(seat.connection, "replaced");
+    seat.connection = connection;
+    this.emptySince = null;
+    this.takeOver(seat);
+    return seat;
+  }
+
+  /** The person plays for themselves again. */
+  takeOver(seat: Seat) {
+    if (seat.graceTimer) clearTimeout(seat.graceTimer);
+    seat.graceTimer = null;
+    seat.missedTurns = 0;
+    if (seat.away) {
+      seat.away = false;
+      if (this.deadline !== null) {
+        this.deadline = Math.max(this.deadline, Date.now() + RETURN_SECONDS * 1000);
+      }
+    }
+    this.update();
+  }
+
+  disconnect(seat: Seat, connection: Connection) {
+    // A newer tab may already have taken the seat.
+    if (seat.connection !== connection) return;
+    seat.connection = null;
+    seat.graceTimer = setTimeout(() => {
+      seat.graceTimer = null;
+      seat.away = true;
+      this.update();
+    }, this.pace.graceMs);
+    this.noteIfEmpty();
+    this.update();
+  }
+
+  leave(seat: Seat) {
+    if (seat.connection) close(seat.connection, "left");
+    this.vacate(seat);
+  }
+
+  removeSeat(seatId: string) {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    const seat = this.seats.find((s) => s.id === seatId);
+    if (!seat || seat === this.host) return;
+    if (seat.connection) close(seat.connection, "removed");
+    this.vacate(seat);
+  }
+
+  private vacate(seat: Seat) {
+    if (seat.graceTimer) clearTimeout(seat.graceTimer);
+    seat.graceTimer = null;
+    seat.connection = null;
+    seat.token = null;
+    if (this.game) {
+      seat.left = true;
+      seat.away = true;
+    } else {
+      this.seats.splice(this.seats.indexOf(seat), 1);
+    }
+    this.noteIfEmpty();
+    this.update();
+  }
+
+  private get anyoneHere(): boolean {
+    return this.seats.some((s) => s.connection);
+  }
+
+  /** True once nobody can come back, because every person left on purpose. */
+  get abandoned(): boolean {
+    return !this.seats.some((s) => !s.bot && !s.left);
+  }
+
+  private noteIfEmpty() {
+    if (!this.anyoneHere) this.emptySince ??= Date.now();
+  }
+
+  // ---------------------------------------------------------------- game
+
+  setTurnSeconds(seconds: number) {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    this.turnSeconds = seconds;
+    this.update();
+  }
+
+  start() {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    if (this.seats.length < MIN_PLAYERS) throw new RoomError("notEnoughPlayers");
+    this.game = createGame({
+      mapId: DEFAULT_MAP_ID,
+      playerCount: this.seats.length,
+      rng: secureRng,
+    });
+    this.clockKey = "";
+    this.update();
+  }
+
+  backToLobby() {
+    if (this.game?.phase !== "finished") return;
+    this.game = null;
+    for (const seat of this.seats.filter((s) => s.left)) {
+      this.seats.splice(this.seats.indexOf(seat), 1);
+    }
+    this.update();
+  }
+
+  act(seat: Seat, turn: number, action: Action) {
+    const game = this.game;
+    if (!game) return;
+    // The timer may have ended this turn while the click was on its way.
+    if (game.phase === "playing" && game.turn !== turn) throw new RoomError("turnPassed");
+    this.game = applyAction(game, this.seats.indexOf(seat), action, secureRng);
+    seat.missedTurns = 0;
+    seat.away = false;
+    this.update();
+  }
+
+  /** Lets a bot make one move for this seat. */
+  private autoMove(index: number) {
+    const seat = this.seats[index]!;
+    const game = this.game!;
+    const level = seat.bot ?? STAND_IN_LEVEL;
+    try {
+      const action = chooseBotAction(viewFor(game, index), level, secureRng);
+      this.game = applyAction(game, index, action, secureRng);
+    } catch (error) {
+      // Should never happen, but one bad move must not freeze the room for everyone.
+      console.error(`Bot failed in room ${this.code}`, error);
+      this.game = this.fallbackMove(game, index);
+    }
+  }
+
+  private fallbackMove(game: GameState, index: number): GameState {
+    const offer = game.players[index]!.offer;
+    const options: Action[] = [
+      ...(offer ? [{ type: "keepTickets", ticketIds: offer.ticketIds } as const] : []),
+      { type: "drawDeck" },
+      ...game.market.map((_, i) => ({ type: "drawMarket", index: i }) as const),
+      { type: "drawTickets" },
+      { type: "pass" },
+    ];
+    for (const action of options) {
+      try {
+        return applyAction(game, index, action, secureRng);
+      } catch (error) {
+        if (!(error instanceof RuleError)) throw error;
+      }
+    }
+    throw new Error("No legal move found");
+  }
+
+  private waitingFor(): number[] {
+    const game = this.game;
+    return game ? this.seats.flatMap((_, i) => (mustAct(game, i) ? [i] : [])) : [];
+  }
+
+  /** Decides what happens next without anyone clicking: a bot move or a timeout. */
+  private schedule() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    const waiting = this.waitingFor();
+    const game = this.game;
+    // The game pauses while nobody is watching, so a solo player can return to it.
+    if (!game || waiting.length === 0 || !this.anyoneHere) return;
+
+    const key = `${game.phase}:${game.turn}`;
+    if (this.clockKey !== key) {
+      this.clockKey = key;
+      this.startClock(game.phase);
+    }
+
+    const automatic = waiting.find((i) => this.seats[i]!.bot || this.seats[i]!.away);
+    if (automatic !== undefined) {
+      const delay = game.drewCard ? this.pace.botDelayMs / 2 : this.pace.botDelayMs;
+      this.runLater(delay, () => this.autoMove(automatic));
+    } else if (this.deadline !== null) {
+      this.runLater(this.deadline - Date.now(), () => this.timeOut());
+    }
+  }
+
+  private startClock(phase: GameState["phase"]) {
+    const seconds =
+      phase === "setup" && this.turnSeconds > 0
+        ? Math.max(this.turnSeconds, MIN_SETUP_SECONDS)
+        : this.turnSeconds;
+    this.deadline = seconds > 0 ? Date.now() + seconds * 1000 : null;
+  }
+
+  private runLater(delayMs: number, run: () => void) {
+    this.timer = setTimeout(
+      () => {
+        this.timer = null;
+        run();
+        this.update();
+      },
+      Math.max(0, delayMs),
+    );
+  }
+
+  /** Time is up: finish the turn of everyone the game is waiting for. */
+  private timeOut() {
+    const { turn, phase } = this.game!;
+    for (const index of this.waitingFor()) {
+      const seat = this.seats[index]!;
+      seat.missedTurns++;
+      if (seat.missedTurns >= MISSED_TURNS_LIMIT) seat.away = true;
+      while (this.game!.turn === turn && this.game!.phase === phase && mustAct(this.game!, index)) {
+        this.autoMove(index);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- sync
+
+  private update() {
+    this.schedule();
+    for (const seat of this.seats) {
+      seat.connection?.send({ type: "room", room: this.viewFor(seat) });
+    }
+  }
+
+  private viewFor(seat: Seat): RoomView {
+    const index = this.seats.indexOf(seat);
+    const personToMove = this.waitingFor().some((i) => !this.seats[i]!.bot && !this.seats[i]!.away);
+    return {
+      code: this.code,
+      seats: this.seats.map((s) => ({
+        id: s.id,
+        name: s.name,
+        color: s.color,
+        bot: s.bot,
+        connected: s.bot !== null || s.connection !== null,
+        autoplay: s.bot === null && s.away,
+      })),
+      hostId: this.host?.id ?? "",
+      youId: seat.id,
+      turnSeconds: this.turnSeconds,
+      timeLeftMs:
+        this.deadline !== null && personToMove ? Math.max(0, this.deadline - Date.now()) : null,
+      game: this.game && viewFor(this.game, index),
+    };
+  }
+
+  dispose() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    for (const seat of this.seats) if (seat.graceTimer) clearTimeout(seat.graceTimer);
+  }
+}
+
+function close(connection: Connection, reason: ClosedReason) {
+  connection.send({ type: "closed", reason });
+}
+
+function randomToken(): string {
+  return Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
+}

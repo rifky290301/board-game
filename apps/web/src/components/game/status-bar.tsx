@@ -1,0 +1,133 @@
+"use client";
+
+import type { RoomView } from "@kj/game";
+import { MenuIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { gameClient, useGameClient } from "@/lib/game-client";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { describeEvent } from "./activity";
+import { PlayerBadge } from "./player-badge";
+
+/** Says whose turn it is and what to do, like the sign above a platform. */
+export function StatusBar({
+  room,
+  onReopenTickets,
+  onShowResults,
+  onOpenMenu,
+}: {
+  room: RoomView;
+  onReopenTickets: (() => void) | null;
+  onShowResults: (() => void) | null;
+  /** Phones only: wide screens show the menu beside the map. */
+  onOpenMenu: () => void;
+}) {
+  const { t } = useI18n();
+  const { deadline, connection } = useGameClient();
+  const game = room.game!;
+  const me = room.seats[game.you.index]!;
+  const current = room.seats[game.current]!;
+  const myTurn = game.phase === "playing" && game.current === game.you.index;
+  const lastEvent = game.log.at(-1);
+
+  let title: string;
+  let detail: string;
+  if (game.phase === "finished") {
+    title = t.game.finished;
+    detail = "";
+  } else if (game.phase === "setup") {
+    title = t.game.choosing;
+    const names = room.seats.filter((_, i) => game.players[i]!.choosingTickets).map((s) => s.name);
+    detail = game.you.offer ? "" : t.game.waitingTickets(names.join(", "));
+  } else if (myTurn) {
+    title = game.you.offer ? t.game.choosing : t.game.yourTurn;
+    detail = game.you.offer ? "" : game.drewCard ? t.game.secondCardHint : t.game.idleHint;
+  } else {
+    title = t.game.turnOf(current.name);
+    detail = lastEvent ? describeEvent(lastEvent, room.seats, game.mapId, t) : "";
+  }
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex min-h-13 items-center gap-2.5 px-3 py-1.5 lg:px-4",
+        myTurn ? "bg-primary text-primary-foreground" : "bg-card",
+      )}
+    >
+      {game.phase === "playing" && <PlayerBadge {...current} className="ring-2 ring-white" />}
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 leading-tight font-extrabold">
+          <span className="truncate">{title}</span>
+          {game.finalTurns !== null && game.phase === "playing" && (
+            <span className="shrink-0 rounded bg-[#fccf14] px-1.5 text-xs leading-5 text-[#3d3000]">
+              {t.game.finalRound}
+            </span>
+          )}
+        </p>
+        {(connection !== "open" || detail) && (
+          <p
+            className={cn(
+              "truncate text-[13px] leading-tight",
+              myTurn ? "text-white/85" : "text-muted-foreground",
+            )}
+          >
+            {connection === "open" ? detail : t.reconnecting}
+          </p>
+        )}
+      </div>
+      {me.autoplay && (
+        <Button
+          variant="secondary"
+          className="h-9 px-3 font-bold"
+          title={t.game.autoplay}
+          onClick={() => gameClient.send({ type: "takeOver" })}
+        >
+          {t.game.takeOver}
+        </Button>
+      )}
+      {onReopenTickets && (
+        <Button variant="secondary" className="h-9 px-3 font-bold" onClick={onReopenTickets}>
+          {t.ticketDialog.reopen}
+        </Button>
+      )}
+      {onShowResults && (
+        <Button className="h-9 px-3 font-bold" onClick={onShowResults}>
+          {t.results.showResults}
+        </Button>
+      )}
+      {deadline !== null && <Countdown deadline={deadline} />}
+      <button
+        type="button"
+        aria-label={t.game.menu}
+        onClick={onOpenMenu}
+        className="-mr-1 grid size-11 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring lg:hidden"
+      >
+        <MenuIcon className="size-5.5" />
+      </button>
+    </div>
+  );
+}
+
+function Countdown({ deadline }: { deadline: number }) {
+  const { t } = useI18n();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  return (
+    <span
+      role="timer"
+      aria-label={t.game.secondsLeft(seconds)}
+      className={cn(
+        "min-w-10 rounded-md px-1.5 py-0.5 text-center text-xl font-extrabold tabular-nums",
+        seconds <= 10 && "bg-destructive text-white",
+      )}
+    >
+      {seconds}
+    </span>
+  );
+}

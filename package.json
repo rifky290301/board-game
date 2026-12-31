@@ -1,0 +1,15 @@
+{
+  "name": "keliling-jakarta",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "dev": "bun run --filter './apps/*' dev",
+    "build": "bun run --filter @kj/web build",
+    "test": "bun test packages apps/server",
+    "typecheck": "bun run --filter '*' typecheck",
+    "lint": "bun run --filter @kj/web lint",
+    "simulate": "bun packages/game/scripts/simulate.ts"
+  },
+  "trustedDependencies": ["sharp", "unrs-resolver"]
+}

@@ -1,0 +1,271 @@
+import { describe, expect, test } from "bun:test";
+import {
+  applyAction,
+  chooseBotAction,
+  createGame,
+  emptyHand,
+  getMap,
+  handSize,
+  isRouteOpen,
+  mustAct,
+  paymentOptions,
+  RuleError,
+  viewFor,
+  type Action,
+  type BotLevel,
+  type Card,
+  type GameState,
+  type RuleErrorCode,
+} from "../src";
+import { longestPath } from "../src/engine/graph";
+import { scoreGame } from "../src/engine/scoring";
+import { seededRng } from "../src/rng";
+
+const map = getMap("jakarta");
+const rng = seededRng(1);
+
+function startedGame(playerCount = 2): GameState {
+  let state = createGame({ mapId: "jakarta", playerCount, rng });
+  for (let i = 0; i < playerCount; i++) {
+    const { ticketIds } = state.players[i]!.offer!;
+    state = applyAction(state, i, { type: "keepTickets", ticketIds }, rng);
+  }
+  state.current = 0;
+  state.market = ["red", "orange", "yellow", "green", "blue"];
+  return state;
+}
+
+function expectError(code: RuleErrorCode, run: () => unknown) {
+  try {
+    run();
+  } catch (error) {
+    expect(error).toBeInstanceOf(RuleError);
+    expect((error as RuleError).code).toBe(code);
+    return;
+  }
+  throw new Error(`Expected ${code}`);
+}
+
+const act = (state: GameState, player: number, action: Action) =>
+  applyAction(state, player, action, rng);
+
+function allCards(state: GameState): Card[] {
+  const inHands = state.players.flatMap((p) =>
+    Object.entries(p.hand).flatMap(([card, n]) => Array<Card>(n).fill(card as Card)),
+  );
+  return [...state.deck, ...state.discard, ...inHands, ...state.market.filter((c) => c !== null)];
+}
+
+describe("setup", () => {
+  test("deals 4 cards, 3 tickets and 45 trains, and waits for everyone's tickets", () => {
+    let state = createGame({ mapId: "jakarta", playerCount: 3, rng });
+    for (const player of state.players) {
+      expect(handSize(player.hand)).toBe(4);
+      expect(player.trains).toBe(45);
+      expect(player.offer?.ticketIds).toHaveLength(3);
+    }
+    expectError("chooseTicketsFirst", () => act(state, state.current, { type: "drawDeck" }));
+    const first = state.players[0]!.offer!.ticketIds;
+    expectError("invalidTickets", () =>
+      act(state, 0, { type: "keepTickets", ticketIds: first.slice(0, 1) }),
+    );
+    state = act(state, 0, { type: "keepTickets", ticketIds: first.slice(0, 2) });
+    expect(state.phase).toBe("setup");
+    expect(state.ticketDeck.at(-1)).toBe(first[2]!);
+    expectError("noTicketOffer", () => act(state, 0, { type: "keepTickets", ticketIds: first }));
+  });
+});
+
+describe("drawing cards", () => {
+  test("a turn is two cards", () => {
+    let state = act(startedGame(), 0, { type: "drawMarket", index: 0 });
+    expect(state.players[0]!.hand.red).toBeGreaterThanOrEqual(1);
+    expect(state.current).toBe(0);
+    expectError("finishDrawing", () => act(state, 0, { type: "drawTickets" }));
+    state = act(state, 0, { type: "drawDeck" });
+    expect(state.current).toBe(1);
+  });
+
+  test("a face-up locomotive takes the whole turn and cannot be the second card", () => {
+    const state = startedGame();
+    state.market[2] = "loco";
+    expect(act(state, 0, { type: "drawMarket", index: 2 }).current).toBe(1);
+    state.deck.push("red", "red");
+    const second = act(state, 0, { type: "drawMarket", index: 0 });
+    expectError("locoAsSecondCard", () => act(second, 0, { type: "drawMarket", index: 2 }));
+  });
+
+  test("three face-up locomotives replace the market", () => {
+    const state = startedGame();
+    state.market = ["loco", "loco", "red", "green", "blue"];
+    state.deck.push("loco");
+    const next = act(state, 0, { type: "drawMarket", index: 2 });
+    expect(next.log.some((e) => e.type === "marketReset")).toBe(true);
+    expect(next.market.filter((c) => c === "loco").length).toBeLessThanOrEqual(2);
+    expect(allCards(next)).toHaveLength(111); // 110 plus the one pushed above
+  });
+
+  test("an empty deck is rebuilt from the discard pile", () => {
+    const state = startedGame();
+    state.discard.push(...state.deck);
+    state.deck = [];
+    expect(act(state, 0, { type: "drawDeck" }).deck.length).toBeGreaterThan(0);
+  });
+
+  test("the turn ends after one card when no second card is left", () => {
+    const state = startedGame();
+    state.deck = [];
+    state.discard = [];
+    state.market = ["red", "loco", null, null, null];
+    expect(act(state, 0, { type: "drawMarket", index: 0 }).current).toBe(1);
+  });
+
+  test("passing is only possible without any other move", () => {
+    const state = startedGame();
+    expectError("mustAct", () => act(state, 0, { type: "pass" }));
+    Object.assign(state, { deck: [], discard: [], ticketDeck: [], market: [null, null, null, null, null] });
+    state.players[0]!.hand = emptyHand();
+    expect(act(state, 0, { type: "pass" }).current).toBe(1);
+  });
+});
+
+describe("claiming routes", () => {
+  const single = map.routes.find((r) => !r.twin && r.color !== "any" && r.length === 3)!;
+  const double = map.routes.find((r) => r.twin)!;
+
+  test("uses cards and trains, and scores at once", () => {
+    const state = startedGame();
+    const color = single.color as Exclude<Card, "loco">;
+    state.players[0]!.hand = { ...emptyHand(), [color]: 2, loco: 1 };
+    const claim = (payment: { color: typeof color | null; locos: number }): Action => ({
+      type: "claimRoute",
+      routeId: single.id,
+      payment,
+    });
+    expectError("invalidPayment", () => act(state, 0, claim({ color, locos: 0 })));
+    const next = act(state, 0, claim({ color, locos: 1 }));
+    expect(next.players[0]).toMatchObject({ trains: 42, routePoints: 4, hand: emptyHand() });
+    expect(next.discard).toHaveLength(state.discard.length + 3);
+    expect(next.owners[single.id]).toBe(0);
+    next.players[1]!.hand = { ...emptyHand(), [color]: 3 };
+    expectError("routeTaken", () => act(next, 1, claim({ color, locos: 0 })));
+  });
+
+  test("payments: coloured routes need their colour, grey ones take any single colour", () => {
+    const hand = { ...emptyHand(), red: 2, blue: 1, loco: 1 };
+    expect(paymentOptions(hand, { length: 2, color: "red" })).toEqual([
+      { color: "red", locos: 0 },
+      { color: "red", locos: 1 },
+    ]);
+    expect(paymentOptions(hand, { length: 2, color: "any" })).toEqual([
+      { color: "red", locos: 0 },
+      { color: "red", locos: 1 },
+      { color: "blue", locos: 1 },
+    ]);
+    expect(paymentOptions({ ...emptyHand(), loco: 2 }, { length: 2, color: "green" })).toEqual([
+      { color: null, locos: 2 },
+    ]);
+  });
+
+  test("double routes: one lane with 2-3 players, two owners with 4-5", () => {
+    const twin = map.route.get(double.twin!)!;
+    const owners = { [double.id]: 0 };
+    expect(isRouteOpen(map, owners, 3, 1, twin)).toBe(false);
+    expect(isRouteOpen(map, owners, 4, 1, twin)).toBe(true);
+    expect(isRouteOpen(map, owners, 4, 0, twin)).toBe(false);
+  });
+});
+
+describe("the end", () => {
+  test("everyone, including the player who triggered it, gets one more turn", () => {
+    let state = startedGame(3);
+    state.players[0]!.trains = 2;
+    const turn = () => {
+      const player = state.current;
+      state.market = ["red", "red", "red", "red", "red"];
+      state = act(state, player, { type: "drawMarket", index: 0 });
+      state = act(state, player, { type: "drawMarket", index: 1 });
+    };
+    turn();
+    expect(state.finalTurns).toBe(3);
+    turn();
+    turn();
+    expect(state.phase).toBe("playing");
+    expect(state.current).toBe(0);
+    turn();
+    expect(state.phase).toBe("finished");
+    expect(state.results).toHaveLength(3);
+    expectError("gameFinished", () => act(state, 1, { type: "drawDeck" }));
+  });
+
+  test("tickets add or subtract points and ties for the longest path share the bonus", () => {
+    const state = startedGame();
+    const route = map.route.get("kebonjeruk-tanahabang")!;
+    const other = map.routes.find((r) => r.length === route.length && r.id !== route.id)!;
+    state.owners = { [route.id]: 0, [other.id]: 1 };
+    state.players[0]!.tickets = ["kotatua-senayan"];
+    state.players[1]!.tickets = [];
+    const [first, second] = scoreGame(map, state);
+    expect(first).toMatchObject({ player: 1, longestPathBonus: 10, total: 10 });
+    expect(second).toMatchObject({ player: 0, longestPathBonus: 10, ticketPoints: -6, total: 4 });
+  });
+
+  test("the longest path may revisit a place but not a route", () => {
+    const r = (a: string, b: string, length: number) =>
+      ({ id: a + b, a, b, length, color: "any", twin: null, lane: 0 }) as const;
+    const loop = [r("a", "b", 2), r("b", "c", 3), r("c", "a", 4)];
+    expect(longestPath(loop)).toBe(9);
+    expect(longestPath([...loop, r("a", "d", 5)])).toBe(14);
+    expect(longestPath([r("x", "a", 1), r("x", "b", 2), r("x", "c", 3)])).toBe(5);
+    expect(longestPath([])).toBe(0);
+  });
+});
+
+describe("secrecy", () => {
+  test("a view never contains other hands, tickets or the order of the decks", () => {
+    const state = startedGame(3);
+    const view = viewFor(state, 0);
+    expect(view.you.tickets).toEqual(state.players[0]!.tickets);
+    const json = JSON.stringify(view);
+    for (const other of [1, 2]) {
+      for (const ticket of state.players[other]!.tickets) expect(json).not.toContain(`"${ticket}"`);
+    }
+    for (const player of view.players) {
+      expect(Object.keys(player).sort()).toEqual(
+        ["choosingTickets", "handCount", "routePoints", "ticketCount", "trains"].sort(),
+      );
+    }
+    expect(Object.keys(view)).not.toContain("deck");
+    expect(Object.keys(view)).not.toContain("ticketDeck");
+  });
+});
+
+describe("full bot games", () => {
+  const lineups: BotLevel[][] = [
+    ["easy", "easy"],
+    ["hard", "medium", "easy"],
+    ["medium", "easy", "hard", "hard"],
+    ["hard", "easy", "medium", "hard", "easy"],
+  ];
+  test.each(lineups.map((levels) => [levels.join(" "), levels] as const))("%s", (_, levels) => {
+    for (let game = 0; game < 12; game++) {
+      let state = createGame({ mapId: "jakarta", playerCount: levels.length, rng });
+      while (state.phase !== "finished") {
+        const player = levels.findIndex((_, i) => mustAct(state, i));
+        state = act(state, player, chooseBotAction(viewFor(state, player), levels[player]!, rng));
+        expect(state.turn).toBeLessThan(800);
+      }
+      // Nothing is lost or duplicated over a whole game.
+      expect(allCards(state)).toHaveLength(110);
+      const tickets = [...state.ticketDeck, ...state.players.flatMap((p) => p.tickets)];
+      expect(new Set(tickets).size).toBe(30);
+      expect(tickets).toHaveLength(30);
+      state.players.forEach((player, i) => {
+        const used = map.routes
+          .filter((r) => state.owners[r.id] === i)
+          .reduce((sum, r) => sum + r.length, 0);
+        expect(player.trains + used).toBe(45);
+      });
+    }
+  });
+});
