@@ -13,22 +13,22 @@ bun run dev
 
 Buka alamat yang ditampilkan Next.js (biasanya http://localhost:3000). Server game berjalan di port 3001.
 
-| Perintah | Fungsi |
-|---|---|
-| `bun run test` | Tes aturan, peta, bot, dan server |
-| `bun run typecheck` | Pemeriksaan tipe semua paket |
-| `bun run lint` | Lint aplikasi web |
+| Perintah                                | Fungsi                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `bun run test`                          | Tes aturan, peta, bot, dan server                                                                            |
+| `bun run typecheck`                     | Pemeriksaan tipe semua paket                                                                                 |
+| `bun run lint`                          | Lint aplikasi web                                                                                            |
 | `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan. Tambahkan `tunnels` atau `stations` di akhir untuk aturan tambahannya. |
 
 Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
 ## Susunan kode
 
-| Folder | Isi |
-|---|---|
+| Folder          | Isi                                                                        |
+| --------------- | -------------------------------------------------------------------------- |
 | `packages/game` | Aturan, peta, penilaian, bot, dan format pesan. TypeScript murni tanpa UI. |
-| `apps/server` | Server WebSocket Bun: room, timer, dan bot pengganti. |
-| `apps/web` | Tampilan Next.js, Tailwind, dan shadcn/ui. |
+| `apps/server`   | Server WebSocket Bun: room, timer, dan bot pengganti.                      |
+| `apps/web`      | Tampilan Next.js, Tailwind, dan shadcn/ui.                                 |
 
 - Server memeriksa setiap langkah. Browser dan bot hanya menerima data yang boleh dilihat pemain itu.
 - Peta ada di `packages/game/src/maps/jakarta.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
@@ -50,6 +50,7 @@ Image dibuat di laptop dan disimpan di Docker Hub, jadi VPS tidak butuh kode sum
    ```
 
    Untuk VPS dengan prosesor ARM, tambahkan `PLATFORM=linux/arm64`.
+
 2. Salin `docker-compose.yaml`, `Caddyfile`, dan `.env` ke satu folder di VPS. Isi `.env` mengikuti `.env.example`.
 3. Di folder itu, jalankan:
 
@@ -57,11 +58,12 @@ Image dibuat di laptop dan disimpan di Docker Hub, jadi VPS tidak butuh kode sum
    docker compose pull
    docker compose up -d
    ```
-4. Di pengaturan tunnel, arahkan domain itu ke `http://localhost:8080`.
+
+4. Di pengaturan tunnel, arahkan domain itu ke `http://localhost:10000`.
 
 Untuk memperbarui, ulangi langkah 1 dan 3. Tanpa `docker compose pull`, VPS tetap memakai versi lama. Salin ulang berkas di langkah 2 hanya kalau isinya berubah.
 
-Cloudflare mengurus HTTPS. Caddy meneruskan `/ws` ke server game, dan sisanya ke Next.js. Port 8080 sengaja hanya dibuka di localhost, karena Caddy memercayai alamat IP pemain dari header `CF-Connecting-IP`. Kalau port itu sudah dipakai, ganti di `docker-compose.yaml` dan di pengaturan tunnel.
+Cloudflare mengurus HTTPS. Caddy meneruskan `/ws` ke server game, dan sisanya ke Next.js. Port 10000 sengaja hanya dibuka di localhost, karena Caddy memercayai alamat IP pemain dari header `CF-Connecting-IP`. Kalau port itu sudah dipakai, ganti di `docker-compose.yaml` dan di pengaturan tunnel.
 
 Yang perlu diketahui:
 

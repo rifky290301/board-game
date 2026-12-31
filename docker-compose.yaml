@@ -23,6 +23,6 @@ services:
     restart: unless-stopped
     depends_on: [web, server]
     # Localhost only: Caddy trusts the visitor address that Cloudflare sends.
-    ports: ["127.0.0.1:8080:80"]
+    ports: ["127.0.0.1:10000:80"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
