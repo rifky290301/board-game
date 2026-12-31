@@ -42,7 +42,13 @@ export function StatusBar({
     detail = game.you.offer ? "" : t.game.waitingTickets(names.join(", "));
   } else if (myTurn) {
     title = game.you.offer ? t.game.choosing : t.game.yourTurn;
-    detail = game.you.offer ? "" : game.drewCard ? t.game.secondCardHint : t.game.idleHint;
+    detail = game.you.offer
+      ? ""
+      : game.attempt
+        ? t.game.tunnelHint
+        : game.drewCard
+          ? t.game.secondCardHint
+          : t.game.idleHint;
   } else {
     title = t.game.turnOf(current.name);
     detail = lastEvent ? describeEvent(lastEvent, room.seats, game.mapId, t) : "";

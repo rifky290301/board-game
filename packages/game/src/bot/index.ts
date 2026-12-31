@@ -1,5 +1,12 @@
 import { isConnected, shortestPath } from "../engine/graph";
-import { handSize, isRouteOpen, paymentOptions, routePoints } from "../engine/rules";
+import {
+  handSize,
+  isRouteOpen,
+  isTunnel,
+  paymentOptions,
+  routePoints,
+  tunnelOptions,
+} from "../engine/rules";
 import { getMap, type Route, type Ticket } from "../maps";
 import {
   COLORS,
@@ -9,6 +16,7 @@ import {
   type Hand,
   type Payment,
   type Rng,
+  type TunnelAttempt,
 } from "../types";
 import { detour, openTickets, planTickets, readBoard, type Board } from "./plan";
 
@@ -44,9 +52,14 @@ export function chooseBotAction(view: GameView, level: BotLevel, rng: Rng): Acti
   const board = readBoard(getMap(view.mapId), view);
 
   if (view.you.offer) return keepTickets(board, view.you.offer, level, skill, rng);
+  if (view.attempt) return payTunnel(board, view.attempt, skill, rng);
   if (view.drewCard) return drawCard(board, neededColors(board, plan(board, skill, rng)), skill, rng);
 
-  const claims = affordableClaims(board);
+  // Without a spare card a tunnel fails more often than not. The easy bot tries anyway.
+  const patient = level !== "easy" && view.finalTurns === null && view.drawableCount > 0;
+  const claims = affordableClaims(board).filter(
+    (route) => !patient || tunnelOdds(board, route) > 0.5,
+  );
   if (rng() < skill.whim) return playOnAWhim(board, claims, skill, rng);
 
   const wanted = plan(board, skill, rng);
@@ -77,12 +90,43 @@ function affordableClaims(board: Board): Route[] {
   );
 }
 
+/** Cards left after this payment that could cover the surcharge of a tunnel. */
+function spareCards(hand: Hand, route: Route, { color, locos }: Payment): number {
+  return hand.loco - locos + (color ? hand[color] - (route.length - locos) : 0);
+}
+
+/** Chance of finishing this route with the cards in hand; 1 unless it is a tunnel. */
+function tunnelOdds(board: Board, route: Route): number {
+  if (!isTunnel(board.view, route)) return 1;
+  const { hand } = board.view.you;
+  const spare = Math.max(...paymentOptions(hand, route).map((p) => spareCards(hand, route, p)));
+  // 26 of the 110 cards match a colour, and three are turned over.
+  return [0.45, 0.86, 0.99][spare] ?? 1;
+}
+
+/** Trying again later costs a turn, which is worth more than the extra cards. */
+function payTunnel(board: Board, attempt: TunnelAttempt, skill: Skill, rng: Rng): Action {
+  const { hand } = board.view.you;
+  const route = board.map.route.get(attempt.routeId)!;
+  const options = tunnelOptions(hand, route, attempt);
+  const wanted = plan(board, skill, rng).filter((r) => r !== route);
+  const { color } = attempt.payment;
+  const short = color ? reservedColors(board, wanted)[color] > 0 : false;
+  // Keep the colour when another planned route needs it, otherwise keep the locomotives.
+  const payment = short && hand.loco >= 3 ? options.at(-1) : options[0];
+  return payment ? { type: "payTunnel", payment } : { type: "leaveTunnel" };
+}
+
 /** Few locomotives first, then the colour that the plan can best spare. */
-function cheapestPayment(hand: Hand, route: Route, reserved: Record<Color, number>): Payment {
-  const strain = ({ color, locos }: Payment) => {
-    if (!color) return locos * 3;
+function cheapestPayment(board: Board, route: Route, reserved: Record<Color, number>): Payment {
+  const { hand } = board.view.you;
+  const tunnel = isTunnel(board.view, route);
+  const strain = (payment: Payment) => {
+    const { color, locos } = payment;
+    const risk = tunnel && spareCards(hand, route, payment) === 0 ? 2 : 0;
+    if (!color) return locos * 3 + risk;
     const left = hand[color] - (route.length - locos);
-    return locos * 3 + Math.max(0, reserved[color] - left) * 2 - hand[color] * 0.1;
+    return locos * 3 + Math.max(0, reserved[color] - left) * 2 - hand[color] * 0.1 + risk;
   };
   return paymentOptions(hand, route).reduce((best, option) =>
     strain(option) < strain(best) ? option : best,
@@ -93,26 +137,35 @@ function emptyColors(): Record<Color, number> {
   return Object.fromEntries(COLORS.map((c) => [c, 0])) as Record<Color, number>;
 }
 
+/** Cards to collect before claiming: a tunnel is worth one spare. */
+function cardsFor(board: Board, route: Route): number {
+  return route.length + (isTunnel(board.view, route) ? 1 : 0);
+}
+
 /** Cards per colour that the planned coloured routes will use. */
-function reservedColors(wanted: readonly Route[], except?: Route): Record<Color, number> {
+function reservedColors(
+  board: Board,
+  wanted: readonly Route[],
+  except?: Route,
+): Record<Color, number> {
   const reserved = emptyColors();
   for (const route of wanted) {
-    if (route !== except && route.color !== "any") reserved[route.color] += route.length;
+    if (route !== except && route.color !== "any") reserved[route.color] += cardsFor(board, route);
   }
   return reserved;
 }
 
 function neededColors(board: Board, wanted: readonly Route[]): Record<Color, number> {
   const { hand } = board.view.you;
-  const need = reservedColors(wanted);
+  const need = reservedColors(board, wanted);
   for (const color of COLORS) need[color] = Math.max(0, need[color] - hand[color]);
 
   // Grey routes take any set: build on the largest pile that no other route needs.
   const grey = wanted.filter((r) => r.color === "any");
   if (grey.length > 0) {
-    const reserved = reservedColors(wanted);
+    const reserved = reservedColors(board, wanted);
     const spare = [...COLORS].sort((x, y) => hand[y] - reserved[y] - (hand[x] - reserved[x]));
-    const longest = Math.max(...grey.map((r) => r.length));
+    const longest = Math.max(...grey.map((r) => cardsFor(board, r)));
     const pile = spare[0]!;
     need[pile] += Math.max(0, longest - Math.max(0, hand[pile] - reserved[pile]));
   }
@@ -172,7 +225,7 @@ function lastResort(board: Board): Action {
     const route = claims.reduce((x, y) => (y.length > x.length ? y : x));
     return claimAction({
       route,
-      payment: cheapestPayment(board.view.you.hand, route, emptyColors()),
+      payment: cheapestPayment(board, route, emptyColors()),
     });
   }
   return board.view.ticketDeckCount > 0 ? { type: "drawTickets" } : { type: "pass" };
@@ -194,14 +247,14 @@ function simpleClaim(board: Board, claims: Route[], wanted: Route[]): Claim | nu
     .filter((route) => claims.includes(route))
     .sort((x, y) => y.length - x.length)[0];
   if (planned) {
-    const payment = cheapestPayment(hand, planned, reservedColors(wanted, planned));
+    const payment = cheapestPayment(board, planned, reservedColors(board, wanted, planned));
     return { route: planned, payment };
   }
   const hoarding = handSize(hand) >= 22;
   if (wanted.length > 0 && !hoarding && board.view.finalTurns === null) return null;
   const route = claims.sort((x, y) => y.length - x.length)[0];
   if (!route || (route.length < 3 && board.trains > 8 && !hoarding)) return null;
-  return { route, payment: cheapestPayment(hand, route, reservedColors(wanted)) };
+  return { route, payment: cheapestPayment(board, route, reservedColors(board, wanted)) };
 }
 
 function tacticalClaim(board: Board, claims: Route[], wanted: Route[]): Claim | null {
@@ -211,7 +264,7 @@ function tacticalClaim(board: Board, claims: Route[], wanted: Route[]): Claim | 
 
   const pay = (route: Route): Claim => ({
     route,
-    payment: cheapestPayment(hand, route, reservedColors(wanted, route)),
+    payment: cheapestPayment(board, route, reservedColors(board, wanted, route)),
   });
   const best = (routes: Route[], score: (route: Route) => number): Claim | null => {
     const route = routes.reduce<Route | null>(
@@ -226,7 +279,8 @@ function tacticalClaim(board: Board, claims: Route[], wanted: Route[]): Claim | 
     const pending = openTickets(board);
     return best(claims, (route) => {
       const finished = pending.filter((t) => isConnected([...board.mine, route], t.a, t.b));
-      return routePoints(route.length) + finished.reduce((sum, t) => sum + t.points * 2, 0);
+      const gain = routePoints(route.length) + finished.reduce((sum, t) => sum + t.points * 2, 0);
+      return gain * tunnelOdds(board, route);
     });
   }
 
@@ -249,7 +303,7 @@ function tacticalClaim(board: Board, claims: Route[], wanted: Route[]): Claim | 
   const spareTrains = trains - plannedTrains;
   const spareRoutes = claims.filter((route) => {
     if (planned.includes(route) || route.length > spareTrains) return false;
-    return !raidsPlan(hand, pay(route), wanted);
+    return !raidsPlan(board, pay(route), wanted);
   });
 
   const block = best(
@@ -271,12 +325,13 @@ function tacticalClaim(board: Board, claims: Route[], wanted: Route[]): Claim | 
 }
 
 /** Whether this payment uses cards that a planned route is waiting for. */
-function raidsPlan(hand: Hand, { route, payment }: Claim, wanted: readonly Route[]): boolean {
+function raidsPlan(board: Board, { route, payment }: Claim, wanted: readonly Route[]): boolean {
+  const { hand } = board.view.you;
   if (wanted.length === 0) return false;
   if (payment.locos > 0) return true;
   if (!payment.color) return false;
   const left = hand[payment.color] - (route.length - payment.locos);
-  return left < reservedColors(wanted)[payment.color];
+  return left < reservedColors(board, wanted)[payment.color];
 }
 
 function touchesNetwork(board: Board, route: Route): boolean {

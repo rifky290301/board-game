@@ -28,6 +28,8 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("drawMarket"), index: z.number().int().min(0).max(4) }),
   z.object({ type: z.literal("drawDeck") }),
   z.object({ type: z.literal("claimRoute"), routeId: id, payment }),
+  z.object({ type: z.literal("payTunnel"), payment }),
+  z.object({ type: z.literal("leaveTunnel") }),
   z.object({ type: z.literal("drawTickets") }),
   z.object({ type: z.literal("keepTickets"), ticketIds: z.array(id).max(3) }),
   z.object({ type: z.literal("pass") }),
@@ -36,7 +38,12 @@ const action = z.discriminatedUnion("type", [
 export const clientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("createRoom"), name }),
   /** A private game against bots that starts at once. */
-  z.object({ type: z.literal("playBots"), name, bots: z.array(botLevel).min(1).max(4) }),
+  z.object({
+    type: z.literal("playBots"),
+    name,
+    bots: z.array(botLevel).min(1).max(4),
+    tunnels: z.boolean().default(false),
+  }),
   z.object({ type: z.literal("joinRoom"), code: roomCode, name }),
   z.object({ type: z.literal("resume"), code: roomCode, token: id }),
   z.object({ type: z.literal("leave") }),
@@ -46,6 +53,7 @@ export const clientMessage = z.discriminatedUnion("type", [
     type: z.literal("setTurnSeconds"),
     seconds: z.union(TURN_SECONDS.map((s) => z.literal(s))),
   }),
+  z.object({ type: z.literal("setTunnels"), enabled: z.boolean() }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("backToLobby") }),
   /** Take the seat back from the bot that is playing for you. */
@@ -74,6 +82,8 @@ export interface RoomView {
   hostId: string;
   youId: string;
   turnSeconds: number;
+  /** Whether games in this room use the tunnel rule. */
+  tunnels: boolean;
   /** Milliseconds until the server acts for the current player, if a timer runs. */
   timeLeftMs: number | null;
   game: GameView | null;

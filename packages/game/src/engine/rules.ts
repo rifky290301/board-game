@@ -1,5 +1,13 @@
 import type { GameMap, Route } from "../maps";
-import { COLORS, type Card, type Hand, type Payment, type Rng } from "../types";
+import {
+  COLORS,
+  type Card,
+  type Color,
+  type Hand,
+  type Payment,
+  type Rng,
+  type TunnelAttempt,
+} from "../types";
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 5;
@@ -17,6 +25,8 @@ export const END_TRAINS = 2;
 export const LONGEST_PATH_BONUS = 10;
 /** With this many players or fewer, only one half of a double route may be used. */
 export const SINGLE_LANE_PLAYERS = 3;
+/** Cards turned over when someone tries a tunnel. */
+export const TUNNEL_CARDS = 3;
 
 const ROUTE_POINTS = [0, 1, 2, 4, 7, 10, 15];
 
@@ -83,4 +93,30 @@ export function isValidPayment(hand: Hand, route: Route, payment: Payment): bool
   return paymentOptions(hand, route).some(
     (option) => option.color === payment.color && option.locos === payment.locos,
   );
+}
+
+/** Whether this route is a tunnel in this game. */
+export function isTunnel(game: { tunnels: boolean }, route: Route): boolean {
+  return game.tunnels && route.tunnel;
+}
+
+/** Whether a revealed card makes a tunnel paid in this colour one card dearer. */
+export function raisesTunnel(card: Card, color: Color | null): boolean {
+  return card === "loco" || card === color;
+}
+
+/** Every way to pay the surcharge with what is left of this hand, fewest locomotives first. */
+export function tunnelOptions(
+  hand: Hand,
+  route: Pick<Route, "length">,
+  { payment, extra }: Pick<TunnelAttempt, "payment" | "extra">,
+): Payment[] {
+  const { color } = payment;
+  const colored = color ? hand[color] - (route.length - payment.locos) : 0;
+  const spareLocos = hand.loco - payment.locos;
+  const options: Payment[] = [];
+  for (let locos = Math.max(0, extra - colored); locos <= Math.min(spareLocos, extra); locos++) {
+    options.push({ color: locos === extra ? null : color, locos });
+  }
+  return options;
 }

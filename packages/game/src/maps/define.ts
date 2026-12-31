@@ -20,6 +20,8 @@ export interface Route {
   twin: string | null;
   /** 0 for a single route, -1 and 1 for the two halves of a double route. */
   lane: -1 | 0 | 1;
+  /** Costs an uncertain surcharge in games that use the tunnel rule. */
+  tunnel: boolean;
 }
 
 export interface Ticket {
@@ -52,18 +54,23 @@ interface MapSource {
     | [a: string, b: string, length: number, color: RouteColor]
     | [a: string, b: string, length: number, color: RouteColor, second: RouteColor]
   )[];
+  /** Pairs from `routes`; both halves of a double route become tunnels. */
+  tunnels: [a: string, b: string][];
   tickets: [a: string, b: string, points: number][];
 }
 
 export function defineMap(source: MapSource): GameMap {
+  const tunnels = new Set(source.tunnels.map(([a, b]) => `${a}-${b}`));
   const routes = source.routes.flatMap(([a, b, length, color, second]): Route[] => {
     const id = `${a}-${b}`;
-    if (!second) return [{ id, a, b, length, color, twin: null, lane: 0 }];
+    const tunnel = tunnels.delete(id);
+    if (!second) return [{ id, a, b, length, color, twin: null, lane: 0, tunnel }];
     return [
-      { id: `${id}-1`, a, b, length, color, twin: `${id}-2`, lane: -1 },
-      { id: `${id}-2`, a, b, length, color: second, twin: `${id}-1`, lane: 1 },
+      { id: `${id}-1`, a, b, length, color, twin: `${id}-2`, lane: -1, tunnel },
+      { id: `${id}-2`, a, b, length, color: second, twin: `${id}-1`, lane: 1, tunnel },
     ];
   });
+  if (tunnels.size > 0) throw new Error(`Tunnels without a route: ${[...tunnels].join(", ")}`);
   const tickets = source.tickets.map(([a, b, points]) => ({ id: `${a}-${b}`, a, b, points }));
 
   const routesAt = new Map<string, Route[]>(source.cities.map((c) => [c.id, []]));

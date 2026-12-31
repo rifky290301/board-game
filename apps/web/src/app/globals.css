@@ -90,6 +90,7 @@
   --land: #e1e6ea;
   --city: #fbfcfd;
   --river: #b5d8ee;
+  --tunnel: #5f6f88;
 }
 
 @layer base {

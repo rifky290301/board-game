@@ -26,6 +26,10 @@ export type Action =
   | { type: "drawMarket"; index: number }
   | { type: "drawDeck" }
   | { type: "claimRoute"; routeId: string; payment: Payment }
+  /** Pays the surcharge of the tunnel that was just tried. */
+  | { type: "payTunnel"; payment: Payment }
+  /** Takes the cards back instead, which ends the turn. */
+  | { type: "leaveTunnel" }
   | { type: "drawTickets" }
   | { type: "keepTickets"; ticketIds: string[] }
   /** Only legal when a player can neither draw nor claim anything. */
@@ -34,6 +38,16 @@ export type Action =
 export interface TicketOffer {
   ticketIds: string[];
   minKeep: number;
+}
+
+/** A tunnel that costs more than its length, waiting for the player to decide. */
+export interface TunnelAttempt {
+  routeId: string;
+  /** What the player offered for the length itself; still in their hand. */
+  payment: Payment;
+  revealed: Card[];
+  /** Cards to pay on top. */
+  extra: number;
 }
 
 export interface PlayerState {
@@ -50,6 +64,16 @@ export type LogEvent =
   | { type: "drawMarket"; player: number; card: Card }
   | { type: "marketReset" }
   | { type: "claimRoute"; player: number; routeId: string; points: number }
+  | {
+      type: "tunnel";
+      player: number;
+      routeId: string;
+      /** The colour that was offered; null when only locomotives were. */
+      color: Color | null;
+      revealed: Card[];
+      extra: number;
+    }
+  | { type: "tunnelFailed"; player: number; routeId: string }
   | { type: "keepTickets"; player: number; count: number }
   | { type: "finalRound"; player: number }
   | { type: "pass"; player: number };
@@ -71,6 +95,8 @@ export type Phase = "setup" | "playing" | "finished";
 
 export interface GameState {
   mapId: string;
+  /** Whether the tunnel rule is in play. */
+  tunnels: boolean;
   phase: Phase;
   players: PlayerState[];
   /** routeId -> player index */
@@ -82,6 +108,7 @@ export interface GameState {
   current: number;
   /** True after the first of the two cards of a drawing turn. */
   drewCard: boolean;
+  attempt: TunnelAttempt | null;
   /** Turns left, counting the current one, once the end is triggered. */
   finalTurns: number | null;
   turn: number;
@@ -101,6 +128,8 @@ export interface PlayerPublicView {
 /** What one player is allowed to know. This is all that clients and bots get. */
 export interface GameView {
   mapId: string;
+  /** Whether the tunnel rule is in play. */
+  tunnels: boolean;
   phase: Phase;
   players: PlayerPublicView[];
   owners: Record<string, number>;
@@ -111,6 +140,7 @@ export interface GameView {
   ticketDeckCount: number;
   current: number;
   drewCard: boolean;
+  attempt: TunnelAttempt | null;
   finalTurns: number | null;
   turn: number;
   log: LogEntry[];

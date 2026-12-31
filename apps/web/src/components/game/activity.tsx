@@ -5,6 +5,13 @@ import { useI18n } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/id";
 import { playerColor } from "@/lib/palette";
 
+/** Names of the two places that a route connects. */
+export function routeEnds(mapId: string, routeId: string): [a: string, b: string] {
+  const map = getMap(mapId);
+  const route = map.route.get(routeId)!;
+  return [map.city.get(route.a)!.name, map.city.get(route.b)!.name];
+}
+
 export function describeEvent(
   event: LogEntry,
   seats: SeatView[],
@@ -18,16 +25,12 @@ export function describeEvent(
       return t.log.drawDeck(name);
     case "drawMarket":
       return t.log.drawMarket(name, t.colors[event.card]);
-    case "claimRoute": {
-      const map = getMap(mapId);
-      const route = map.route.get(event.routeId)!;
-      return t.log.claimRoute(
-        name,
-        map.city.get(route.a)!.name,
-        map.city.get(route.b)!.name,
-        event.points,
-      );
-    }
+    case "claimRoute":
+      return t.log.claimRoute(name, ...routeEnds(mapId, event.routeId), event.points);
+    case "tunnel":
+      return t.log.tunnel(name, event.revealed.map((c) => t.colors[c]).join(", "), event.extra);
+    case "tunnelFailed":
+      return t.log.tunnelFailed(name, ...routeEnds(mapId, event.routeId));
     case "keepTickets":
       return t.log.keepTickets(name, event.count);
     case "finalRound":

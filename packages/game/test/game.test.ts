@@ -15,7 +15,10 @@ import {
   type BotLevel,
   type Card,
   type GameState,
+  type Hand,
+  type Payment,
   type RuleErrorCode,
+  tunnelOptions,
 } from "../src";
 import { longestPath } from "../src/engine/graph";
 import { scoreGame } from "../src/engine/scoring";
@@ -176,6 +179,117 @@ describe("claiming routes", () => {
   });
 });
 
+describe("tunnels", () => {
+  const route = map.route.get("kotatua-monas-1")!; // black, 2 long
+  const claim = (payment: Payment, routeId = route.id): Action => ({
+    type: "claimRoute",
+    routeId,
+    payment,
+  });
+  const twoBlack = claim({ color: "black", locos: 0 });
+
+  /** `top` are the cards that a tunnel will turn over. */
+  function dig(hand: Partial<Hand>, top: Card[], tunnels = true): GameState {
+    const state = startedGame();
+    state.tunnels = tunnels;
+    state.players[0]!.hand = { ...emptyHand(), ...hand };
+    state.deck.push(...top.toReversed());
+    return state;
+  }
+
+  test("are ordinary routes unless the rule is switched on", () => {
+    expect(createGame({ mapId: "jakarta", playerCount: 2, rng }).tunnels).toBe(false);
+    const state = act(dig({ black: 2 }, ["black", "black", "black"], false), 0, twoBlack);
+    expect(state.owners[route.id]).toBe(0);
+    expect(state.log.some((e) => e.type === "tunnel")).toBe(false);
+  });
+
+  test("cost nothing extra when no revealed card matches", () => {
+    const before = dig({ black: 2 }, ["red", "blue", "white"]);
+    const state = act(before, 0, twoBlack);
+    expect(state.owners[route.id]).toBe(0);
+    expect(state.current).toBe(1);
+    expect(state.log.find((e) => e.type === "tunnel")).toMatchObject({
+      color: "black",
+      revealed: ["red", "blue", "white"],
+      extra: 0,
+    });
+    expect(state.discard).toHaveLength(before.discard.length + 5);
+    expect(allCards(state)).toHaveLength(allCards(before).length);
+  });
+
+  test("ask for one more card per match, locomotives included", () => {
+    const before = dig({ black: 3, loco: 1 }, ["black", "red", "loco"]);
+    const asked = act(before, 0, twoBlack);
+    expect(asked.attempt).toMatchObject({ routeId: route.id, extra: 2 });
+    expect(asked.current).toBe(0);
+    expect(asked.owners[route.id]).toBeUndefined();
+    expect(viewFor(asked, 1).attempt).toEqual(asked.attempt);
+
+    expectError("decideTunnel", () => act(asked, 0, { type: "drawDeck" }));
+    expectError("decideTunnel", () => act(asked, 0, twoBlack));
+    expectError("notYourTurn", () => act(asked, 1, { type: "leaveTunnel" }));
+    expectError("invalidPayment", () =>
+      act(asked, 0, { type: "payTunnel", payment: { color: "black", locos: 0 } }),
+    );
+
+    const paid = act(asked, 0, { type: "payTunnel", payment: { color: "black", locos: 1 } });
+    expect(paid.owners[route.id]).toBe(0);
+    expect(paid.players[0]).toMatchObject({ trains: 43, routePoints: 2, hand: emptyHand() });
+    expect(paid).toMatchObject({ attempt: null, current: 1 });
+    expect(allCards(paid)).toHaveLength(allCards(before).length);
+  });
+
+  test("give the cards back but end the turn when the player walks away", () => {
+    const before = dig({ black: 3 }, ["black", "red", "red"]);
+    const left = act(act(before, 0, twoBlack), 0, { type: "leaveTunnel" });
+    expect(left.players[0]).toMatchObject({ trains: 45, routePoints: 0 });
+    expect(left.players[0]!.hand).toEqual(before.players[0]!.hand);
+    expect(left).toMatchObject({ attempt: null, current: 1 });
+    expect(left.owners[route.id]).toBeUndefined();
+    expectError("noTunnel", () => act(startedGame(), 0, { type: "leaveTunnel" }));
+  });
+
+  test("fail at once when the surcharge cannot be paid", () => {
+    const before = dig({ black: 2, red: 5 }, ["loco", "red", "red"]);
+    const failed = act(before, 0, twoBlack);
+    expect(failed.log.at(-1)).toMatchObject({ type: "tunnelFailed", player: 0 });
+    expect(failed.players[0]!.hand).toEqual(before.players[0]!.hand);
+    expect(failed).toMatchObject({ attempt: null, current: 1 });
+  });
+
+  test("paid with locomotives only match other locomotives", () => {
+    const all: Payment = { color: null, locos: 2 };
+    expect(act(dig({ loco: 2 }, ["black", "black", "red"]), 0, claim(all)).owners[route.id]).toBe(0);
+    const asked = act(dig({ loco: 3, black: 4 }, ["loco", "black", "red"]), 0, claim(all));
+    expect(asked.attempt?.extra).toBe(1);
+    expect(tunnelOptions(asked.players[0]!.hand, route, asked.attempt!)).toEqual([
+      { color: null, locos: 1 },
+    ]);
+  });
+
+  test("grey tunnels match the colour that was offered", () => {
+    const grey = map.route.get("hi-senayan-1")!;
+    const state = act(
+      dig({ green: 4 }, ["green", "red", "blue"]),
+      0,
+      claim({ color: "green", locos: 0 }, grey.id),
+    );
+    expect(state.attempt).toMatchObject({ extra: 1 });
+  });
+
+  test("turn over what is left when the deck runs out", () => {
+    const state = dig({ black: 2 }, []);
+    Object.assign(state, { deck: ["red"], discard: [] });
+    const claimed = act(state, 0, twoBlack);
+    expect(claimed.log.find((e) => e.type === "tunnel")).toMatchObject({ revealed: ["red"] });
+    Object.assign(state, { deck: [] });
+    const quiet = act(state, 0, twoBlack);
+    expect(quiet.owners[route.id]).toBe(0);
+    expect(quiet.log.some((e) => e.type === "tunnel")).toBe(false);
+  });
+});
+
 describe("the end", () => {
   test("everyone, including the player who triggered it, gets one more turn", () => {
     let state = startedGame(3);
@@ -212,7 +326,7 @@ describe("the end", () => {
 
   test("the longest path may revisit a place but not a route", () => {
     const r = (a: string, b: string, length: number) =>
-      ({ id: a + b, a, b, length, color: "any", twin: null, lane: 0 }) as const;
+      ({ id: a + b, a, b, length, color: "any", twin: null, lane: 0, tunnel: false }) as const;
     const loop = [r("a", "b", 2), r("b", "c", 3), r("c", "a", 4)];
     expect(longestPath(loop)).toBe(9);
     expect(longestPath([...loop, r("a", "d", 5)])).toBe(14);
@@ -249,7 +363,8 @@ describe("full bot games", () => {
   ];
   test.each(lineups.map((levels) => [levels.join(" "), levels] as const))("%s", (_, levels) => {
     for (let game = 0; game < 12; game++) {
-      let state = createGame({ mapId: "jakarta", playerCount: levels.length, rng });
+      const tunnels = game % 2 === 1;
+      let state = createGame({ mapId: "jakarta", playerCount: levels.length, tunnels, rng });
       while (state.phase !== "finished") {
         const player = levels.findIndex((_, i) => mustAct(state, i));
         state = act(state, player, chooseBotAction(viewFor(state, player), levels[player]!, rng));

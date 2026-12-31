@@ -1,5 +1,5 @@
 import { expect, jest, test } from "bun:test";
-import type { RoomView, ServerMessage } from "@kj/game";
+import { emptyHand, type RoomView, type ServerMessage } from "@kj/game";
 import { Room } from "../src/room";
 
 function person() {
@@ -13,12 +13,13 @@ function person() {
 }
 
 /** A started game between two people, with fake time. */
-function game(turnSeconds: number) {
+function game(turnSeconds: number, tunnels = false) {
   jest.useFakeTimers();
   const room = new Room("TESTS", { botDelayMs: 1000, graceMs: 15_000 });
   const [a, b] = [person(), person()];
   const seats = [room.addPerson("Ani", a), room.addPerson("Budi", b)];
   room.setTurnSeconds(turnSeconds);
+  room.setTunnels(tunnels);
   room.start();
   return { room, a, b, seats };
 }
@@ -47,6 +48,33 @@ test("the timer plays the turn of someone who does nothing, then a bot takes ove
   expect(slow.away).toBe(true);
   room.takeOver(slow);
   expect(slow).toMatchObject({ away: false, missedTurns: 0 });
+  room.dispose();
+  jest.useRealTimers();
+});
+
+test("a tunnel leaves time to decide, and a bot decides when it runs out", () => {
+  const table = game(30, true);
+  const { room, a, seats } = table;
+  expect(a.room).toMatchObject({ tunnels: true, game: { tunnels: true } });
+  chooseTickets(table);
+  const state = room.game!;
+  const player = state.current;
+  state.players[player]!.hand = { ...emptyHand(), black: 4 };
+  state.deck.push("red", "red", "black");
+  jest.advanceTimersByTime(28_000);
+  room.act(seats[player]!, 1, {
+    type: "claimRoute",
+    routeId: "kotatua-monas-1",
+    payment: { color: "black", locos: 0 },
+  });
+  expect(a.room.game!.attempt).toMatchObject({ extra: 1 });
+  expect(a.room.timeLeftMs).toBe(15_000);
+  jest.advanceTimersByTime(14_000);
+  expect(room.game!.turn).toBe(1);
+  jest.advanceTimersByTime(1500);
+  expect(room.game!).toMatchObject({ turn: 2, attempt: null });
+  expect(room.game!.owners["kotatua-monas-1"]).toBe(player);
+  expect(() => room.setTunnels(false)).toThrow("gameAlreadyStarted");
   room.dispose();
   jest.useRealTimers();
 });

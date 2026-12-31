@@ -3,6 +3,7 @@
 import {
   getMap,
   isRouteOpen,
+  isTunnel,
   paymentOptions,
   routePoints,
   type Card,
@@ -64,23 +65,22 @@ export function RouteDialog({
             {t.route.points(routePoints(route.length))}
           </DialogDescription>
         </DialogHeader>
+        {isTunnel(view, route) && view.owners[routeId] === undefined && (
+          <p className="text-pretty">{t.tunnel.routeNote}</p>
+        )}
         {obstacle ? (
           <p className="rounded-lg bg-muted px-3 py-2.5 font-medium">{obstacle}</p>
         ) : (
           <div className="flex flex-col gap-2">
             <h3 className="font-bold">{t.route.payWith}</h3>
             {shown.map((payment) => (
-              <button
+              <PaymentButton
                 key={`${payment.color}-${payment.locos}`}
-                type="button"
-                aria-label={t.route.pay(describe(payment, route.length, t))}
+                payment={payment}
+                count={route.length}
+                label={t.route.pay}
                 onClick={() => onClaim(payment)}
-                className="flex items-center gap-1.5 rounded-lg border-2 p-2 outline-none hover:border-primary focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring"
-              >
-                {cardsOf(payment, route.length).map((card, i) => (
-                  <TrainCard key={i} card={card} className="w-12 min-w-0 shrink" />
-                ))}
-              </button>
+              />
             ))}
             {!showAll && options.length > simplest.length && (
               <Button variant="ghost" className="h-10" onClick={() => setShowAll(true)}>
@@ -91,6 +91,33 @@ export function RouteDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** One way to pay `count` cards, shown as the cards themselves. */
+export function PaymentButton({
+  payment,
+  count,
+  label,
+  onClick,
+}: {
+  payment: Payment;
+  count: number;
+  label: (parts: string) => string;
+  onClick: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      aria-label={label(describe(payment, count, t))}
+      onClick={onClick}
+      className="flex items-center gap-1.5 rounded-lg border-2 p-2 outline-none hover:border-primary focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring"
+    >
+      {cardsOf(payment, count).map((card, i) => (
+        <TrainCard key={i} card={card} className="w-12 min-w-0 shrink" />
+      ))}
+    </button>
   );
 }
 

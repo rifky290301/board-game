@@ -1,6 +1,15 @@
 "use client";
 
-import { getMap, type City, type GameView, type SeatView, type Ticket } from "@kj/game";
+import {
+  getMap,
+  isTunnel,
+  SINGLE_LANE_PLAYERS,
+  type City,
+  type GameView,
+  type Route,
+  type SeatView,
+  type Ticket,
+} from "@kj/game";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
@@ -14,7 +23,7 @@ const CENTRE = { x: 600, y: 470 };
 const TAP_REACH = 20;
 
 interface BoardProps {
-  view: Pick<GameView, "mapId" | "owners">;
+  view: Pick<GameView, "mapId" | "owners" | "tunnels">;
   seats: Pick<SeatView, "color" | "name">[];
   /** Routes the player can pay for right now. */
   claimable: ReadonlySet<string>;
@@ -73,6 +82,13 @@ export function Board({
     ? [...map.cities.filter((city) => city !== focusA && city !== focusB), focusA!, focusB!]
     : map.cities;
 
+  /** With few players, claiming one half of a double route closes the other. */
+  const isClosed = ({ id, twin }: Route) =>
+    view.owners[id] === undefined &&
+    twin !== null &&
+    view.owners[twin] !== undefined &&
+    seats.length <= SINGLE_LANE_PLAYERS;
+
   const highlighted = selectedRoute ?? hovered;
   const highlightedShape = shapes.find((s) => s.route.id === highlighted);
 
@@ -105,20 +121,36 @@ export function Board({
               strokeLinecap="round"
             />
           )}
+          {/* Below all routes, so that a tunnel never covers the other half of a double route. */}
+          {shapes
+            .filter(({ route }) => isTunnel(view, route) && !isClosed(route))
+            .map(({ route, line }) => (
+              <line
+                key={route.id}
+                {...line}
+                stroke="var(--tunnel)"
+                strokeWidth={SLOT_HEIGHT + 12}
+                strokeDasharray="4 4"
+              />
+            ))}
           {shapes.map((shape) => {
             const { route } = shape;
             const owner = view.owners[route.id];
             const seat = owner === undefined ? undefined : seats[owner];
-            const twinOwner = route.twin ? view.owners[route.twin] : undefined;
             const names = `${map.city.get(route.a)!.name} – ${map.city.get(route.b)!.name}`;
             return (
               <RouteLine
                 key={route.id}
                 shape={shape}
                 owner={seat ? playerColor(seat.color) : null}
-                closed={!seat && twinOwner !== undefined && seats.length <= 3}
+                closed={isClosed(route)}
                 claimable={claimable.has(route.id)}
-                label={`${names}, ${t.colors[route.color]}, ${t.route.trains(route.length)}`}
+                label={[
+                  names,
+                  t.colors[route.color],
+                  t.route.trains(route.length),
+                  ...(isTunnel(view, route) ? [t.tunnel.name] : []),
+                ].join(", ")}
                 onSelect={onSelectRoute}
               />
             );

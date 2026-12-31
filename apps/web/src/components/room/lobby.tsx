@@ -152,6 +152,40 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         )}
       </section>
 
+      <section>
+        <h2 id="tunnels" className="font-extrabold">
+          {t.tunnel.name}
+        </h2>
+        <p id="tunnels-hint" className="text-sm text-pretty text-muted-foreground">
+          {t.tunnel.hint}
+        </p>
+        {youHost ? (
+          <ToggleGroup
+            aria-labelledby="tunnels"
+            aria-describedby="tunnels-hint"
+            variant="outline"
+            spacing={1}
+            className="mt-2 grid w-full grid-cols-2"
+            value={[room.tunnels ? "on" : "off"]}
+            onValueChange={([value]) => {
+              if (value) gameClient.send({ type: "setTunnels", enabled: value === "on" });
+            }}
+          >
+            {(["off", "on"] as const).map((value) => (
+              <ToggleGroupItem
+                key={value}
+                value={value}
+                className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                {t.tunnel[value]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        ) : (
+          <p className="mt-1">{room.tunnels ? t.tunnel.on : t.tunnel.off}</p>
+        )}
+      </section>
+
       <footer className="sticky bottom-0 -mx-4 mt-auto bg-background px-4 py-3">
         {!youHost ? (
           <p className="text-center font-semibold">{t.lobby.waitHost(host?.name ?? "")}</p>

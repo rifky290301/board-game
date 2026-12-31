@@ -136,6 +136,12 @@ export const jakarta = defineMap({
     ["tmii", "babakan", 5, "black"],
     ["babakan", "cibubur", 6, "blue"],
   ],
+  // The underground part of the north-south MRT line, only used with the tunnel rule.
+  tunnels: [
+    ["kotatua", "monas"],
+    ["monas", "hi"],
+    ["hi", "senayan"],
+  ],
   // [from, to, points]
   tickets: [
     ["marunda", "lebakbulus", 21],

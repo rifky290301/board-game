@@ -113,7 +113,12 @@ describe("lobby", () => {
     await guest.error("notHost");
     host.send({ type: "addBot", level: "hard" });
     host.send({ type: "setTurnSeconds", seconds: 90 });
-    await guest.until((c) => c.room?.seats.length === 3 && c.room.turnSeconds === 90);
+    expect(host.room!.tunnels).toBe(false);
+    guest.send({ type: "setTunnels", enabled: true });
+    host.send({ type: "setTunnels", enabled: true });
+    await guest.until((c) => c.room?.turnSeconds === 90 && c.room.tunnels);
+    await guest.until((c) => c.received.filter((m) => m.type === "error").length === 2);
+    await guest.until((c) => c.room?.seats.length === 3);
     expect(new Set(guest.room!.seats.map((s) => s.color)).size).toBe(3);
     host.send({ type: "removeSeat", seatId: guest.room!.youId });
     await guest.closed("removed");
@@ -231,7 +236,7 @@ describe("playing", () => {
   test("a stale click after the turn has passed is refused", async () => {
     launch();
     const client = await Client.open();
-    client.send({ type: "playBots", name: "Ani", bots: ["easy"] });
+    client.send({ type: "playBots", name: "Ani", bots: ["easy"], tunnels: false });
     await client.until((c) => c.room?.game != null);
     client.send({
       type: "action",
@@ -249,6 +254,7 @@ describe("playing", () => {
     host.send({ type: "addBot", level: "hard" });
     host.send({ type: "addBot", level: "easy" });
     host.send({ type: "setTurnSeconds", seconds: 0 });
+    host.send({ type: "setTunnels", enabled: true });
     let pending: Timer[] = [];
     for (const client of [host, guest]) {
       let answered = "";
@@ -256,7 +262,7 @@ describe("playing", () => {
         if (!game || game.phase === "finished") return;
         const { index, offer } = game.you;
         const mine = game.phase === "setup" ? offer !== null : game.current === index;
-        const key = JSON.stringify([game.turn, game.phase, game.drewCard, offer]);
+        const key = JSON.stringify([game.turn, game.phase, game.drewCard, offer, game.attempt]);
         if (!mine || key === answered) return;
         answered = key;
         const action = chooseBotAction(game, "medium", rng);

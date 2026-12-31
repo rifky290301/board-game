@@ -32,6 +32,8 @@ export const en: Dictionary = {
     routeTaken: "That route can no longer be claimed.",
     notEnoughTrains: "You do not have enough trains.",
     invalidPayment: "You do not have the cards for that route.",
+    decideTunnel: "Decide about the tunnel first.",
+    noTunnel: "There is no tunnel waiting for you.",
     mustAct: "You can still make a move, so you cannot pass.",
     badMessage: "That request was not understood. Try reloading the page.",
     rateLimited: "Too fast. Wait a moment and try again.",
@@ -111,6 +113,7 @@ export const en: Dictionary = {
     turnOf: (name) => `${name}'s turn`,
     idleHint: "Take cards, a route, or tickets.",
     secondCardHint: "Take one more card.",
+    tunnelHint: "Decide about the tunnel.",
     choosing: "Choose tickets",
     waitingTickets: (names) => `Waiting for ${names} to choose tickets.`,
     finalRound: "Last round",
@@ -164,6 +167,27 @@ export const en: Dictionary = {
     have: "What you have",
   },
 
+  tunnel: {
+    name: "Tunnels",
+    on: "On",
+    off: "Off",
+    hint: "The line Kota Tua – Monas – Bundaran HI – Senayan runs underground. You only learn its full price when you claim it.",
+    routeNote:
+      "This is a tunnel. After you pay, three cards are turned over. Each one that matches costs you one more card.",
+    title: (a, b) => `Tunnel ${a} – ${b}`,
+    revealed: "Cards turned over",
+    extra: (n) =>
+      n === 1 ? "1 card matches, so you pay 1 more card." : `${n} cards match, so you pay ${n} more cards.`,
+    payWith: "Add",
+    pay: (parts) => `Add ${parts}`,
+    leave: "Give up the claim",
+    leaveHint: "If you give up, you get all your cards back but your turn ends.",
+    free: "No card matches. The route is yours at no extra cost.",
+    paid: "The extra cost has been paid. The route is yours.",
+    failed: "You do not have enough cards. You get all your cards back, but your turn ends.",
+    done: "Continue",
+  },
+
   ticketDialog: {
     title: "Choose destination tickets",
     body: (min) =>
@@ -196,6 +220,9 @@ export const en: Dictionary = {
     drawMarket: (name, card) => `${name} took a ${card} card`,
     marketReset: "Three locomotives face up, so all cards were replaced",
     claimRoute: (name, a, b, points) => `${name} claimed ${a} – ${b} (+${points})`,
+    tunnel: (name, cards, extra) =>
+      `${name} turned over ${cards} in a tunnel, ${extra === 0 ? "no extra cost" : `+${extra} ${extra === 1 ? "card" : "cards"}`}`,
+    tunnelFailed: (name, a, b) => `${name} gave up on ${a} – ${b}`,
     keepTickets: (name, n) => `${name} kept ${n === 1 ? "1 ticket" : `${n} tickets`}`,
     finalRound: (name) => `${name} is almost out of trains. Last round!`,
     pass: (name) => `${name} passed`,
@@ -215,6 +242,9 @@ export const en: Dictionary = {
     loco: "A locomotive can replace a card of any colour.",
     doubleTitle: "Double routes",
     double: "With 2 or 3 players, only one of the two parallel routes can be used.",
+    tunnelTitle: "Tunnels (optional)",
+    tunnel:
+      "If the host switched them on, routes with dashed edges are tunnels. After you pay, three cards from the deck are turned over. Each card of the colour you paid with, and each locomotive, costs one more card. If you cannot or do not want to pay, you get your cards back but your turn ends.",
     endTitle: "End of the game",
     end: "When someone has 2 trains or fewer, everyone gets one more turn. Completed tickets add points, failed ones take points away, and the longest path earns 10 points.",
     scoreTitle: "Route points",

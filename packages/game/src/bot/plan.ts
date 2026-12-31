@@ -1,5 +1,5 @@
 import { isConnected, shortestPath } from "../engine/graph";
-import { isRouteOpen, routePoints, shuffle } from "../engine/rules";
+import { isRouteOpen, isTunnel, routePoints, shuffle } from "../engine/rules";
 import type { GameMap, Route, Ticket } from "../maps";
 import type { GameView, Rng } from "../types";
 
@@ -51,7 +51,8 @@ function linkInOrder(board: Board, tickets: readonly Ticket[], ownedIds: Readonl
       if (ownedIds.has(route.id) || planned.has(route.id)) return 0;
       if (!board.open.has(route.id)) return Infinity;
       // The small constant prefers fewer, longer routes: they score more per train.
-      return route.length + 0.35;
+      // A tunnel also costs about 0.7 extra cards on average.
+      return route.length + 0.35 + (isTunnel(board.view, route) ? 0.7 : 0);
     });
     const missing =
       path?.routes.filter((r) => !ownedIds.has(r.id) && !planned.has(r.id)) ?? [];

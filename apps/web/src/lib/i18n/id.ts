@@ -29,6 +29,8 @@ const errors: Record<ErrorCode, string> = {
   routeTaken: "Jalur itu sudah tidak bisa diklaim.",
   notEnoughTrains: "Gerbongmu tidak cukup.",
   invalidPayment: "Kartumu tidak cukup untuk jalur itu.",
+  decideTunnel: "Tentukan dulu biaya tunnel-nya.",
+  noTunnel: "Tidak ada tunnel yang menunggu keputusanmu.",
   mustAct: "Kamu masih bisa bergerak, jadi tidak bisa lewat.",
   badMessage: "Permintaan tidak dikenali. Coba muat ulang halaman.",
   rateLimited: "Terlalu cepat. Tunggu sebentar lalu coba lagi.",
@@ -119,6 +121,7 @@ export const id = {
     turnOf: (name: string) => `Giliran ${name}`,
     idleHint: "Ambil kartu, jalur, atau tiket.",
     secondCardHint: "Ambil satu kartu lagi.",
+    tunnelHint: "Tentukan biaya tunnel.",
     choosing: "Pilih tiket",
     waitingTickets: (names: string) => `Menunggu ${names} memilih tiket.`,
     finalRound: "Putaran terakhir",
@@ -172,6 +175,26 @@ export const id = {
     have: "Yang kamu punya",
   },
 
+  tunnel: {
+    name: "Tunnel",
+    on: "Aktif",
+    off: "Tidak",
+    hint: "Jalur Kota Tua – Monas – Bundaran HI – Senayan berada di bawah tanah. Biayanya baru pasti saat diklaim.",
+    routeNote:
+      "Ini tunnel. Setelah kamu membayar, tiga kartu dibuka. Tiap kartu yang cocok menambah biaya satu kartu.",
+    title: (a: string, b: string) => `Tunnel ${a} – ${b}`,
+    revealed: "Kartu yang dibuka",
+    extra: (n: number) => `${n} kartu cocok, jadi biayanya bertambah ${n} kartu.`,
+    payWith: "Tambah dengan",
+    pay: (parts: string) => `Tambah ${parts}`,
+    leave: "Batal klaim",
+    leaveHint: "Kalau batal, semua kartumu kembali tetapi giliranmu selesai.",
+    free: "Tidak ada kartu yang cocok. Jalur ini milikmu tanpa biaya tambahan.",
+    paid: "Biaya tambahannya sudah dibayar. Jalur ini milikmu.",
+    failed: "Kartumu tidak cukup. Semua kartumu kembali, tetapi giliranmu selesai.",
+    done: "Lanjut",
+  },
+
   ticketDialog: {
     title: "Pilih tiket tujuan",
     body: (min: number) =>
@@ -205,6 +228,9 @@ export const id = {
     marketReset: "Tiga lokomotif terbuka, semua kartu diganti",
     claimRoute: (name: string, a: string, b: string, points: number) =>
       `${name} mengklaim ${a} – ${b} (+${points})`,
+    tunnel: (name: string, cards: string, extra: number) =>
+      `${name} membuka ${cards} di tunnel, ${extra === 0 ? "tanpa biaya tambahan" : `biaya +${extra} kartu`}`,
+    tunnelFailed: (name: string, a: string, b: string) => `${name} batal mengklaim ${a} – ${b}`,
     keepTickets: (name: string, n: number) => `${name} menyimpan ${n} tiket`,
     finalRound: (name: string) => `Gerbong ${name} hampir habis. Putaran terakhir!`,
     pass: (name: string) => `${name} melewati giliran`,
@@ -224,6 +250,9 @@ export const id = {
     loco: "Lokomotif bisa menggantikan kartu warna apa pun.",
     doubleTitle: "Jalur kembar",
     double: "Dengan 2 atau 3 pemain, hanya satu dari dua jalur kembar yang bisa dipakai.",
+    tunnelTitle: "Tunnel (pilihan)",
+    tunnel:
+      "Kalau pembuat room mengaktifkannya, jalur bergaris putus-putus adalah tunnel. Setelah kamu membayar, tiga kartu dari tumpukan dibuka. Tiap kartu yang sewarna dengan pembayaranmu, dan tiap lokomotif, menambah biaya satu kartu. Kalau kamu tidak bisa atau tidak mau membayar, kartumu kembali tetapi giliranmu selesai.",
     endTitle: "Akhir permainan",
     end: "Saat gerbong seseorang tersisa 2 atau kurang, semua pemain mendapat satu giliran lagi. Tiket yang selesai menambah poin, yang gagal mengurangi poin, dan jalur terpanjang mendapat 10 poin.",
     scoreTitle: "Poin jalur",

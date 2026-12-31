@@ -39,6 +39,8 @@ const MISSED_TURNS_LIMIT = 2;
 /** Everyone reads three tickets at the start, so that takes at least this long. */
 const MIN_SETUP_SECONDS = 60;
 const RETURN_SECONDS = 20;
+/** The price of a tunnel is a surprise, so there is always time to think about it. */
+const TUNNEL_SECONDS = 15;
 
 const BOT_NAMES = ["Bang Jampang", "Mpok Nori", "Si Doel", "Mandor", "Nyai Dasima", "Ondel"];
 
@@ -68,6 +70,7 @@ export class Room {
   readonly seats: Seat[] = [];
   game: GameState | null = null;
   turnSeconds: number = DEFAULT_TURN_SECONDS;
+  tunnels = false;
   /** When the last person disconnected; null while anyone is here. */
   emptySince: number | null = Date.now();
 
@@ -148,9 +151,7 @@ export class Room {
     seat.missedTurns = 0;
     if (seat.away) {
       seat.away = false;
-      if (this.deadline !== null) {
-        this.deadline = Math.max(this.deadline, Date.now() + RETURN_SECONDS * 1000);
-      }
+      this.allowAtLeast(RETURN_SECONDS);
     }
     this.update();
   }
@@ -217,12 +218,19 @@ export class Room {
     this.update();
   }
 
+  setTunnels(enabled: boolean) {
+    if (this.game) throw new RoomError("gameAlreadyStarted");
+    this.tunnels = enabled;
+    this.update();
+  }
+
   start() {
     if (this.game) throw new RoomError("gameAlreadyStarted");
     if (this.seats.length < MIN_PLAYERS) throw new RoomError("notEnoughPlayers");
     this.game = createGame({
       mapId: DEFAULT_MAP_ID,
       playerCount: this.seats.length,
+      tunnels: this.tunnels,
       rng: secureRng,
     });
     this.clockKey = "";
@@ -246,6 +254,7 @@ export class Room {
     this.game = applyAction(game, this.seats.indexOf(seat), action, secureRng);
     seat.missedTurns = 0;
     seat.away = false;
+    if (this.game.attempt) this.allowAtLeast(TUNNEL_SECONDS);
     this.update();
   }
 
@@ -268,6 +277,7 @@ export class Room {
     const offer = game.players[index]!.offer;
     const options: Action[] = [
       ...(offer ? [{ type: "keepTickets", ticketIds: offer.ticketIds } as const] : []),
+      { type: "leaveTunnel" },
       { type: "drawDeck" },
       ...game.market.map((_, i) => ({ type: "drawMarket", index: i }) as const),
       { type: "drawTickets" },
@@ -320,6 +330,13 @@ export class Room {
     this.deadline = seconds > 0 ? Date.now() + seconds * 1000 : null;
   }
 
+  /** Extends a running clock that has less time left than this. */
+  private allowAtLeast(seconds: number) {
+    if (this.deadline !== null) {
+      this.deadline = Math.max(this.deadline, Date.now() + seconds * 1000);
+    }
+  }
+
   private runLater(delayMs: number, run: () => void) {
     this.timer = setTimeout(
       () => {
@@ -369,6 +386,7 @@ export class Room {
       hostId: this.host?.id ?? "",
       youId: seat.id,
       turnSeconds: this.turnSeconds,
+      tunnels: this.tunnels,
       timeLeftMs:
         this.deadline !== null && personToMove ? Math.max(0, this.deadline - Date.now()) : null,
       game: this.game && viewFor(this.game, index),

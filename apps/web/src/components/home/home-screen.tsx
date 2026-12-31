@@ -27,6 +27,7 @@ import { useI18n } from "@/lib/i18n";
 const SHOWCASE = {
   view: {
     mapId: DEFAULT_MAP_ID,
+    tunnels: false,
     owners: {
       "pik-pluit": 0,
       "pluit-kotatua-1": 0,
@@ -63,6 +64,7 @@ export function HomeScreen() {
   const [code, setCode] = useState("");
   const [bots, setBots] = useState(2);
   const [level, setLevel] = useState<BotLevel>("medium");
+  const [tunnels, setTunnels] = useState<"off" | "on">("off");
   /** The room we were in when the page opened; entering another one navigates. */
   const entering = useRef(false);
   useErrorToasts();
@@ -91,7 +93,7 @@ export function HomeScreen() {
 
   return (
     <div className="lg:grid lg:h-dvh lg:grid-cols-[27rem_minmax(0,1fr)]">
-      <main className="flex flex-col gap-7 px-5 py-4 lg:overflow-y-auto lg:px-8 lg:py-6">
+      <main className="flex flex-col gap-7 px-5 py-4 lg:gap-5 lg:overflow-y-auto lg:px-8">
         <div className="-mr-2 flex items-center justify-end">
           <LanguageToggle />
           <RulesDialog />
@@ -149,7 +151,7 @@ export function HomeScreen() {
           </form>
         </section>
 
-        <section className="flex flex-col gap-3 border-t border-input pt-6">
+        <section className="flex flex-col gap-3 border-t border-input pt-6 lg:pt-5">
           <div>
             <h2 className="text-lg font-extrabold">{t.home.againstBots}</h2>
             <p className="text-sm text-muted-foreground">{t.home.againstBotsHint}</p>
@@ -166,10 +168,24 @@ export function HomeScreen() {
             value={level}
             onChange={setLevel}
           />
+          <Choice
+            label={t.tunnel.name}
+            options={(["off", "on"] as const).map((value) => ({ value, text: t.tunnel[value] }))}
+            value={tunnels}
+            onChange={setTunnels}
+          />
+          {tunnels === "on" && (
+            <p className="text-sm text-pretty text-muted-foreground">{t.tunnel.hint}</p>
+          )}
           <Button
             className="h-12 text-base font-bold"
             onClick={() =>
-              enter((name) => ({ type: "playBots", name, bots: Array(bots).fill(level) }))
+              enter((name) => ({
+                type: "playBots",
+                name,
+                bots: Array(bots).fill(level),
+                tunnels: tunnels === "on",
+              }))
             }
           >
             {t.home.play}

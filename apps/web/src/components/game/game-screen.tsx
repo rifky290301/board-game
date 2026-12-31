@@ -33,6 +33,7 @@ import { RouteDialog } from "./route-dialog";
 import { StatusBar } from "./status-bar";
 import { TicketDialog } from "./ticket-dialog";
 import { ownTickets, Tickets } from "./tickets";
+import { TunnelDialog, type TunnelEvent } from "./tunnel-dialog";
 
 export function GameScreen({
   room,
@@ -52,12 +53,20 @@ export function GameScreen({
   // Which offer or result was put aside to look at the map.
   const [minimized, setMinimized] = useState<string | null>(null);
 
+  // The last tunnel of yours that you have dealt with. A reload does not bring old ones back.
+  const [seenTunnel, setSeenTunnel] = useState(() => game.log.at(-1)?.seq ?? 0);
+
   const { offer } = game.you;
   const offerKey = offer?.ticketIds.join() ?? null;
   const showResults = game.results !== null;
 
   const myTurn = game.phase === "playing" && game.current === game.you.index;
-  const canDraw = myTurn && !offer;
+  const canDraw = myTurn && !offer && !game.attempt;
+  const deciding = myTurn && game.attempt !== null;
+  const tunnel = game.log.findLast(
+    (event): event is TunnelEvent => event.type === "tunnel" && event.player === game.you.index,
+  );
+  const showTunnel = tunnel && (deciding || tunnel.seq > seenTunnel);
   const canStartAction = canDraw && !game.drewCard;
   const canDrawTickets = canStartAction && game.ticketDeckCount > 0;
 
@@ -251,6 +260,23 @@ export function GameScreen({
           onClaim={claim}
         />
       )}
+      {showTunnel && (
+        <TunnelDialog
+          key={tunnel.seq}
+          view={game}
+          event={tunnel}
+          deciding={deciding}
+          onPay={(payment) => {
+            setSeenTunnel(tunnel.seq);
+            gameClient.act({ type: "payTunnel", payment });
+          }}
+          onLeave={() => {
+            setSeenTunnel(tunnel.seq);
+            gameClient.act({ type: "leaveTunnel" });
+          }}
+          onClose={() => setSeenTunnel(tunnel.seq)}
+        />
+      )}
       {offer && (
         <TicketDialog
           key={offerKey}
@@ -310,7 +336,8 @@ function Panel({
 
 function claimableRoutes(game: GameView): Set<string> {
   const { index, hand, offer } = game.you;
-  if (game.phase !== "playing" || game.current !== index || game.drewCard || offer) return new Set();
+  if (game.phase !== "playing" || game.current !== index) return new Set();
+  if (game.drewCard || game.attempt || offer) return new Set();
   const map = getMap(game.mapId);
   const { trains } = game.players[index]!;
   return new Set(

@@ -1,11 +1,21 @@
-import { getMap, type GameMap } from "../maps";
-import type { Action, Card, GameState, GameView, LogEvent, PlayerState, Rng } from "../types";
+import { getMap, type GameMap, type Route } from "../maps";
+import type {
+  Action,
+  Card,
+  GameState,
+  GameView,
+  LogEvent,
+  Payment,
+  PlayerState,
+  Rng,
+} from "../types";
 import {
   createDeck,
   emptyHand,
   END_TRAINS,
   handSize,
   isRouteOpen,
+  isTunnel,
   isValidPayment,
   MARKET_SIZE,
   MAX_MARKET_LOCOS,
@@ -14,11 +24,14 @@ import {
   MIN_KEEP_SETUP,
   MIN_PLAYERS,
   paymentOptions,
+  raisesTunnel,
   routePoints,
   shuffle,
   STARTING_CARDS,
   TICKETS_PER_DRAW,
   TRAINS_PER_PLAYER,
+  TUNNEL_CARDS,
+  tunnelOptions,
 } from "./rules";
 import { scoreGame } from "./scoring";
 
@@ -36,6 +49,8 @@ export type RuleErrorCode =
   | "routeTaken"
   | "notEnoughTrains"
   | "invalidPayment"
+  | "decideTunnel"
+  | "noTunnel"
   | "mustAct";
 
 export class RuleError extends Error {
@@ -47,8 +62,13 @@ export class RuleError extends Error {
 
 const LOG_LIMIT = 60;
 
-export function createGame(options: { mapId: string; playerCount: number; rng: Rng }): GameState {
-  const { mapId, playerCount, rng } = options;
+export function createGame(options: {
+  mapId: string;
+  playerCount: number;
+  tunnels?: boolean;
+  rng: Rng;
+}): GameState {
+  const { mapId, playerCount, tunnels = false, rng } = options;
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     throw new Error(`Unsupported player count: ${playerCount}`);
   }
@@ -70,6 +90,7 @@ export function createGame(options: { mapId: string; playerCount: number; rng: R
 
   const state: GameState = {
     mapId,
+    tunnels,
     phase: "setup",
     players,
     owners: {},
@@ -79,6 +100,7 @@ export function createGame(options: { mapId: string; playerCount: number; rng: R
     ticketDeck,
     current: Math.floor(rng() * playerCount),
     drewCard: false,
+    attempt: null,
     finalTurns: null,
     turn: 1,
     log: [],
@@ -103,6 +125,9 @@ export function applyAction(state: GameState, player: number, action: Action, rn
   if (next.phase === "setup") throw new RuleError("chooseTicketsFirst");
   if (next.current !== player) throw new RuleError("notYourTurn");
   if (me.offer) throw new RuleError("chooseTicketsFirst");
+  if (next.attempt && action.type !== "payTunnel" && action.type !== "leaveTunnel") {
+    throw new RuleError("decideTunnel");
+  }
 
   switch (action.type) {
     case "drawMarket": {
@@ -131,23 +156,45 @@ export function applyAction(state: GameState, player: number, action: Action, rn
         throw new RuleError("routeTaken");
       }
       if (me.trains < route.length) throw new RuleError("notEnoughTrains");
-      const { color, locos } = action.payment;
-      if (!isValidPayment(me.hand, route, action.payment)) throw new RuleError("invalidPayment");
+      const { payment } = action;
+      if (!isValidPayment(me.hand, route, payment)) throw new RuleError("invalidPayment");
 
-      const colored = route.length - locos;
-      me.hand.loco -= locos;
-      next.discard.push(...Array<Card>(locos).fill("loco"));
-      if (color) {
-        me.hand[color] -= colored;
-        next.discard.push(...Array<Card>(colored).fill(color));
+      if (isTunnel(next, route)) {
+        const revealed = revealCards(next, rng);
+        const { color } = payment;
+        const extra = revealed.filter((card) => raisesTunnel(card, color)).length;
+        if (revealed.length > 0) {
+          log(next, { type: "tunnel", player, routeId: route.id, color, revealed, extra });
+        }
+        if (extra > 0) {
+          const attempt = { routeId: route.id, payment, revealed, extra };
+          // Without the cards for it there is nothing to decide.
+          if (tunnelOptions(me.hand, route, attempt).length > 0) next.attempt = attempt;
+          else failTunnel(next, player, route, map, rng);
+          break;
+        }
       }
-      const points = routePoints(route.length);
-      me.trains -= route.length;
-      me.routePoints += points;
-      next.owners[route.id] = player;
-      log(next, { type: "claimRoute", player, routeId: route.id, points });
-      refillMarket(next, rng);
-      endTurn(next, player, map);
+      payCards(next, player, payment, route.length);
+      buildRoute(next, player, route, map, rng);
+      break;
+    }
+    case "payTunnel": {
+      const { attempt } = next;
+      if (!attempt) throw new RuleError("noTunnel");
+      const route = map.route.get(attempt.routeId)!;
+      const { color, locos } = action.payment;
+      const valid = tunnelOptions(me.hand, route, attempt).some(
+        (option) => option.color === color && option.locos === locos,
+      );
+      if (!valid) throw new RuleError("invalidPayment");
+      payCards(next, player, attempt.payment, route.length);
+      payCards(next, player, action.payment, attempt.extra);
+      buildRoute(next, player, route, map, rng);
+      break;
+    }
+    case "leaveTunnel": {
+      if (!next.attempt) throw new RuleError("noTunnel");
+      failTunnel(next, player, map.route.get(next.attempt.routeId)!, map, rng);
       break;
     }
     case "drawTickets": {
@@ -192,6 +239,46 @@ function keepTickets(state: GameState, player: number, ids: string[], map: GameM
     return;
   }
   endTurn(state, player, map);
+}
+
+/** Moves `count` cards, `locos` of them locomotives, from a hand to the discard pile. */
+function payCards(state: GameState, player: number, { color, locos }: Payment, count: number) {
+  const { hand } = state.players[player]!;
+  hand.loco -= locos;
+  state.discard.push(...Array<Card>(locos).fill("loco"));
+  if (color) {
+    hand[color] -= count - locos;
+    state.discard.push(...Array<Card>(count - locos).fill(color));
+  }
+}
+
+function buildRoute(state: GameState, player: number, route: Route, map: GameMap, rng: Rng) {
+  const me = state.players[player]!;
+  const points = routePoints(route.length);
+  me.trains -= route.length;
+  me.routePoints += points;
+  state.owners[route.id] = player;
+  log(state, { type: "claimRoute", player, routeId: route.id, points });
+  refillMarket(state, rng);
+  endTurn(state, player, map);
+}
+
+/** The offered cards never left the hand, so only the turn is lost. */
+function failTunnel(state: GameState, player: number, route: Route, map: GameMap, rng: Rng) {
+  log(state, { type: "tunnelFailed", player, routeId: route.id });
+  refillMarket(state, rng);
+  endTurn(state, player, map);
+}
+
+/** Turns over the top cards for a tunnel; fewer when hardly any cards are left. */
+function revealCards(state: GameState, rng: Rng): Card[] {
+  const revealed: Card[] = [];
+  for (let i = 0; i < TUNNEL_CARDS; i++) {
+    const card = drawCard(state, rng);
+    if (card) revealed.push(card);
+  }
+  state.discard.push(...revealed);
+  return revealed;
 }
 
 function log(state: GameState, event: LogEvent) {
@@ -268,6 +355,7 @@ function hasMove(state: GameState, player: number, map: GameMap): boolean {
 
 function endTurn(state: GameState, player: number, map: GameMap) {
   state.drewCard = false;
+  state.attempt = null;
   if (state.finalTurns !== null) {
     state.finalTurns--;
     if (state.finalTurns === 0) {
@@ -287,6 +375,7 @@ export function viewFor(state: GameState, player: number): GameView {
   const me = state.players[player]!;
   return {
     mapId: state.mapId,
+    tunnels: state.tunnels,
     phase: state.phase,
     players: state.players.map((p) => ({
       trains: p.trains,
@@ -302,6 +391,7 @@ export function viewFor(state: GameState, player: number): GameView {
     ticketDeckCount: state.ticketDeck.length,
     current: state.current,
     drewCard: state.drewCard,
+    attempt: state.attempt,
     finalTurns: state.finalTurns,
     turn: state.turn,
     log: state.log,

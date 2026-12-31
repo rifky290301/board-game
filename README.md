@@ -18,7 +18,7 @@ Buka alamat yang ditampilkan Next.js (biasanya http://localhost:3000). Server ga
 | `bun run test` | Tes aturan, peta, bot, dan server |
 | `bun run typecheck` | Pemeriksaan tipe semua paket |
 | `bun run lint` | Lint aplikasi web |
-| `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan |
+| `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan. Tambahkan `tunnels` di akhir untuk aturan tunnel. |
 
 Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
@@ -32,6 +32,7 @@ Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
 - Server memeriksa setiap langkah. Browser dan bot hanya menerima data yang boleh dilihat pemain itu.
 - Peta ada di `packages/game/src/maps/jakarta.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
+- Tunnel adalah aturan pilihan yang dinyalakan pembuat room. Daftar jalurnya ada di `tunnels` pada berkas peta yang sama.
 - Teks ada di `apps/web/src/lib/i18n`. Kalau satu bahasa kurang teksnya, pemeriksaan tipe akan gagal.
 
 ## Memasang di VPS

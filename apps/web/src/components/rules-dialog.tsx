@@ -19,6 +19,7 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
   const sections = [
     [rules.locoTitle, rules.loco],
     [rules.doubleTitle, rules.double],
+    [rules.tunnelTitle, rules.tunnel],
     [rules.endTitle, rules.end],
   ] as const;
   return (

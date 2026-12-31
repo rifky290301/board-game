@@ -96,6 +96,7 @@ export function startServer(options: ServerOptions) {
           for (const level of message.bots) room.addBot(level);
           // Alone against bots there is nobody to keep waiting.
           room.setTurnSeconds(0);
+          room.setTunnels(message.tunnels);
           room.start();
         }
         return;
@@ -141,6 +142,8 @@ export function startServer(options: ServerOptions) {
         return room.removeSeat(message.seatId);
       case "setTurnSeconds":
         return room.setTurnSeconds(message.seconds);
+      case "setTunnels":
+        return room.setTunnels(message.enabled);
       case "start":
         return room.start();
       case "backToLobby":

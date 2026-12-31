@@ -35,6 +35,12 @@ describe("jakarta map", () => {
     }
   });
 
+  test("tunnels cover both halves of a double route", () => {
+    const tunnels = map.routes.filter((r) => r.tunnel);
+    expect(tunnels).toHaveLength(6);
+    for (const { twin } of tunnels) expect(map.route.get(twin!)!.tunnel).toBe(true);
+  });
+
   test("every place appears on a ticket", () => {
     const used = new Set(map.tickets.flatMap((t) => [t.a, t.b]));
     expect(map.cities.filter((c) => !used.has(c.id))).toEqual([]);
