@@ -324,10 +324,26 @@ export const id = {
     station:
       "Kalau pembuat room mengaktifkannya, setiap pemain punya 3 stasiun. Membangun satu stasiun memakai satu giliran dan berharga 1 kartu, lalu 2 dan 3 kartu sewarna. Tiap stasiun meminjam satu jalur lawan yang terhubung ke tempatnya untuk menyelesaikan tiketmu. Jalur pinjaman tidak memberi poin jalur. Stasiun yang tidak dipakai bernilai 4 poin.",
     endTitle: "Akhir permainan",
-    end: "Saat gerbong seseorang tersisa 2 atau kurang, semua pemain mendapat satu giliran lagi. Tiket yang selesai menambah poin, yang gagal mengurangi poin, dan jalur terpanjang mendapat 10 poin.",
-    scoreTitle: "Poin jalur",
+    end: "Saat gerbong seseorang tersisa 2 atau kurang, semua pemain mendapat satu giliran lagi. Setelah itu poin akhir dihitung.",
+    scoreTitle: "Penilaian",
+    scoreIntro:
+      "Poin jalur langsung kamu dapat saat mengklaimnya. Poin lainnya dihitung di akhir permainan.",
+    scoreRoutes: "Klaim jalur",
     length: "Panjang",
     points: "Poin",
+    scoreDone: "Tiket selesai",
+    scoreTicketPlus: "+ nilai tiket",
+    scoreDoneText: "Kedua tujuannya tersambung oleh jalurmu.",
+    scoreFailed: "Tiket gagal",
+    scoreTicketMinus: "− nilai tiket",
+    scoreFailedText: "Tiket yang kamu simpan tetapi belum tersambung sampai permainan berakhir.",
+    scoreLongest: "Jalur terpanjang",
+    scoreLongestText:
+      "Untuk rangkaian jalur tersambung dengan gerbong terbanyak. Cabang tidak ikut dihitung. Kalau ada yang sama panjang, semuanya mendapat poin ini.",
+    scoreStation: "Tiap stasiun yang tidak dipakai",
+    scoreStationText: "Hanya kalau pembuat room mengaktifkan stasiun.",
+    scoreTie:
+      "Kalau poin akhirnya sama, yang menang adalah pemain dengan tiket selesai terbanyak, lalu pemilik jalur terpanjang.",
   },
 };
 

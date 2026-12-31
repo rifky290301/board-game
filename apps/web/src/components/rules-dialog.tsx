@@ -1,6 +1,6 @@
 "use client";
 
-import { routePoints } from "@kj/game";
+import { LONGEST_PATH_BONUS, routePoints, STATION_POINTS } from "@kj/game";
 import { CircleHelpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +25,12 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
     [rules.tunnelTitle, rules.tunnel],
     [rules.stationTitle, rules.station],
     [rules.endTitle, rules.end],
+  ] as const;
+  const scores = [
+    [rules.scoreDone, rules.scoreTicketPlus, rules.scoreDoneText],
+    [rules.scoreFailed, rules.scoreTicketMinus, rules.scoreFailedText],
+    [rules.scoreLongest, `+${LONGEST_PATH_BONUS}`, rules.scoreLongestText],
+    [rules.scoreStation, `+${STATION_POINTS}`, rules.scoreStationText],
   ] as const;
   return (
     <Dialog>
@@ -66,6 +72,40 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
           </dl>
         </section>
         <section>
+          <h3 className="font-extrabold">{rules.scoreTitle}</h3>
+          <p className="text-muted-foreground">{rules.scoreIntro}</p>
+          <table className="mt-2 w-full table-fixed text-center tabular-nums">
+            <caption className="text-left font-bold">{rules.scoreRoutes}</caption>
+            <tbody>
+              {(
+                [
+                  [rules.length, (n: number) => n],
+                  [rules.points, (n: number) => `+${routePoints(n)}`],
+                ] as const
+              ).map(([label, value]) => (
+                <tr key={label} className="border-t first:border-t-0 last:font-bold">
+                  <th scope="row" className="w-1/4 py-1 text-left font-normal text-muted-foreground">
+                    {label}
+                  </th>
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <td key={n}>{value(n)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <dl className="mt-2 flex flex-col">
+            {scores.map(([name, points, text]) => (
+              <div key={name} className="grid grid-cols-[1fr_auto] gap-x-4 border-t py-2">
+                <dt className="font-bold">{name}</dt>
+                <dd className="text-right font-extrabold tabular-nums">{points}</dd>
+                <dd className="col-span-2 text-muted-foreground">{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="border-t pt-2 text-muted-foreground">{rules.scoreTie}</p>
+        </section>
+        <section>
           <h3 className="font-extrabold">{rules.marksTitle}</h3>
           <dl className="mt-1 flex flex-col gap-2">
             {(
@@ -90,26 +130,6 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
             <p className="text-muted-foreground">{text}</p>
           </section>
         ))}
-        <section>
-          <h3 className="font-extrabold">{rules.scoreTitle}</h3>
-          <table className="mt-1 w-full text-center tabular-nums">
-            <tbody>
-              {(
-                [
-                  [rules.length, (n: number) => n],
-                  [rules.points, routePoints],
-                ] as const
-              ).map(([label, value]) => (
-                <tr key={label} className="border-t">
-                  <th className="py-1.5 text-left font-bold">{label}</th>
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <td key={n}>{value(n)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
       </DialogContent>
     </Dialog>
   );

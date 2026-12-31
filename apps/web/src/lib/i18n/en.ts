@@ -316,9 +316,25 @@ export const en: Dictionary = {
     station:
       "If the host switched them on, each player has 3 stations. Building one takes a whole turn and costs 1 card, then 2 and 3 cards of one colour. Each station borrows one rival route into its place to complete your tickets. Borrowed routes score no route points. Unused stations are worth 4 points each.",
     endTitle: "End of the game",
-    end: "When someone has 2 trains or fewer, everyone gets one more turn. Completed tickets add points, failed ones take points away, and the longest path earns 10 points.",
-    scoreTitle: "Route points",
+    end: "When someone has 2 trains or fewer, everyone gets one more turn. Then the final points are counted.",
+    scoreTitle: "Scoring",
+    scoreIntro:
+      "You get route points as soon as you claim a route. Everything else is counted at the end of the game.",
+    scoreRoutes: "Claimed routes",
     length: "Length",
     points: "Points",
+    scoreDone: "Completed ticket",
+    scoreTicketPlus: "+ ticket value",
+    scoreDoneText: "Your routes connect both of its destinations.",
+    scoreFailed: "Failed ticket",
+    scoreTicketMinus: "− ticket value",
+    scoreFailedText: "A ticket you kept that is still not connected when the game ends.",
+    scoreLongest: "Longest path",
+    scoreLongestText:
+      "For the connected chain of routes with the most trains. Side branches do not count. Players with equally long paths all get these points.",
+    scoreStation: "Each unused station",
+    scoreStationText: "Only if the host switched stations on.",
+    scoreTie:
+      "If the final points are equal, the player with the most completed tickets wins, then the one with the longest path.",
   },
 };
