@@ -33,6 +33,7 @@
 
   --animate-lay-track: lay-track 450ms ease-out both;
   --animate-deal: deal 260ms ease-out both;
+  --animate-glow: glow 700ms ease-out both;
   --animate-locate: locate 900ms ease-out 3 both;
   --animate-shine: shine 6s ease-in-out infinite;
   /* In small steps instead of every frame, because each step redraws a part of the map. */
@@ -47,6 +48,14 @@
     }
     to {
       stroke-dashoffset: 0;
+    }
+  }
+  @keyframes glow {
+    from {
+      opacity: 0;
+    }
+    45% {
+      opacity: 1;
     }
   }
   @keyframes locate {

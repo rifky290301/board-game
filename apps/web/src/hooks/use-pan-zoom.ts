@@ -6,6 +6,8 @@ interface Transform {
   k: number;
   x: number;
   y: number;
+  /** Where a map that is lower than the view rests: 0 in the middle, 1 at the top. */
+  lift?: number;
 }
 
 interface Options {
@@ -19,6 +21,8 @@ interface Options {
 
 const DRAG_THRESHOLD = 6;
 const EDGE = 24;
+/** How far a lifted map goes past the top, where it shows only the sea. */
+const LIFT_EDGE = 30;
 /** Free space around places that are brought into view, enough for their name tags. */
 const REVEAL_MARGIN = { x: 64, y: 26 };
 /** Distance on the map between a place and its name tag, which grows with the zoom. */
@@ -48,18 +52,26 @@ export function usePanZoom(
     [width, height],
   );
 
-  const apply = useCallback(
-    (next: Transform) => {
+  /** The nearest position that the map can take. */
+  const settle = useCallback(
+    (next: Transform): Transform => {
       const { w, h } = size.current;
       const fit = fitScale();
       const k = Math.min(Math.max(next.k, fit), Math.max(fit * 3, 1.8));
-      const clamp = (value: number, view: number, content: number) =>
+      const lift = next.lift ?? transform.current.lift ?? 0;
+      const clamp = (value: number, view: number, content: number, shift = 0) =>
         content <= view
-          ? (view - content) / 2
+          ? ((view - content) / 2) * (1 - shift) - LIFT_EDGE * shift
           : Math.min(EDGE, Math.max(view - content - EDGE, value));
-      const x = clamp(next.x, w, width * k);
-      const y = clamp(next.y, h, height * k);
-      transform.current = { k, x, y };
+      return { k, x: clamp(next.x, w, width * k), y: clamp(next.y, h, height * k, lift), lift };
+    },
+    [fitScale, height, width],
+  );
+
+  const apply = useCallback(
+    (next: Transform) => {
+      transform.current = settle(next);
+      const { k, x, y } = transform.current;
       groupRef.current?.setAttribute("transform", `translate(${x} ${y}) scale(${k})`);
       // Labels grow a little when the map is small, up to where they would collide.
       svgRef.current?.style.setProperty(
@@ -68,7 +80,7 @@ export function usePanZoom(
       );
       svgRef.current?.style.setProperty("--tag-scale", (0.85 / k).toFixed(3));
     },
-    [fitScale, groupRef, height, svgRef, width],
+    [groupRef, settle, svgRef],
   );
 
   const zoomAt = useCallback(
@@ -82,7 +94,8 @@ export function usePanZoom(
   );
 
   const glideTo = useCallback(
-    (target: Transform) => {
+    ({ lift = 0, ...position }: Transform) => {
+      const target = { ...position, lift };
       cancelAnimationFrame(animation.current);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return apply(target);
       const from = transform.current;
@@ -91,7 +104,12 @@ export function usePanZoom(
         const t = Math.min(1, (now - started) / 220);
         const ease = 1 - (1 - t) ** 3;
         const mix = (a: number, b: number) => a + (b - a) * ease;
-        apply({ k: mix(from.k, target.k), x: mix(from.x, target.x), y: mix(from.y, target.y) });
+        apply({
+          k: mix(from.k, target.k),
+          x: mix(from.x, target.x),
+          y: mix(from.y, target.y),
+          lift: mix(from.lift ?? 0, target.lift),
+        });
         if (t < 1) animation.current = requestAnimationFrame(step);
       };
       animation.current = requestAnimationFrame(step);
@@ -215,13 +233,15 @@ export function usePanZoom(
           width: (buttonsRef.current?.offsetWidth ?? 0) + BUTTONS_MARGIN,
           height: (buttonsRef.current?.offsetHeight ?? 0) + BUTTONS_MARGIN,
         };
+        // A place that is framed right beside the buttons is clear of them, whatever the rounding.
+        const [clearX, clearY] = [w - buttons.width + 0.5, h - buttons.height + 0.5];
         const mx = REVEAL_MARGIN.x;
         const marginY = (k: number) => REVEAL_MARGIN.y + TAG_OFFSET * k;
         const onScreen = ({ k, x, y }: Transform) =>
           points.map((p) => ({ px: p.x * k + x, py: p.y * k + y }));
         const clearOfButtons = (at: Transform) =>
           onScreen(at).every(
-            ({ px, py }) => px + mx < w - buttons.width || py + marginY(at.k) < h - buttons.height,
+            ({ px, py }) => px + mx < clearX || py + marginY(at.k) < clearY,
           );
         const my = marginY(transform.current.k);
         const inSight = onScreen(transform.current).every(
@@ -233,16 +253,25 @@ export function usePanZoom(
         const ys = points.map((p) => p.y);
         const [left, right] = [Math.min(...xs), Math.max(...xs)];
         const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-        const frame = (space: number): Transform => {
+        /** Centres the places in this much of the view, from its top left corner. */
+        const frame = (spaceX: number, spaceY: number, lift = 0): Transform => {
           const k = Math.min(
             Math.max(transform.current.k, readableScale),
-            (space - mx * 2) / Math.max(1, right - left),
-            (h - REVEAL_MARGIN.y * 2) / (bottom - top + TAG_OFFSET * 2),
+            (spaceX - mx * 2) / Math.max(1, right - left),
+            (spaceY - REVEAL_MARGIN.y * 2) / (bottom - top + TAG_OFFSET * 2),
           );
-          return { k, x: space / 2 - ((left + right) / 2) * k, y: h / 2 - ((top + bottom) / 2) * k };
+          return {
+            k,
+            x: spaceX / 2 - ((left + right) / 2) * k,
+            y: spaceY / 2 - ((top + bottom) / 2) * k,
+            lift,
+          };
         };
-        const target = frame(w);
-        glideTo(clearOfButtons(target) ? target : frame(w - buttons.width));
+        const beside = frame(w - buttons.width, h);
+        const above = frame(w, h - buttons.height, 1);
+        glideTo(
+          [frame(w, h), beside, above].find((target) => clearOfButtons(settle(target))) ?? above,
+        );
       },
       wasDragged: () => dragged.current,
       /** Converts a screen position to map coordinates. */
@@ -252,6 +281,6 @@ export function usePanZoom(
         return { x: (clientX - box.left - x) / k, y: (clientY - box.top - y) / k, scale: k };
       },
     }),
-    [buttonsRef, centred, fitScale, glideTo, height, readableScale, svgRef, width],
+    [buttonsRef, centred, fitScale, glideTo, height, readableScale, settle, svgRef, width],
   );
 }

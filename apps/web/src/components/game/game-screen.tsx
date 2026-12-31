@@ -63,6 +63,8 @@ export function GameScreen({
   // Choosing a place for a station ends by itself when that turn is over.
   const [stationTurn, setStationTurn] = useState<number | null>(null);
   const [stationCity, setStationCity] = useState<string | null>(null);
+  /** Whether the map points out your own routes. It hides what you can claim or build. */
+  const [networkShown, setNetworkShown] = useState(false);
   // The last tunnel of yours that you have dealt with. A reload does not bring old ones back.
   const [seenTunnel, setSeenTunnel] = useState(() => game.log.at(-1)?.seq ?? 0);
 
@@ -135,6 +137,7 @@ export function GameScreen({
         : t.errors.noStations,
     onClick: () => {
       setFocusId(null);
+      setNetworkShown(false);
       setStationTurn(choosingCity ? null : game.turn);
     },
   };
@@ -182,7 +185,7 @@ export function GameScreen({
       <div className="border-b lg:col-start-2">
         <StatusBar
           room={room}
-          canClaim={claimable.size > 0}
+          canClaim={claimable.size > 0 && !networkShown}
           onReopenTickets={offer && minimized === offerKey ? () => setMinimized(null) : null}
           onShowResults={showResults && minimized === "results" ? () => setMinimized(null) : null}
           onCancelStation={choosingCity ? closeStation : null}
@@ -216,6 +219,14 @@ export function GameScreen({
           selectedRoute={routeId}
           onSelectRoute={selectRoute}
           onSelectCity={choosingCity ? setStationCity : null}
+          network={{
+            player: game.you.index,
+            shown: networkShown,
+            onToggle: () => {
+              closeStation();
+              setNetworkShown(!networkShown);
+            },
+          }}
           action={
             game.stations && (
               <button

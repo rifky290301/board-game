@@ -10,8 +10,18 @@ import {
   type SeatView,
   type Ticket,
 } from "@kj/game";
-import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { MaximizeIcon, MinusIcon, PlusIcon, WaypointsIcon } from "lucide-react";
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
 import { useI18n } from "@/lib/i18n";
@@ -39,6 +49,8 @@ interface BoardProps {
   onSelectRoute: (routeId: string) => void;
   /** While set, taps choose a place for a station instead of a route. */
   onSelectCity?: ((cityId: string) => void) | null;
+  /** Shows the routes that this player has claimed, with everything else in the background. */
+  network?: { player: number; shown: boolean; onToggle: () => void };
   /** An extra button above the zoom buttons. */
   action?: ReactNode;
 }
@@ -52,6 +64,7 @@ export function Board({
   selectedRoute,
   onSelectRoute,
   onSelectCity = null,
+  network,
   action,
 }: BoardProps) {
   const { t } = useI18n();
@@ -72,6 +85,18 @@ export function Board({
   useEffect(() => {
     if (focus) panZoom.reveal([map.city.get(focus.a)!, map.city.get(focus.b)!]);
   }, [focus, map, panZoom]);
+
+  const ownShapes = network
+    ? shapes.filter(({ route }) => view.owners[route.id] === network.player)
+    : [];
+  const ownCities = new Set(ownShapes.flatMap(({ route }) => [route.a, route.b]));
+  const ownColor = network && playerColor(seats[network.player]!.color);
+  const networkShown = network?.shown ?? false;
+
+  const toggleNetwork = () => {
+    if (!networkShown) panZoom.reveal([...ownCities].map((id) => map.city.get(id)!));
+    network!.onToggle();
+  };
 
   const routeNear = (event: MouseEvent) => {
     const { x, y, scale } = panZoom.toMap(event.clientX, event.clientY);
@@ -136,6 +161,36 @@ export function Board({
       >
         <g ref={groupRef}>
           {scene === "transit" ? <JakartaGround /> : <JakartaScene night={scene === "night"} />}
+          {networkShown && (
+            <>
+              {/* Mutes the city, far beyond the edges of the map. */}
+              <rect
+                x={-3000}
+                y={-3000}
+                width={7200}
+                height={7000}
+                fill="var(--city)"
+                fillOpacity={0.55}
+              />
+              <g data-network opacity={0.5}>
+                <g className="animate-glow" stroke={ownColor} fill={ownColor}>
+                  {ownShapes.map(({ route, line }) => {
+                    const [a, b] = [map.city.get(route.a)!, map.city.get(route.b)!];
+                    return (
+                      <path
+                        key={route.id}
+                        d={`M${a.x} ${a.y}L${line.x1} ${line.y1}L${line.x2} ${line.y2}L${b.x} ${b.y}`}
+                        fill="none"
+                        strokeWidth={SLOT_HEIGHT + 26}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    );
+                  })}
+                </g>
+              </g>
+            </>
+          )}
           {highlightedShape && (
             <line
               {...highlightedShape.line}
@@ -147,7 +202,7 @@ export function Board({
           )}
           {/* Below all routes, so that a tunnel never covers the other half of a double route. */}
           {shapes
-            .filter(({ route }) => isTunnel(view, route) && !isClosed(route) && !onSelectCity)
+            .filter(({ route }) => isTunnel(view, route) && !isClosed(route) && !onSelectCity && !networkShown)
             .map(({ route, line }) => (
               <line
                 key={route.id}
@@ -168,9 +223,13 @@ export function Board({
                 shape={shape}
                 scene={scene}
                 owner={seat ? playerColor(seat.color) : null}
-                // A station is about the claimed routes, so the others step back.
-                faded={isClosed(route) || onSelectCity !== null}
-                claimable={claimable.has(route.id) && !onSelectCity}
+                // A station is about the claimed routes, and a network about your own ones.
+                faded={
+                  owner === undefined
+                    ? isClosed(route) || onSelectCity !== null || networkShown
+                    : networkShown && owner !== network!.player
+                }
+                claimable={claimable.has(route.id) && !onSelectCity && !networkShown}
                 label={[
                   names,
                   t.colors[route.color],
@@ -210,10 +269,16 @@ export function Board({
             const { textAnchor, ...label } = labelPosition(city, station ? 3 : available ? 1 : 0);
             // While one ticket is chosen, the places of the other tickets step back.
             const marked = focus ? focused : destinations.has(city.id);
+            const muted =
+              networkShown &&
+              !marked &&
+              !ownCities.has(city.id) &&
+              stationOwner !== network!.player;
             return (
               <g
                 key={city.id}
                 data-focused={focused || undefined}
+                opacity={muted ? 0.4 : undefined}
                 {...(available && {
                   role: "button",
                   tabIndex: 0,
@@ -288,8 +353,28 @@ export function Board({
           })}
         </g>
       </svg>
-      <div ref={buttonsRef} className="absolute right-2 bottom-2 flex flex-col gap-2">
+      <div ref={buttonsRef} className="absolute right-2 bottom-2 flex flex-col items-end gap-1.5 lg:gap-2">
         {action}
+        {network && (
+          <button
+            type="button"
+            aria-pressed={networkShown}
+            aria-label={t.game.networkLabel}
+            title={ownShapes.length ? t.game.networkLabel : t.game.networkNone}
+            disabled={ownShapes.length === 0}
+            onClick={toggleNetwork}
+            // The colour of the routes that it points out.
+            style={{ "--own": ownColor } as CSSProperties}
+            className="group flex h-10.5 items-center justify-center gap-2 rounded-lg border bg-card text-sm font-bold shadow-sm outline-none enabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring max-xl:w-10.5 xl:px-3 aria-pressed:border-white aria-pressed:bg-(--own) aria-pressed:text-white aria-pressed:enabled:hover:bg-(--own)"
+          >
+            <WaypointsIcon
+              className="size-5.5 text-(--own) group-disabled:text-muted-foreground/60 group-aria-pressed:text-white"
+              strokeWidth={2.4}
+              aria-hidden
+            />
+            <span className="group-disabled:text-muted-foreground/80 max-xl:hidden">{t.game.network}</span>
+          </button>
+        )}
         <div className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
           {(
             [
@@ -385,7 +470,7 @@ const RouteLine = memo(function RouteLine({
   if (owner) {
     // A claimed route becomes one solid line with a train on it.
     return (
-      <g>
+      <g opacity={faded ? 0.25 : 1}>
         <line
           {...line}
           stroke="#0a1a38"
