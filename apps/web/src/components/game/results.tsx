@@ -15,6 +15,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { routeEnds } from "./activity";
 import { PlayerBadge } from "./player-badge";
+import { TicketPaper } from "./ticket-paper";
 
 export function Results({
   room,
@@ -89,20 +90,30 @@ export function Results({
                     const ticket = map.ticket.get(id)!;
                     const Icon = completed ? CheckIcon : XIcon;
                     return (
-                      <li
-                        key={id}
-                        className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[13px]"
-                      >
-                        <Icon
-                          className={cn("size-3.5", completed ? "text-[#1b7434]" : "text-destructive")}
-                          strokeWidth={3}
-                          aria-hidden
-                        />
-                        <span className="sr-only">
-                          {completed ? t.results.done : t.results.failed}:
-                        </span>
-                        {map.city.get(ticket.a)!.name} – {map.city.get(ticket.b)!.name}
-                        <b className="tabular-nums">{ticket.points}</b>
+                      <li key={id} className="text-[13px]">
+                        <TicketPaper
+                          className={cn(
+                            "ticket-tear-x [--corner:var(--radius-md)] [--notch:4px] [--tear:calc(100%-3.125rem)]",
+                            completed ? "bg-[#1b7434]" : "bg-input",
+                          )}
+                          faceClassName="bg-card"
+                        >
+                          <span className="py-1 pr-2 pl-2.5 leading-tight font-semibold">
+                            <span className="sr-only">
+                              {completed ? t.results.done : t.results.failed}:
+                            </span>
+                            {map.city.get(ticket.a)!.name} – {map.city.get(ticket.b)!.name}
+                          </span>
+                          <span
+                            className={cn(
+                              "ml-auto flex w-12.5 shrink-0 items-center justify-center gap-0.5 border-l-2 border-dashed border-card pr-0.5 font-extrabold tabular-nums",
+                              completed ? "bg-[#1b7434] text-white" : "bg-muted text-destructive",
+                            )}
+                          >
+                            <Icon className="size-3.5" strokeWidth={3.5} aria-hidden />
+                            {ticket.points}
+                          </span>
+                        </TicketPaper>
                       </li>
                     );
                   })}

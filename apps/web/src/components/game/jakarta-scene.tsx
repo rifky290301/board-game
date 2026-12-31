@@ -310,6 +310,25 @@ function build(): Buildings {
 
 let buildings: Buildings | null = null;
 
+/** Only land and water, for pictures that are too small for houses. */
+export function JakartaOutline({ night }: { night: boolean }) {
+  const c = night ? NIGHT : DAY;
+  return (
+    <g aria-hidden>
+      <rect x={-1200} y={-1000} width={3600} height={3000} fill={c.land} />
+      <path d={`${coast.d}V-1000H-1200Z`} fill={c.sea} />
+      <path d={coast.d} fill="none" stroke={c.shallow} strokeWidth={36} />
+      <path d={CITY} fill={c.city} />
+      <Parks c={c} />
+      <g fill="none" stroke={c.river} strokeWidth={14}>
+        <path d={CILIWUNG.d} />
+        <path d={WEST_CANAL.d} />
+        <path d={EAST_CANAL.d} />
+      </g>
+    </g>
+  );
+}
+
 export const JakartaScene = memo(function JakartaScene({ night }: { night: boolean }) {
   const c = night ? NIGHT : DAY;
   buildings ??= build();

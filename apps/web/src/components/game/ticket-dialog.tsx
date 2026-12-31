@@ -14,6 +14,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TicketMap } from "./board";
+import { TicketPaper, TicketPrint, TicketStops } from "./ticket-paper";
 
 /** Mount with a key per offer, so that each one starts with nothing chosen. */
 export function TicketDialog({
@@ -57,29 +58,45 @@ export function TicketDialog({
                 aria-checked={selected}
                 onClick={() => toggle(id)}
                 className={cn(
-                  "flex overflow-hidden rounded-xl border-2 bg-card text-left outline-none focus-visible:ring-3 focus-visible:ring-ring sm:flex-col",
-                  selected ? "border-primary" : "hover:border-input",
+                  "group block rounded-lg text-left transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring",
+                  selected && "sm:-translate-y-1",
                 )}
               >
-                <span className="block w-28 shrink-0 sm:aspect-[6/5] sm:w-full">
-                  <TicketMap mapId={mapId} ticket={ticket} />
-                </span>
-                <span className="flex flex-1 items-center gap-2.5 px-3 py-2">
-                  <span
-                    className={cn(
-                      "grid size-6 shrink-0 place-items-center rounded-md border-2 border-primary",
-                      selected && "bg-primary text-primary-foreground",
-                    )}
-                  >
-                    {selected && <CheckIcon className="size-4" strokeWidth={3.5} />}
+                <TicketPaper
+                  className={cn(
+                    "h-full ticket-tear-x [--notch:8px] [--tear:7rem] sm:ticket-tear-y sm:[--tear:9.5rem]",
+                    selected ? "bg-primary [--outline:3px]" : "bg-input group-hover:bg-primary",
+                  )}
+                  faceClassName="bg-card sm:flex-col"
+                >
+                  <span className="relative block w-28 shrink-0 overflow-hidden sm:h-38 sm:w-full">
+                    <TicketMap mapId={mapId} ticket={ticket} />
+                    {/* In the one corner without places, so that it never covers a destination. */}
+                    <span
+                      className={cn(
+                        "absolute bottom-1.25 left-1.25 grid size-5 place-items-center rounded-full border-2 border-primary bg-card sm:bottom-2 sm:left-2.5 sm:size-6.5",
+                        selected && "bg-primary text-primary-foreground ring-2 ring-card",
+                      )}
+                    >
+                      {selected && <CheckIcon className="size-3 sm:size-4" strokeWidth={4} />}
+                    </span>
                   </span>
-                  <span className="flex-1 leading-snug font-bold">
-                    {map.city.get(ticket.a)!.name}
-                    <br />
-                    {map.city.get(ticket.b)!.name}
+                  <span className="relative flex min-w-0 flex-1 items-center gap-2 border-l-2 border-dashed border-input py-3 pr-3.5 pl-4 sm:border-t-2 sm:border-l-0 sm:pl-3.5">
+                    <TicketPrint className="right-1 bottom-0.5 h-12" />
+                    <TicketStops
+                      from={map.city.get(ticket.a)!.name}
+                      to={map.city.get(ticket.b)!.name}
+                    />
+                    <span className="relative flex flex-col items-center leading-none">
+                      <span className="text-2xl leading-none font-extrabold tabular-nums">
+                        {ticket.points}
+                      </span>
+                      <span className="mt-0.5 text-xs font-semibold text-muted-foreground">
+                        {t.game.points}
+                      </span>
+                    </span>
                   </span>
-                  <span className="text-2xl font-extrabold tabular-nums">{ticket.points}</span>
-                </span>
+                </TicketPaper>
               </button>
             );
           })}

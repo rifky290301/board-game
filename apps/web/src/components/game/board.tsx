@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { playerColor, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
 import { JakartaGround } from "./jakarta-ground";
-import { JakartaScene } from "./jakarta-scene";
+import { JakartaOutline, JakartaScene } from "./jakarta-scene";
 
 const CENTRE = { x: 600, y: 470 };
 /** How far from a route or a place a tap still counts, in screen pixels. */
@@ -466,18 +466,29 @@ function distanceToLine(px: number, py: number, { x1, y1, x2, y2 }: RouteShape["
 
 /** A small overview that shows where a ticket leads. */
 export function TicketMap({ mapId, ticket }: { mapId: string; ticket: Ticket }) {
+  const { scene } = useScene();
   const map = getMap(mapId);
   const a = map.city.get(ticket.a)!;
   const b = map.city.get(ticket.b)!;
   return (
-    <svg viewBox={`0 0 ${map.width} ${map.height}`} className="size-full" aria-hidden>
-      <JakartaGround detailed={false} />
+    <svg
+      viewBox={`0 0 ${map.width} ${map.height}`}
+      // The ground goes on beyond the map, so that it fills a frame of any shape.
+      className="size-full overflow-visible"
+      data-scene={scene}
+      aria-hidden
+    >
+      {scene === "transit" ? (
+        <JakartaGround detailed={false} />
+      ) : (
+        <JakartaOutline night={scene === "night"} />
+      )}
       <line
         x1={a.x}
         y1={a.y}
         x2={b.x}
         y2={b.y}
-        stroke="var(--primary)"
+        stroke="var(--map-ink)"
         strokeWidth={26}
         strokeDasharray="8 48"
         strokeLinecap="round"
@@ -488,8 +499,8 @@ export function TicketMap({ mapId, ticket }: { mapId: string; ticket: Ticket }) 
           cx={city.x}
           cy={city.y}
           r={44}
-          fill="#fff"
-          stroke="var(--primary)"
+          fill="var(--map-paper)"
+          stroke="var(--map-ink)"
           strokeWidth={30}
         />
       ))}

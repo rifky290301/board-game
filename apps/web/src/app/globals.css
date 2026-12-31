@@ -160,6 +160,36 @@ svg[data-moving] :is(.animate-sail, .animate-drift, .animate-wheel, .animate-twi
   --map-black-edge: #b3c0d6;
 }
 
+/*
+ * A ticket is two layers of the same shape: the lower one shows as the outline, and the
+ * face on top of it is cut a little smaller, also around the notches.
+ */
+@utility ticket-paper {
+  --notch: 6px;
+  --outline: 1.5px;
+  --corner: var(--radius-lg);
+  border-radius: var(--corner);
+  mask-image:
+    radial-gradient(circle var(--notch) at var(--tear-start), #0000 96%, #000),
+    radial-gradient(circle var(--notch) at var(--tear-end), #0000 96%, #000);
+  mask-composite: intersect;
+}
+@utility ticket-face {
+  clip-path: inset(var(--outline) round calc(var(--corner) - var(--outline)));
+  mask-image:
+    radial-gradient(circle calc(var(--notch) + var(--outline)) at var(--tear-start), #0000 96%, #000),
+    radial-gradient(circle calc(var(--notch) + var(--outline)) at var(--tear-end), #0000 96%, #000);
+  mask-composite: intersect;
+}
+@utility ticket-tear-x {
+  --tear-start: var(--tear) 0%;
+  --tear-end: var(--tear) 100%;
+}
+@utility ticket-tear-y {
+  --tear-start: 0% var(--tear);
+  --tear-end: 100% var(--tear);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

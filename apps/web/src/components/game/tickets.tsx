@@ -11,6 +11,7 @@ import {
 import { CheckIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { TicketPaper, TicketPrint, TicketStops } from "./ticket-paper";
 
 export function ownTickets(view: GameView): (Ticket & { done: boolean })[] {
   const map = getMap(view.mapId);
@@ -47,27 +48,48 @@ export function Tickets({
             type="button"
             aria-pressed={focus === ticket.id}
             onClick={() => onFocus(focus === ticket.id ? null : ticket.id)}
-            className={cn(
-              "flex min-h-11 w-full items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-left text-sm outline-none hover:border-input focus-visible:ring-3 focus-visible:ring-ring lg:min-h-9",
-              ticket.done && "text-muted-foreground",
-              focus === ticket.id &&
-                "border-primary bg-primary text-primary-foreground hover:border-primary",
-            )}
+            className="group block w-full rounded-lg text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
-            <span className="flex-1 leading-tight font-semibold">
-              {map.city.get(ticket.a)!.name} – {map.city.get(ticket.b)!.name}
-            </span>
-            {ticket.done && (
-              <>
-                <CheckIcon
-                  className={cn("size-4", focus !== ticket.id && "text-[#1b7434]")}
-                  strokeWidth={3}
-                  aria-hidden
-                />
-                <span className="sr-only">{t.game.ticketDone}</span>
-              </>
-            )}
-            <span className="font-extrabold tabular-nums">{ticket.points}</span>
+            <TicketPaper
+              className={cn(
+                "ticket-tear-x [--tear:calc(100%-3.25rem)]",
+                focus === ticket.id
+                  ? "bg-primary"
+                  : ticket.done
+                    ? "bg-[#1b7434]"
+                    : "bg-input group-hover:bg-primary",
+              )}
+              faceClassName={cn(
+                "bg-card",
+                ticket.done && "bg-[#eef7f0]",
+                focus === ticket.id && "bg-primary text-primary-foreground",
+              )}
+            >
+              <span className="relative flex min-w-0 flex-1 px-3 py-2">
+                <TicketPrint className="right-1 bottom-0 h-9" />
+                <TicketStops from={map.city.get(ticket.a)!.name} to={map.city.get(ticket.b)!.name} />
+              </span>
+              <span
+                className={cn(
+                  "flex w-13 shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-card bg-primary leading-none text-primary-foreground",
+                  ticket.done && "border-[#eef7f0] bg-[#1b7434]",
+                  focus === ticket.id && "border-primary bg-card text-primary",
+                )}
+              >
+                {ticket.done && (
+                  <>
+                    <CheckIcon className="mb-0.5 size-4" strokeWidth={3.5} aria-hidden />
+                    <span className="sr-only">{t.game.ticketDone}</span>
+                  </>
+                )}
+                <span className="text-lg leading-none font-extrabold tabular-nums">
+                  {ticket.points}
+                </span>
+                <span className={cn("mt-0.5 text-[11px] font-semibold", ticket.done && "sr-only")}>
+                  {t.game.points}
+                </span>
+              </span>
+            </TicketPaper>
           </button>
         </li>
       ))}
