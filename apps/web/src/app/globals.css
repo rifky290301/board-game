@@ -245,6 +245,32 @@ svg[data-moving] :is(.animate-sail, .animate-drift, .animate-wheel, .animate-twi
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Thin scrollbars for mouse users. Touch screens keep their own, which hide by themselves. */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 3px;
+      background: var(--input);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--muted-foreground);
+    }
+    /* Stay clear of the round corners. */
+    [data-slot="dialog-content"]::-webkit-scrollbar-track {
+      margin-block: var(--radius-xl);
+    }
+  }
+  /* Firefox only knows this way, which would turn off the rules above elsewhere. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--input) transparent;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
