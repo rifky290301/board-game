@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
-  chooseBotAction,
   type ClientMessage,
   type ErrorCode,
   type RoomView,
   type ServerMessage,
 } from "@kj/game";
+import { chooseBotAction } from "@kj/game/train";
 import { startServer, type ServerOptions } from "../src/server";
 
 const rng = Math.random;
@@ -87,7 +87,7 @@ class Client {
 
 async function lobbyOfTwo() {
   const host = await Client.open();
-  host.send({ type: "createRoom", name: "Ani", mapId: "jakarta" });
+  host.send({ type: "createRoom", name: "Ani", gameId: "train", settings: {} });
   await host.until((c) => c.code !== "");
   const guest = await Client.open();
   guest.send({ type: "joinRoom", code: host.code, name: "Budi" });
@@ -113,11 +113,13 @@ describe("lobby", () => {
     await guest.error("notHost");
     host.send({ type: "addBot", level: "hard" });
     host.send({ type: "setTurnSeconds", seconds: 90 });
-    expect(host.room!.tunnels).toBe(false);
-    guest.send({ type: "setTunnels", enabled: true });
-    host.send({ type: "setTunnels", enabled: true });
-    host.send({ type: "setStations", enabled: true });
-    await guest.until((c) => c.room?.turnSeconds === 90 && c.room.tunnels && c.room.stations);
+    expect(host.room).toMatchObject({ gameId: "train", settings: { tunnels: false } });
+    guest.send({ type: "setSettings", settings: { tunnels: true } });
+    host.send({ type: "setSettings", settings: { tunnels: true } });
+    host.send({ type: "setSettings", settings: { stations: true } });
+    await guest.until(
+      ({ room }) => room?.turnSeconds === 90 && room.settings.tunnels && room.settings.stations,
+    );
     await guest.until((c) => c.received.filter((m) => m.type === "error").length === 2);
     await guest.until((c) => c.room?.seats.length === 3);
     expect(new Set(guest.room!.seats.map((s) => s.color)).size).toBe(3);
@@ -141,6 +143,25 @@ describe("lobby", () => {
     await late.error("gameAlreadyStarted");
     late.send({ type: "nonsense" } as never);
     await late.error("badMessage");
+  });
+
+  test("a new room needs a known game with valid settings and enough seats", async () => {
+    launch();
+    const { host } = await lobbyOfTwo();
+    const room = { type: "createRoom", name: "Ani", gameId: "train", settings: {} };
+    const wrong = [
+      { ...room, gameId: "chess" },
+      { ...room, gameId: "toString" },
+      { ...room, settings: { mapId: "atlantis" } },
+      { ...room, type: "playBots", bots: Array(5).fill("easy") },
+    ];
+    for (const message of wrong) host.send(message as never);
+    await host.until(
+      (c) => c.received.filter((m) => m.type === "error" && m.code === "badMessage").length === 4,
+    );
+    // The mistake does not cost the host their seat.
+    expect(server.rooms.size).toBe(1);
+    expect(host.seat.connected).toBe(true);
   });
 
   test("names are cleaned and duplicates get a number", async () => {
@@ -242,9 +263,8 @@ describe("playing", () => {
       type: "playBots",
       name: "Ani",
       bots: ["easy"],
-      mapId: "jabar",
-      tunnels: false,
-      stations: false,
+      gameId: "train",
+      settings: { mapId: "jabar" },
     });
     await client.until((c) => c.room?.game != null);
     expect(client.room!.game!.mapId).toBe("jabar");
@@ -264,8 +284,7 @@ describe("playing", () => {
     host.send({ type: "addBot", level: "hard" });
     host.send({ type: "addBot", level: "easy" });
     host.send({ type: "setTurnSeconds", seconds: 0 });
-    host.send({ type: "setTunnels", enabled: true });
-    host.send({ type: "setStations", enabled: true });
+    host.send({ type: "setSettings", settings: { tunnels: true, stations: true } });
     let pending: Timer[] = [];
     for (const client of [host, guest]) {
       let answered = "";

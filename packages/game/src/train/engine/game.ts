@@ -1,3 +1,5 @@
+import { GameError } from "../../core/game";
+import { shuffle, type Rng } from "../../core/rng";
 import { getMap, type GameMap, type MapId, type Route } from "../maps";
 import type {
   Action,
@@ -7,7 +9,6 @@ import type {
   LogEvent,
   Payment,
   PlayerState,
-  Rng,
 } from "../types";
 import {
   createDeck,
@@ -26,7 +27,6 @@ import {
   paymentOptions,
   raisesTunnel,
   routePoints,
-  shuffle,
   STARTING_CARDS,
   stationPrice,
   STATIONS_PER_PLAYER,
@@ -57,12 +57,7 @@ export type RuleErrorCode =
   | "stationTaken"
   | "mustAct";
 
-export class RuleError extends Error {
-  constructor(readonly code: RuleErrorCode) {
-    super(code);
-    this.name = "RuleError";
-  }
-}
+export class RuleError extends GameError<RuleErrorCode> {}
 
 const LOG_LIMIT = 60;
 

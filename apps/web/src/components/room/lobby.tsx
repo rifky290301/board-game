@@ -1,22 +1,14 @@
 "use client";
 
-import {
-  BOT_LEVELS,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  TURN_SECONDS,
-  type RoomView,
-} from "@kj/game";
+import { BOT_LEVELS, TURN_SECONDS, type RoomView } from "@kj/game";
 import { LinkIcon, LogOutIcon, PlusIcon, Share2Icon, XIcon } from "lucide-react";
-import { useId } from "react";
 import { toast } from "sonner";
-import { PlayerBadge } from "@/components/game/player-badge";
+import { PlayerBadge } from "@/components/player-badge";
 import { LanguageToggle } from "@/components/language-toggle";
-import { MapPicker } from "@/components/map-picker";
-import { RulesDialog } from "@/components/rules-dialog";
 import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { GameRules, GameSettings, PLAYER_LIMITS } from "@/games";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 
@@ -24,7 +16,8 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
   const { t } = useI18n();
   const host = room.seats.find((seat) => seat.id === room.hostId);
   const youHost = room.hostId === room.youId;
-  const full = room.seats.length >= MAX_PLAYERS;
+  const limits = PLAYER_LIMITS[room.gameId];
+  const full = room.seats.length >= limits.max;
 
   const copyLink = async () => {
     try {
@@ -51,7 +44,7 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         <div className="flex items-center">
           <LanguageToggle />
           <SceneToggle />
-          <RulesDialog compact />
+          <GameRules gameId={room.gameId} compact />
         </div>
       </header>
 
@@ -71,7 +64,7 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
       </section>
 
       <section>
-        <h2 className="font-extrabold">{t.lobby.players(room.seats.length)}</h2>
+        <h2 className="font-extrabold">{t.lobby.players(room.seats.length, limits.max)}</h2>
         <ul className="mt-2 divide-y rounded-xl border bg-card">
           {room.seats.map((seat) => (
             <li key={seat.id} className="flex min-h-14 items-center gap-3 px-3">
@@ -125,65 +118,48 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         )}
       </section>
 
-      <section>
-        <h2 className="mb-2 font-extrabold">{t.maps.title}</h2>
-        <MapPicker
-          value={room.mapId}
-          onChange={youHost ? (mapId) => gameClient.send({ type: "setMap", mapId }) : null}
-        />
-      </section>
-
-      <section>
-        <h2 id="turn-time" className="font-extrabold">
-          {t.lobby.turnTime}
-        </h2>
-        {youHost ? (
-          <ToggleGroup
-            aria-labelledby="turn-time"
-            variant="outline"
-            spacing={1}
-            className="mt-2 grid w-full grid-cols-5"
-            value={[String(room.turnSeconds)]}
-            onValueChange={([value]) => {
-              const seconds = TURN_SECONDS.find((s) => String(s) === value);
-              if (seconds !== undefined) gameClient.send({ type: "setTurnSeconds", seconds });
-            }}
-          >
-            {TURN_SECONDS.map((seconds) => (
-              <ToggleGroupItem
-                key={seconds}
-                value={String(seconds)}
-                className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                {t.lobby.seconds(seconds)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        ) : (
-          <p className="mt-1">{t.lobby.seconds(room.turnSeconds)}</p>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="font-extrabold">{t.extraRules}</h2>
-        <ExtraRule
-          name={t.tunnel.name}
-          hint={t.maps[room.mapId].tunnels}
-          enabled={room.tunnels}
-          onChange={youHost ? (enabled) => gameClient.send({ type: "setTunnels", enabled }) : null}
-        />
-        <ExtraRule
-          name={t.station.name}
-          hint={t.station.hint}
-          enabled={room.stations}
-          onChange={youHost ? (enabled) => gameClient.send({ type: "setStations", enabled }) : null}
-        />
-      </section>
+      <GameSettings
+        room={room}
+        onChange={
+          youHost ? (settings) => gameClient.send({ type: "setSettings", settings }) : null
+        }
+      >
+        <section>
+          <h2 id="turn-time" className="font-extrabold">
+            {t.lobby.turnTime}
+          </h2>
+          {youHost ? (
+            <ToggleGroup
+              aria-labelledby="turn-time"
+              variant="outline"
+              spacing={1}
+              className="mt-2 grid w-full grid-cols-5"
+              value={[String(room.turnSeconds)]}
+              onValueChange={([value]) => {
+                const seconds = TURN_SECONDS.find((s) => String(s) === value);
+                if (seconds !== undefined) gameClient.send({ type: "setTurnSeconds", seconds });
+              }}
+            >
+              {TURN_SECONDS.map((seconds) => (
+                <ToggleGroupItem
+                  key={seconds}
+                  value={String(seconds)}
+                  className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  {t.lobby.seconds(seconds)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          ) : (
+            <p className="mt-1">{t.lobby.seconds(room.turnSeconds)}</p>
+          )}
+        </section>
+      </GameSettings>
 
       <footer className="sticky bottom-0 -mx-4 mt-auto bg-background px-4 py-3">
         {!youHost ? (
           <p className="text-center font-semibold">{t.lobby.waitHost(host?.name ?? "")}</p>
-        ) : room.seats.length < MIN_PLAYERS ? (
+        ) : room.seats.length < limits.min ? (
           <p className="text-center font-semibold">{t.lobby.needPlayers}</p>
         ) : (
           <Button
@@ -195,58 +171,5 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
         )}
       </footer>
     </main>
-  );
-}
-
-function ExtraRule({
-  name,
-  hint,
-  enabled,
-  onChange,
-}: {
-  name: string;
-  hint: string;
-  enabled: boolean;
-  /** null for guests, who can only see the setting. */
-  onChange: ((enabled: boolean) => void) | null;
-}) {
-  const { t } = useI18n();
-  const id = useId();
-  return (
-    <div className="flex items-center gap-4">
-      <div className="flex-1">
-        <h3 id={id} className="font-bold">
-          {name}
-        </h3>
-        <p id={`${id}-hint`} className="text-sm text-pretty text-muted-foreground">
-          {hint}
-        </p>
-      </div>
-      {onChange ? (
-        <ToggleGroup
-          aria-labelledby={id}
-          aria-describedby={`${id}-hint`}
-          variant="outline"
-          spacing={1}
-          className="grid w-36 shrink-0 grid-cols-2"
-          value={[enabled ? "on" : "off"]}
-          onValueChange={([value]) => {
-            if (value) onChange(value === "on");
-          }}
-        >
-          {(["off", "on"] as const).map((value) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              {t[value]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      ) : (
-        <p className="shrink-0 font-bold">{enabled ? t.on : t.off}</p>
-      )}
-    </div>
   );
 }

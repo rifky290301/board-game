@@ -1,8 +1,8 @@
-import type { GameView } from "@kj/game";
+import type { GameView } from "@kj/game/train";
 import { useEffect, useRef } from "react";
 import { useGameClient } from "@/lib/game-client";
 import { sounds } from "@/lib/sound";
-import { cuesFor, isYourTurn } from "@/lib/sound/cues";
+import { cuesFor, isYourTurn } from "./sound-cues";
 
 const TICKS = 10;
 

@@ -1,4 +1,4 @@
-import type { MapId } from "@kj/game";
+import type { MapId } from "@kj/game/train";
 import { use, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CardMapContext } from "./card-scene";

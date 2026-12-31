@@ -1,4 +1,4 @@
-import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@kj/game";
+import { GAMES, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, type GameId } from "@kj/game";
 import { DEFAULT_PACE, Room, RoomError, type Pace } from "./room";
 
 /** Long enough to switch apps to share the code, or to come back after lunch. */
@@ -16,13 +16,13 @@ export class RoomRegistry {
     return this.rooms.size;
   }
 
-  create(): Room {
+  create(gameId: GameId, settings: object): Room {
     if (this.rooms.size >= this.maxRooms) this.sweep();
     if (this.rooms.size >= this.maxRooms) throw new RoomError("serverFull");
     let code: string;
     do code = randomCode();
     while (this.rooms.has(code));
-    const room = new Room(code, this.pace);
+    const room: Room = new Room(code, GAMES[gameId], settings, this.pace);
     this.rooms.set(code, room);
     return room;
   }

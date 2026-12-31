@@ -7,7 +7,7 @@ import {
   routesOf,
   type GameView,
   type Ticket,
-} from "@kj/game";
+} from "@kj/game/train";
 import { CheckIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -79,7 +79,7 @@ export function Tickets({
                 {ticket.done && (
                   <>
                     <CheckIcon className="mb-0.5 size-4" strokeWidth={3.5} aria-hidden />
-                    <span className="sr-only">{t.game.ticketDone}</span>
+                    <span className="sr-only">{t.train.game.ticketDone}</span>
                   </>
                 )}
                 <span className="text-lg leading-none font-extrabold tabular-nums">

@@ -1,6 +1,6 @@
-import { DEFAULT_MAP_ID, type Card, type MapId } from "@kj/game";
+import { DEFAULT_MAP_ID, type Card, type MapId } from "@kj/game/train";
 import { createContext, use, type SVGProps } from "react";
-import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
+import { cardPaint, ROUTE_PAINT } from "./palette";
 import { BALI_CARDS } from "./card-art/bali";
 import { BANTEN_CARDS } from "./card-art/banten";
 import { JABAR_CARDS } from "./card-art/jabar";

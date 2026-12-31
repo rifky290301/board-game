@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { COLORS, getMap, isConnected, MAP_IDS, TRAINS_PER_PLAYER } from "../src";
-import { shortestPath } from "../src/engine/graph";
+import { COLORS, getMap, isConnected, MAP_IDS, TRAINS_PER_PLAYER } from "../../src/train";
+import { shortestPath } from "../../src/train/engine/graph";
 
 describe.each([...MAP_IDS])("%s map", (mapId) => {
   const map = getMap(mapId);

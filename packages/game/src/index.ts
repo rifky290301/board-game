@@ -1,18 +1,14 @@
-export { BOT_LEVELS, chooseBotAction, type BotLevel } from "./bot";
-export { applyAction, createGame, mustAct, RuleError, viewFor, type RuleErrorCode } from "./engine/game";
-export { isConnected } from "./engine/graph";
-export * from "./engine/rules";
-export { borrowRoutes, rivalRoutesAt, routesOf } from "./engine/scoring";
+/** What all games share. The rules of one game are in "@kj/game/<game>". */
 export {
-  DEFAULT_MAP_ID,
-  getMap,
-  MAP_IDS,
-  type City,
-  type GameMap,
-  type MapId,
-  type Route,
-  type Ticket,
-} from "./maps";
+  BOT_LEVELS,
+  GameError,
+  type BotLevel,
+  type GameModule,
+  type GameTypes,
+  type Progress,
+  type Schema,
+} from "./core/game";
+export { secureRng, type Rng } from "./core/rng";
+export * from "./games";
+export * from "./limits";
 export * from "./protocol";
-export { secureRng } from "./rng";
-export * from "./types";

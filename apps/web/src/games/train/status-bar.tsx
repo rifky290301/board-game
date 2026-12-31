@@ -8,7 +8,7 @@ import { gameClient, useGameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { describeEvent } from "./activity";
-import { PlayerBadge } from "./player-badge";
+import { PlayerBadge } from "@/components/player-badge";
 
 /** Says whose turn it is and what to do, like the sign above a platform. */
 export function StatusBar({
@@ -19,7 +19,7 @@ export function StatusBar({
   onCancelStation,
   onOpenMenu,
 }: {
-  room: RoomView;
+  room: RoomView<"train">;
   /** Whether the map frames any routes that the player can claim now. */
   canClaim: boolean;
   /** Set while the player is choosing a place for a station. */
@@ -45,23 +45,23 @@ export function StatusBar({
     title = t.game.finished;
     detail = "";
   } else if (game.phase === "setup") {
-    title = t.game.choosing;
+    title = t.train.game.choosing;
     const names = room.seats.filter((_, i) => game.players[i]!.choosingTickets).map((s) => s.name);
-    detail = game.you.offer ? "" : t.game.waitingTickets(names.join(", "));
+    detail = game.you.offer ? "" : t.train.game.waitingTickets(names.join(", "));
   } else if (myTurn) {
-    if (canClaim && !onCancelStation) claimHint = t.game.claimHint;
-    title = game.you.offer ? t.game.choosing : t.game.yourTurn;
+    if (canClaim && !onCancelStation) claimHint = t.train.game.claimHint;
+    title = game.you.offer ? t.train.game.choosing : t.game.yourTurn;
     detail = game.you.offer
       ? ""
       : game.attempt
-        ? t.game.tunnelHint
+        ? t.train.game.tunnelHint
         : onCancelStation
-          ? t.station.chooseHint
+          ? t.train.station.chooseHint
           : game.drewCard
-            ? t.game.secondCardHint
+            ? t.train.game.secondCardHint
             : game.players[game.you.index]!.stationsLeft > 0
-              ? t.station.idleHint
-              : t.game.idleHint;
+              ? t.train.station.idleHint
+              : t.train.game.idleHint;
   } else {
     title = t.game.turnOf(current.name);
     detail = lastEvent ? describeEvent(lastEvent, room.seats, game.mapId, t) : "";
@@ -81,7 +81,7 @@ export function StatusBar({
           <span className="truncate">{title}</span>
           {game.finalTurns !== null && game.phase === "playing" && (
             <span className="shrink-0 rounded bg-[#fccf14] px-1.5 text-xs leading-5 text-[#3d3000]">
-              {t.game.finalRound}
+              {t.train.game.finalRound}
             </span>
           )}
         </p>
@@ -117,7 +117,7 @@ export function StatusBar({
       )}
       {onReopenTickets && (
         <Button variant="secondary" className="h-9 px-3 font-bold" onClick={onReopenTickets}>
-          {t.ticketDialog.reopen}
+          {t.train.ticketDialog.reopen}
         </Button>
       )}
       {onCancelStation && (
@@ -127,7 +127,7 @@ export function StatusBar({
       )}
       {onShowResults && (
         <Button className="h-9 px-3 font-bold" onClick={onShowResults}>
-          {t.results.showResults}
+          {t.train.results.showResults}
         </Button>
       )}
       {deadline !== null && <Countdown deadline={deadline} />}

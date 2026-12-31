@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeatView } from "@kj/game";
 import {
   getMap,
   isRouteOpen,
@@ -9,8 +10,7 @@ import {
   type Card,
   type GameView,
   type Payment,
-  type SeatView,
-} from "@kj/game";
+} from "@kj/game/train";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,30 +58,30 @@ export function RouteDialog({
             {map.city.get(route.a)!.name} – {map.city.get(route.b)!.name}
           </DialogTitle>
           <DialogDescription>
-            {t.route.trains(route.length)}, {t.colors[route.color]},{" "}
-            {t.route.points(routePoints(route.length))}
+            {t.train.route.trains(route.length)}, {t.train.colors[route.color]},{" "}
+            {t.train.route.points(routePoints(route.length))}
           </DialogDescription>
         </DialogHeader>
         {isTunnel(view, route) && view.owners[routeId] === undefined && (
-          <p className="text-pretty">{t.tunnel.routeNote}</p>
+          <p className="text-pretty">{t.train.tunnel.routeNote}</p>
         )}
         {obstacle ? (
           <p className="rounded-lg bg-muted px-3 py-2.5 font-medium">{obstacle}</p>
         ) : (
           <div className="flex flex-col gap-2">
-            <h3 className="font-bold">{t.route.payWith}</h3>
+            <h3 className="font-bold">{t.train.route.payWith}</h3>
             {shown.map((payment) => (
               <PaymentButton
                 key={`${payment.color}-${payment.locos}`}
                 payment={payment}
                 count={route.length}
-                label={t.route.pay}
+                label={t.train.route.pay}
                 onClick={() => onClaim(payment)}
               />
             ))}
             {!showAll && options.length > simplest.length && (
               <Button variant="ghost" className="h-10" onClick={() => setShowAll(true)}>
-                {t.route.moreLocos}
+                {t.train.route.moreLocos}
               </Button>
             )}
           </div>
@@ -129,8 +129,8 @@ function cardsOf({ color, locos }: Payment, length: number): Card[] {
 
 function describe({ color, locos }: Payment, length: number, t: Dictionary): string {
   return [
-    color && `${length - locos} ${t.colors[color]}`,
-    locos > 0 && `${locos} ${t.colors.loco}`,
+    color && `${length - locos} ${t.train.colors[color]}`,
+    locos > 0 && `${locos} ${t.train.colors.loco}`,
   ]
     .filter(Boolean)
     .join(" + ");
@@ -149,16 +149,16 @@ function whyNot(
   const owner = view.owners[routeId];
   const { trains } = view.players[index]!;
 
-  if (owner !== undefined) return t.route.ownedBy(seats[owner]!.name);
-  if (!isRouteOpen(map, view.owners, seats.length, index, route)) return t.route.laneClosed;
-  if (trains < route.length) return t.route.notEnoughTrains(trains);
+  if (owner !== undefined) return t.train.route.ownedBy(seats[owner]!.name);
+  if (!isRouteOpen(map, view.owners, seats.length, index, route)) return t.train.route.laneClosed;
+  if (trains < route.length) return t.train.route.notEnoughTrains(trains);
   if (paymentOptions(hand, route).length === 0) {
     return route.color === "any"
-      ? t.route.needAny(route.length)
-      : t.route.needColor(route.length, t.colors[route.color]);
+      ? t.train.route.needAny(route.length)
+      : t.train.route.needColor(route.length, t.train.colors[route.color]);
   }
-  if (view.phase !== "playing" || view.current !== index) return t.route.notYourTurn;
+  if (view.phase !== "playing" || view.current !== index) return t.train.route.notYourTurn;
   if (offer) return t.errors.chooseTicketsFirst;
-  if (view.drewCard) return t.route.finishDrawing;
+  if (view.drewCard) return t.train.route.finishDrawing;
   return null;
 }

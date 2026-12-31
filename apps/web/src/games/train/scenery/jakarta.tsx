@@ -1,6 +1,6 @@
 /** Jakarta as a picture, by day and by night. One drawing with two sets of colours. */
 
-import { getMap } from "@kj/game";
+import { getMap } from "@kj/game/train";
 import { memo, type ReactNode } from "react";
 import {
   Clouds,

@@ -1,14 +1,6 @@
-import { getMap, type GameView } from "@kj/game";
-import { ownTickets } from "@/components/game/tickets";
-import type { SoundName } from "./synth";
-
-export interface Cue {
-  sound: SoundName;
-  /** Seconds from now. */
-  at?: number;
-  /** 1 is the usual loudness. */
-  volume?: number;
-}
+import { getMap, type GameView } from "@kj/game/train";
+import { ownTickets } from "./tickets";
+import type { Cue } from "@/lib/sound";
 
 /** What rivals do stays in the background. */
 const RIVAL_VOLUME = 0.35;

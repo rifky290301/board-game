@@ -1,6 +1,6 @@
-import { COLORS, type Card } from "@kj/game";
+import { COLORS, type Card } from "@kj/game/train";
 import type { CSSProperties, ReactNode } from "react";
-import { cardPaint, ROUTE_PAINT, SYMBOL_PATHS } from "@/lib/palette";
+import { cardPaint, ROUTE_PAINT, SYMBOL_PATHS } from "./palette";
 import { cn } from "@/lib/utils";
 import { CardScene } from "./card-scene";
 

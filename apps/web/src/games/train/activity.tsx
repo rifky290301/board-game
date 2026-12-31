@@ -1,6 +1,7 @@
 "use client";
 
-import { getMap, type GameView, type LogEntry, type MapId, type SeatView } from "@kj/game";
+import type { SeatView } from "@kj/game";
+import { getMap, type GameView, type LogEntry, type MapId } from "@kj/game/train";
 import { useI18n } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/id";
 import { playerLine } from "@/lib/palette";
@@ -18,27 +19,27 @@ export function describeEvent(
   mapId: MapId,
   t: Dictionary,
 ): string {
-  if (event.type === "marketReset") return t.log.marketReset;
+  if (event.type === "marketReset") return t.train.log.marketReset;
   const name = seats[event.player]?.name ?? "?";
   switch (event.type) {
     case "drawDeck":
-      return t.log.drawDeck(name);
+      return t.train.log.drawDeck(name);
     case "drawMarket":
-      return t.log.drawMarket(name, t.colors[event.card]);
+      return t.train.log.drawMarket(name, t.train.colors[event.card]);
     case "claimRoute":
-      return t.log.claimRoute(name, ...routeEnds(mapId, event.routeId), event.points);
+      return t.train.log.claimRoute(name, ...routeEnds(mapId, event.routeId), event.points);
     case "tunnel":
-      return t.log.tunnel(name, event.revealed.map((c) => t.colors[c]).join(", "), event.extra);
+      return t.train.log.tunnel(name, event.revealed.map((c) => t.train.colors[c]).join(", "), event.extra);
     case "tunnelFailed":
-      return t.log.tunnelFailed(name, ...routeEnds(mapId, event.routeId));
+      return t.train.log.tunnelFailed(name, ...routeEnds(mapId, event.routeId));
     case "buildStation":
-      return t.log.buildStation(name, getMap(mapId).city.get(event.cityId)!.name);
+      return t.train.log.buildStation(name, getMap(mapId).city.get(event.cityId)!.name);
     case "keepTickets":
-      return t.log.keepTickets(name, event.count);
+      return t.train.log.keepTickets(name, event.count);
     case "finalRound":
-      return t.log.finalRound(name);
+      return t.train.log.finalRound(name);
     case "pass":
-      return t.log.pass(name);
+      return t.train.log.pass(name);
   }
 }
 

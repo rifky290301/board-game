@@ -1,5 +1,5 @@
-import type { GameMap } from "@kj/game";
-import { labelPosition, routeShapes } from "@/lib/board-geometry";
+import type { GameMap } from "@kj/game/train";
+import { labelPosition, routeShapes } from "../board-geometry";
 import { round, type Point } from "./shared";
 
 /** A steady kind of random, so that the city looks the same on every device. */

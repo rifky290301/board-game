@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeatView } from "@kj/game";
 import {
   getMap,
   paymentOptions,
@@ -7,8 +8,7 @@ import {
   stationPrice,
   type GameView,
   type Payment,
-  type SeatView,
-} from "@kj/game";
+} from "@kj/game/train";
 import {
   Dialog,
   DialogContent,
@@ -49,12 +49,12 @@ export function StationDialog({
       >
         <DialogHeader>
           <DialogTitle className="pr-8 text-lg leading-tight font-extrabold">
-            {t.station.title(map.city.get(cityId)!.name)}
+            {t.train.station.title(map.city.get(cityId)!.name)}
           </DialogTitle>
-          <DialogDescription>{t.station.cost(price.length)}</DialogDescription>
+          <DialogDescription>{t.train.station.cost(price.length)}</DialogDescription>
         </DialogHeader>
         <section>
-          <h3 className="font-bold">{t.station.borrow}</h3>
+          <h3 className="font-bold">{t.train.station.borrow}</h3>
           {rivals.length > 0 ? (
             <>
               <ul className="mt-1 flex flex-col gap-1">
@@ -67,28 +67,28 @@ export function StationDialog({
                         style={{ background: playerLine(owner.color) }}
                         aria-hidden
                       />
-                      {t.station.route(...routeEnds(view.mapId, route.id), owner.name)}
+                      {t.train.station.route(...routeEnds(view.mapId, route.id), owner.name)}
                     </li>
                   );
                 })}
               </ul>
               <p className="mt-2 text-sm text-pretty text-muted-foreground">
-                {t.station.borrowHint}
+                {t.train.station.borrowHint}
               </p>
             </>
           ) : (
-            <p className="text-pretty text-muted-foreground">{t.station.borrowNone}</p>
+            <p className="text-pretty text-muted-foreground">{t.train.station.borrowNone}</p>
           )}
         </section>
         <section>
-          <h3 className="font-bold">{t.route.payWith}</h3>
+          <h3 className="font-bold">{t.train.route.payWith}</h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {cheapestPerColor(paymentOptions(hand, price)).map((payment) => (
               <PaymentButton
                 key={`${payment.color}-${payment.locos}`}
                 payment={payment}
                 count={price.length}
-                label={t.station.pay}
+                label={t.train.station.pay}
                 onClick={() => onBuild(payment)}
               />
             ))}

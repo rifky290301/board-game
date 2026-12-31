@@ -7,7 +7,7 @@ import {
   type GameView,
   type LogEntry,
   type Payment,
-} from "@kj/game";
+} from "@kj/game/train";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,7 +45,7 @@ export function TunnelDialog({
   const { attempt } = view;
   const route = getMap(view.mapId).route.get(event.routeId)!;
   const claimed = view.owners[event.routeId] === event.player;
-  const outcome = !claimed ? t.tunnel.failed : event.extra === 0 ? t.tunnel.free : t.tunnel.paid;
+  const outcome = !claimed ? t.train.tunnel.failed : event.extra === 0 ? t.train.tunnel.free : t.train.tunnel.paid;
 
   return (
     <Dialog open onOpenChange={(open) => !open && !deciding && onClose()}>
@@ -55,11 +55,11 @@ export function TunnelDialog({
       >
         <DialogHeader>
           <DialogTitle className="text-lg leading-tight font-extrabold">
-            {t.tunnel.title(...routeEnds(view.mapId, event.routeId))}
+            {t.train.tunnel.title(...routeEnds(view.mapId, event.routeId))}
           </DialogTitle>
-          <DialogDescription className="sr-only">{t.tunnel.revealed}</DialogDescription>
+          <DialogDescription className="sr-only">{t.train.tunnel.revealed}</DialogDescription>
         </DialogHeader>
-        <ul className="flex justify-center gap-3" aria-label={t.tunnel.revealed}>
+        <ul className="flex justify-center gap-3" aria-label={t.train.tunnel.revealed}>
           {event.revealed.map((card, i) => {
             const costs = raisesTunnel(card, event.color);
             return (
@@ -70,32 +70,32 @@ export function TunnelDialog({
               >
                 <TrainCard card={card} className={cn("w-full", !costs && "opacity-40")} />
                 <span className={costs ? "font-bold" : "text-muted-foreground"}>
-                  {t.colors[card]}
+                  {t.train.colors[card]}
                 </span>
                 {costs && <span className="text-base leading-none font-extrabold">+1</span>}
               </li>
             );
           })}
         </ul>
-        {event.extra > 0 && <p className="font-bold text-pretty">{t.tunnel.extra(event.extra)}</p>}
+        {event.extra > 0 && <p className="font-bold text-pretty">{t.train.tunnel.extra(event.extra)}</p>}
         {deciding && attempt ? (
           <>
             <div className="flex flex-col gap-2">
-              <h3 className="font-bold">{t.tunnel.payWith}</h3>
+              <h3 className="font-bold">{t.train.tunnel.payWith}</h3>
               {tunnelOptions(view.you.hand, route, attempt).map((payment) => (
                 <PaymentButton
                   key={`${payment.color}-${payment.locos}`}
                   payment={payment}
                   count={attempt.extra}
-                  label={t.tunnel.pay}
+                  label={t.train.tunnel.pay}
                   onClick={() => onPay(payment)}
                 />
               ))}
             </div>
             <div className="flex flex-col gap-2 border-t pt-3">
-              <p className="text-sm text-pretty text-muted-foreground">{t.tunnel.leaveHint}</p>
+              <p className="text-sm text-pretty text-muted-foreground">{t.train.tunnel.leaveHint}</p>
               <Button variant="outline" className="h-11 font-bold" onClick={onLeave}>
-                {t.tunnel.leave}
+                {t.train.tunnel.leave}
               </Button>
             </div>
           </>
@@ -103,7 +103,7 @@ export function TunnelDialog({
           <>
             <p className="text-pretty">{outcome}</p>
             <Button className="h-11 font-bold" onClick={onClose}>
-              {t.tunnel.done}
+              {t.train.tunnel.done}
             </Button>
           </>
         )}

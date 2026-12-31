@@ -1,5 +1,5 @@
-import { COLORS, type Card } from "@kj/game";
-import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
+import { COLORS, type Card } from "@kj/game/train";
+import { cardPaint, ROUTE_PAINT } from "../palette";
 import type { CardArt } from "./jakarta";
 
 export const BANTEN_CARDS: Record<Card, CardArt> = {

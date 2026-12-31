@@ -1,6 +1,7 @@
 "use client";
 
-import { getMap, type MapId, type PlayerResult, type RoomView } from "@kj/game";
+import type { RoomView } from "@kj/game";
+import { getMap, type MapId, type PlayerResult } from "@kj/game/train";
 import { CheckIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +15,7 @@ import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { routeEnds } from "./activity";
-import { PlayerBadge } from "./player-badge";
+import { PlayerBadge } from "@/components/player-badge";
 import { TicketPaper } from "./ticket-paper";
 
 export function Results({
@@ -25,7 +26,7 @@ export function Results({
   open,
   onOpenChange,
 }: {
-  room: RoomView;
+  room: RoomView<"train">;
   mapId: MapId;
   results: PlayerResult[];
   youIndex: number;
@@ -38,10 +39,10 @@ export function Results({
   const host = room.seats.find((s) => s.id === room.hostId);
   const title =
     winners.length > 1
-      ? t.results.titleTie
+      ? t.train.results.titleTie
       : winners[0]!.player === youIndex
-        ? t.results.titleYou
-        : t.results.title(room.seats[winners[0]!.player]!.name);
+        ? t.train.results.titleYou
+        : t.train.results.title(room.seats[winners[0]!.player]!.name);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -57,10 +58,10 @@ export function Results({
           {results.map((result) => {
             const seat = room.seats[result.player]!;
             const parts = [
-              [t.results.routes, result.routePoints],
-              [t.results.tickets, result.ticketPoints],
-              ...(room.stations ? [[t.results.stations, result.stationPoints] as const] : []),
-              [t.results.longest, result.longestPathBonus],
+              [t.train.results.routes, result.routePoints],
+              [t.train.results.tickets, result.ticketPoints],
+              ...(room.settings.stations ? [[t.train.results.stations, result.stationPoints] as const] : []),
+              [t.train.results.longest, result.longestPathBonus],
             ] as const;
             const borrowed = result.borrowed.map((loan) => routeEnds(mapId, loan.routeId).join(" – "));
             return (
@@ -73,7 +74,7 @@ export function Results({
                   <PlayerBadge {...seat} />
                   <span className="min-w-0 flex-1 truncate text-base font-bold">{seat.name}</span>
                   <span className="text-2xl font-extrabold tabular-nums">
-                    <span className="sr-only">{t.results.total}: </span>
+                    <span className="sr-only">{t.train.results.total}: </span>
                     {result.total}
                   </span>
                 </div>
@@ -100,7 +101,7 @@ export function Results({
                         >
                           <span className="py-1 pr-2 pl-2.5 leading-tight font-semibold">
                             <span className="sr-only">
-                              {completed ? t.results.done : t.results.failed}:
+                              {completed ? t.train.results.done : t.train.results.failed}:
                             </span>
                             {map.city.get(ticket.a)!.name} – {map.city.get(ticket.b)!.name}
                           </span>
@@ -120,7 +121,7 @@ export function Results({
                 </ul>
                 {borrowed.length > 0 && (
                   <p className="mt-2 pl-7.5 text-[13px] text-muted-foreground">
-                    {t.results.borrowed(borrowed.join(", "))}
+                    {t.train.results.borrowed(borrowed.join(", "))}
                   </p>
                 )}
               </li>
@@ -129,17 +130,17 @@ export function Results({
         </ol>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Button variant="outline" className="h-11 px-4" onClick={() => onOpenChange(false)}>
-            {t.results.showMap}
+            {t.train.results.showMap}
           </Button>
           {room.hostId === room.youId ? (
             <Button
               className="h-11 px-5 font-bold"
               onClick={() => gameClient.send({ type: "backToLobby" })}
             >
-              {t.results.again}
+              {t.train.results.again}
             </Button>
           ) : (
-            <p className="text-muted-foreground">{t.results.waitHost(host?.name ?? "")}</p>
+            <p className="text-muted-foreground">{t.train.results.waitHost(host?.name ?? "")}</p>
           )}
         </div>
       </DialogContent>

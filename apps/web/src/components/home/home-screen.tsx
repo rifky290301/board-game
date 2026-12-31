@@ -1,151 +1,26 @@
 "use client";
 
-import {
-  BOT_LEVELS,
-  DEFAULT_MAP_ID,
-  MAX_PLAYERS,
-  ROOM_CODE_LENGTH,
-  type BotLevel,
-  type MapId,
-} from "@kj/game";
+import { BOT_LEVELS, ROOM_CODE_LENGTH, type BotLevel } from "@kj/game";
+import { DEFAULT_MAP_ID, MAX_PLAYERS, type MapId } from "@kj/game/train";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Board } from "@/components/game/board";
 import { LanguageToggle } from "@/components/language-toggle";
-import { MapPicker } from "@/components/map-picker";
 import { NameField } from "@/components/room/name-field";
-import { RulesDialog } from "@/components/rules-dialog";
 import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Board } from "@/games/train/board";
+import { MapPicker } from "@/games/train/map-picker";
+import { RulesDialog } from "@/games/train/rules-dialog";
+import { SHOWCASE } from "@/games/train/showcase";
 import { useErrorToasts } from "@/hooks/use-error-toasts";
 import { usePlayerName } from "@/hooks/use-player-name";
 import { gameClient, useGameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 
-/** A game in progress on each map, to show what you will be building. */
-const SHOWCASE: Record<MapId, Record<string, number>> = {
-  jakarta: {
-    "pik-pluit": 0,
-    "pluit-kotatua-1": 0,
-    "kotatua-monas-1": 0,
-    "monas-hi-1": 0,
-    "hi-kuningan-1": 0,
-    "kuningan-pasarminggu-1": 0,
-    "cengkareng-grogol-1": 1,
-    "grogol-tanahabang-1": 1,
-    "tanahabang-senayan": 1,
-    "senayan-blokm-1": 1,
-    "marunda-gading": 2,
-    "gading-pulogadung-1": 2,
-    "pulogadung-rawamangun-1": 2,
-    "rawamangun-jatinegara": 2,
-    "jatinegara-halim-1": 2,
-    "halim-tmii-1": 2,
-  },
-  jabar: {
-    "bogor-puncak": 0,
-    "puncak-cianjur-1": 0,
-    "padalarang-cianjur": 0,
-    "padalarang-cimahi-1": 0,
-    "cimahi-bandung-1": 0,
-    "bandung-garut-1": 0,
-    "bekasi-karawang-1": 1,
-    "karawang-purwakarta-1": 1,
-    "purwakarta-subang": 1,
-    "subang-kertajati-1": 1,
-    "kertajati-majalengka-1": 1,
-    "majalengka-kuningan": 1,
-    "jayanti-santolo": 2,
-    "santolo-cipatujah": 2,
-    "cipatujah-tasikmalaya": 2,
-    "tasikmalaya-ciamis-1": 2,
-    "ciamis-banjar-1": 2,
-    "banjar-pangandaran-1": 2,
-  },
-  jateng: {
-    "pemalang-tegal-1": 0,
-    "pekalongan-pemalang-1": 0,
-    "kendal-pekalongan-1": 0,
-    "semarang-kendal-1": 0,
-    "kudus-semarang-1": 0,
-    "kudus-pati-1": 0,
-    "purwokerto-kebumen-1": 1,
-    "kebumen-purworejo-1": 1,
-    "purworejo-yogyakarta-1": 1,
-    "yogyakarta-prambanan-1": 1,
-    "prambanan-solo-1": 1,
-    "solo-sragen-1": 1,
-    "karimunjawa-jepara": 2,
-    "jepara-rembang": 2,
-    "rembang-blora": 2,
-    "blora-cepu": 2,
-  },
-  jatim: {
-    "ngawi-madiun": 0,
-    "nganjuk-madiun-1": 0,
-    "jombang-nganjuk-1": 0,
-    "jombang-mojokerto-1": 0,
-    "surabaya-mojokerto-1": 0,
-    "surabaya-bangkalan-1": 0,
-    "bangkalan-sampang-1": 0,
-    "trenggalek-pacitan": 1,
-    "trenggalek-tulungagung-1": 1,
-    "tulungagung-blitar-1": 1,
-    "blitar-malang-1": 1,
-    "malang-bromo": 1,
-    "bromo-pasuruan-1": 1,
-    "lumajang-jember-1": 2,
-    "jember-ijen": 2,
-    "baluran-ijen": 2,
-    "situbondo-baluran": 2,
-    "probolinggo-situbondo-1": 2,
-  },
-  bali: {
-    "ketapang-gilimanuk-1": 0,
-    "gilimanuk-pemuteran": 0,
-    "pemuteran-lovina-1": 0,
-    "lovina-singaraja-1": 0,
-    "singaraja-bedugul-1": 0,
-    "bedugul-kintamani-1": 0,
-    "kintamani-tulamben": 0,
-    "medewi-tabanan-1": 1,
-    "tabanan-denpasar-1": 1,
-    "denpasar-kuta-1": 1,
-    "kuta-jimbaran-1": 1,
-    "jimbaran-uluwatu": 1,
-    "gianyar-denpasar-1": 1,
-    "amed-karangasem-1": 2,
-    "karangasem-padangbai-1": 2,
-    "padangbai-lembar-1": 2,
-    "mataram-lembar": 2,
-    "senggigi-mataram-1": 2,
-  },
-  banten: {
-    "kalianda-bakauheni": 0,
-    "bakauheni-merak-1": 0,
-    "merak-bantenlama": 0,
-    "bantenlama-mauk": 0,
-    "tanjungpasir-mauk": 0,
-    "tanjungpasir-jakarta": 0,
-    "krakatau-carita-1": 1,
-    "carita-pandeglang-1": 1,
-    "pandeglang-rangkasbitung": 1,
-    "rangkasbitung-maja-1": 1,
-    "serpong-maja-1": 1,
-    "serpong-depok": 1,
-    "depok-bogor-1": 1,
-    "sumur-peucang": 2,
-    "sumur-cibaliung": 2,
-    "cibaliung-malingping": 2,
-    "malingping-bayah-1": 2,
-    "bayah-sawarna": 2,
-    "sawarna-pelabuhanratu": 2,
-  },
-};
 const SHOWCASE_SEATS = [0, 1, 2].map((color) => ({ name: "", color }));
 const NOTHING: ReadonlySet<string> = new Set();
 const EXTRA_RULES = ["tunnel", "station"] as const;
@@ -197,7 +72,7 @@ export function HomeScreen() {
         </div>
         <div>
           <h1 className="text-[clamp(2rem,11vw,2.75rem)] leading-none font-extrabold tracking-tighter">{t.appName}</h1>
-          <p className="mt-3 text-lg leading-snug text-pretty">{t.maps[mapId].tagline}</p>
+          <p className="mt-3 text-lg leading-snug text-pretty">{t.train.maps[mapId].tagline}</p>
         </div>
 
         {room && (
@@ -212,7 +87,7 @@ export function HomeScreen() {
         <NameField name={player.name} onChange={player.setName} missing={player.missing} />
 
         <section className="flex flex-col gap-1.5">
-          <h2 className="text-sm font-semibold">{t.maps.title}</h2>
+          <h2 className="text-sm font-semibold">{t.train.maps.title}</h2>
           <MapPicker value={mapId} onChange={setMapId} />
         </section>
 
@@ -224,7 +99,7 @@ export function HomeScreen() {
           <div className="flex gap-2">
             <Button
               className="h-12 flex-1 text-base font-bold"
-              onClick={() => enter((name) => ({ type: "createRoom", name, mapId }))}
+              onClick={() => enter((name) => ({ type: "createRoom", name, gameId: "train", settings: { mapId } }))}
             >
               {t.home.createRoom}
             </Button>
@@ -271,9 +146,9 @@ export function HomeScreen() {
             onChange={setLevel}
           />
           <div className="flex items-center gap-3">
-            <span className="w-24 shrink-0 text-sm leading-tight font-semibold">{t.extraRules}</span>
+            <span className="w-24 shrink-0 text-sm leading-tight font-semibold">{t.train.extraRules}</span>
             <ToggleGroup
-              aria-label={t.extraRules}
+              aria-label={t.train.extraRules}
               multiple
               variant="outline"
               spacing={1}
@@ -287,7 +162,7 @@ export function HomeScreen() {
                   value={rule}
                   className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                 >
-                  {t[rule].name}
+                  {t.train[rule].name}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -299,9 +174,12 @@ export function HomeScreen() {
                 type: "playBots",
                 name,
                 bots: Array(bots).fill(level),
-                mapId,
-                tunnels: extraRules.includes("tunnel"),
-                stations: extraRules.includes("station"),
+                gameId: "train",
+                settings: {
+                  mapId,
+                  tunnels: extraRules.includes("tunnel"),
+                  stations: extraRules.includes("station"),
+                },
               }))
             }
           >
@@ -309,8 +187,8 @@ export function HomeScreen() {
           </Button>
           {EXTRA_RULES.filter((rule) => extraRules.includes(rule)).map((rule) => (
             <p key={rule} className="text-sm text-pretty text-muted-foreground">
-              <b className="text-foreground">{t[rule].name}.</b>{" "}
-              {rule === "tunnel" ? t.maps[mapId].tunnels : t.station.hint}
+              <b className="text-foreground">{t.train[rule].name}.</b>{" "}
+              {rule === "tunnel" ? t.train.maps[mapId].tunnels : t.train.station.hint}
             </p>
           ))}
         </section>

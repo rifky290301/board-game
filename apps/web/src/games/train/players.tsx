@@ -1,12 +1,13 @@
 "use client";
 
-import type { GameView, RoomView } from "@kj/game";
+import type { RoomView } from "@kj/game";
+import type { GameView } from "@kj/game/train";
 import { CopyIcon, HouseIcon, TicketIcon, TrainFrontIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useI18n } from "@/lib/i18n";
 import { playerColor, playerLine } from "@/lib/palette";
 import { cn } from "@/lib/utils";
-import { PlayerBadge } from "./player-badge";
+import { PlayerBadge } from "@/components/player-badge";
 
 /** A list on wide screens, a row of compact cards on phones. Each card points out its routes. */
 export function Players({
@@ -15,7 +16,7 @@ export function Players({
   networkOf,
   onToggleNetwork,
 }: {
-  room: RoomView;
+  room: RoomView<"train">;
   view: GameView;
   /** The player whose routes the map points out. */
   networkOf: number | null;
@@ -34,19 +35,19 @@ export function Players({
         const active =
           view.phase === "playing" ? view.current === index : player.choosingTickets;
         const stats = [
-          [TrainFrontIcon, player.trains, t.game.trains],
-          [CopyIcon, player.handCount, t.game.cards],
-          [TicketIcon, player.ticketCount, t.game.tickets],
-          ...(view.stations ? [[HouseIcon, player.stationsLeft, t.game.stations] as const] : []),
+          [TrainFrontIcon, player.trains, t.train.game.trains],
+          [CopyIcon, player.handCount, t.train.game.cards],
+          [TicketIcon, player.ticketCount, t.train.game.tickets],
+          ...(view.stations ? [[HouseIcon, player.stationsLeft, t.train.game.stations] as const] : []),
         ] as const;
         const you = index === view.you.index;
         const title = builders.has(index)
           ? you
-            ? t.game.networkLabel
-            : t.game.networkOf(seat.name)
+            ? t.train.game.networkLabel
+            : t.train.game.networkOf(seat.name)
           : you
-            ? t.game.networkNone
-            : t.game.networkNoneOf(seat.name);
+            ? t.train.game.networkNone
+            : t.train.game.networkNoneOf(seat.name);
         return (
           <li
             key={seat.id}
@@ -91,7 +92,7 @@ export function Players({
                     title={`${value} ${label}`}
                     className={cn(
                       "flex items-center gap-1 font-semibold tabular-nums",
-                      label === t.game.trains &&
+                      label === t.train.game.trains &&
                         value <= 8 &&
                         "text-destructive group-aria-pressed:text-white",
                     )}

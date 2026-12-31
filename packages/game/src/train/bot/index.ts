@@ -1,3 +1,5 @@
+import type { BotLevel } from "../../core/game";
+import type { Rng } from "../../core/rng";
 import { isConnected, shortestPath } from "../engine/graph";
 import {
   handSize,
@@ -18,7 +20,6 @@ import {
   type GameView,
   type Hand,
   type Payment,
-  type Rng,
   type TunnelAttempt,
 } from "../types";
 import {
@@ -30,9 +31,6 @@ import {
   usableRoutes,
   type Board,
 } from "./plan";
-
-export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
-export type BotLevel = (typeof BOT_LEVELS)[number];
 
 interface Skill {
   /** Ticket orders tried when planning a network. */

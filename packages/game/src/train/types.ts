@@ -170,5 +170,3 @@ export interface GameView {
     offer: TicketOffer | null;
   };
 }
-
-export type Rng = () => number;

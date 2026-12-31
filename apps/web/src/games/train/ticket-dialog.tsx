@@ -1,6 +1,6 @@
 "use client";
 
-import { getMap, type MapId, type TicketOffer } from "@kj/game";
+import { getMap, type MapId, type TicketOffer } from "@kj/game/train";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -43,8 +43,8 @@ export function TicketDialog({
         className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl"
       >
         <DialogHeader>
-          <DialogTitle className="text-lg font-extrabold">{t.ticketDialog.title}</DialogTitle>
-          <DialogDescription>{t.ticketDialog.body(offer.minKeep)}</DialogDescription>
+          <DialogTitle className="text-lg font-extrabold">{t.train.ticketDialog.title}</DialogTitle>
+          <DialogDescription>{t.train.ticketDialog.body(offer.minKeep)}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
           {offer.ticketIds.map((id) => {
@@ -103,7 +103,7 @@ export function TicketDialog({
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           <Button variant="outline" className="h-11 px-4" onClick={() => onOpenChange(false)}>
-            {t.ticketDialog.showMap}
+            {t.train.ticketDialog.showMap}
           </Button>
           <Button
             className="h-11 px-5 font-bold"
@@ -111,8 +111,8 @@ export function TicketDialog({
             onClick={() => onKeep(chosen)}
           >
             {chosen.length < offer.minKeep
-              ? t.ticketDialog.keepMin(offer.minKeep)
-              : t.ticketDialog.keep(chosen.length)}
+              ? t.train.ticketDialog.keepMin(offer.minKeep)
+              : t.train.ticketDialog.keep(chosen.length)}
           </Button>
         </div>
       </DialogContent>

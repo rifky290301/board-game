@@ -1,8 +1,9 @@
+import { shuffle, type Rng } from "../../core/rng";
 import { isConnected, shortestPath } from "../engine/graph";
-import { isRouteOpen, isTunnel, routePoints, shuffle } from "../engine/rules";
+import { isRouteOpen, isTunnel, routePoints } from "../engine/rules";
 import { borrowRoutes, type Loan } from "../engine/scoring";
 import type { GameMap, Route, Ticket } from "../maps";
-import type { GameView, Rng } from "../types";
+import type { GameView } from "../types";
 
 export interface Plan {
   /** Unbuilt routes that complete the reachable tickets. */

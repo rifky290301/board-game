@@ -1,39 +1,10 @@
-import type { BotLevel, Card, ClosedReason, ErrorCode, RouteColor } from "@kj/game";
-
-const colors: Record<RouteColor | Card, string> = {
-  red: "merah",
-  orange: "jingga",
-  yellow: "kuning",
-  green: "hijau",
-  blue: "biru",
-  purple: "ungu",
-  black: "hitam",
-  white: "putih",
-  loco: "lokomotif",
-  any: "warna bebas",
-};
+import type { BotLevel, ClosedReason, ErrorCode } from "@kj/game";
+import { trainErrors, trainId } from "@/games/train/i18n/id";
 
 const botLevels: Record<BotLevel, string> = { easy: "Mudah", medium: "Sedang", hard: "Sulit" };
 
 const errors: Record<ErrorCode, string> = {
-  notYourTurn: "Belum giliranmu.",
-  gameFinished: "Permainan sudah selesai.",
-  chooseTicketsFirst: "Pilih tiketmu dulu.",
-  noTicketOffer: "Tidak ada tiket untuk dipilih.",
-  invalidTickets: "Pilihan tiket itu tidak bisa dipakai.",
-  finishDrawing: "Ambil kartu kedua dulu.",
-  noCard: "Kartu itu sudah tidak ada.",
-  locoAsSecondCard: "Lokomotif terbuka tidak bisa jadi kartu kedua.",
-  deckEmpty: "Tumpukan kartu habis.",
-  ticketDeckEmpty: "Tiket sudah habis.",
-  routeTaken: "Jalur itu sudah tidak bisa diklaim.",
-  notEnoughTrains: "Gerbongmu tidak cukup.",
-  invalidPayment: "Kartumu tidak cukup untuk jalur itu.",
-  decideTunnel: "Tentukan dulu biaya tunnel-nya.",
-  noTunnel: "Tidak ada tunnel yang menunggu keputusanmu.",
-  noStations: "Stasiunmu sudah habis.",
-  stationTaken: "Tempat itu sudah punya stasiun.",
-  mustAct: "Kamu masih bisa bergerak, jadi tidak bisa lewat.",
+  ...trainErrors,
   badMessage: "Permintaan tidak dikenali. Coba muat ulang halaman.",
   rateLimited: "Terlalu cepat. Tunggu sebentar lalu coba lagi.",
   serverFull: "Server sedang penuh. Coba lagi beberapa menit lagi.",
@@ -57,7 +28,6 @@ export const id = {
   appName: "Keliling Nusantara",
   metaDescription:
     "Board game kereta di peta Jakarta, Jawa Barat, Jawa Tengah, Jawa Timur, Bali, dan Banten. Main online bersama teman lewat kode room, atau lawan bot.",
-  colors,
   botLevels,
   errors,
   closed,
@@ -70,47 +40,6 @@ export const id = {
     toDay: "Ganti ke siang",
     toNight: "Ganti ke malam",
   },
-  maps: {
-    title: "Peta",
-    label: (name: string) => `Peta ${name}`,
-    jakarta: {
-      name: "Jakarta",
-      tagline: "Bangun jalur kereta dari PIK sampai Cibubur, sebelum temanmu menutup jalannya.",
-      tunnels:
-        "Jalur Kota Tua – Monas – Bundaran HI – Senayan berada di bawah tanah. Biayanya baru pasti saat diklaim.",
-    },
-    jabar: {
-      name: "Jawa Barat",
-      tagline: "Bangun jalur kereta dari Bogor sampai Pangandaran, sebelum temanmu menutup jalannya.",
-      tunnels:
-        "Jalur Purwakarta – Padalarang, Cianjur – Sukabumi, Sumedang – Bandung, dan Banjar – Pangandaran menembus gunung. Biayanya baru pasti saat diklaim.",
-    },
-    jateng: {
-      name: "Jawa Tengah",
-      tagline: "Bangun jalur kereta dari Karimunjawa sampai Parangtritis, sebelum temanmu menutup jalannya.",
-      tunnels:
-        "Jalur Semarang – Ambarawa – Magelang, Purwokerto – Cilacap, dan Purwokerto – Kebumen menembus gunung. Biayanya baru pasti saat diklaim.",
-    },
-    jatim: {
-      name: "Jawa Timur",
-      tagline: "Bangun jalur kereta dari Pacitan sampai Banyuwangi, sebelum temanmu menutup jalannya.",
-      tunnels:
-        "Jalur Blitar – Malang, Jember – Banyuwangi, Kediri – Batu, dan Pasuruan – Bromo menembus gunung. Biayanya baru pasti saat diklaim.",
-    },
-    bali: {
-      name: "Bali",
-      tagline: "Bangun jalur kereta dari Banyuwangi lewat Bali sampai Lombok, sebelum temanmu menutup jalannya.",
-      tunnels:
-        "Jalur Negara – Munduk, Singaraja – Bedugul, Bedugul – Kintamani, dan Tulamben – Besakih menembus gunung. Biayanya baru pasti saat diklaim.",
-    },
-    banten: {
-      name: "Banten",
-      tagline: "Bangun jalur kereta dari Lampung lewat Banten sampai Jakarta dan Bogor, sebelum temanmu menutup jalannya.",
-      tunnels:
-        "Jalur Carita – Pandeglang dan Baduy – Citorek menembus gunung, sedangkan Bakauheni – Merak dan Krakatau – Carita lewat bawah laut. Biayanya baru pasti saat diklaim.",
-    },
-  },
-  extraRules: "Aturan tambahan",
   cancel: "Batal",
   loading: "Menghubungkan…",
   reconnecting: "Koneksi terputus. Menyambungkan lagi…",
@@ -144,7 +73,7 @@ export const id = {
     copyFailed: "Link tidak bisa disalin. Bagikan kode room-nya saja.",
     share: "Bagikan",
     shareText: (code: string) => `Main Keliling Nusantara bareng yuk! Kode room: ${code}`,
-    players: (n: number) => `Pemain (${n} dari 5)`,
+    players: (n: number, max: number) => `Pemain (${n} dari ${max})`,
     you: "kamu",
     host: "Pembuat room",
     bot: (level: string) => `Bot, ${level.toLowerCase()}`,
@@ -168,46 +97,14 @@ export const id = {
   game: {
     yourTurn: "Giliranmu",
     turnOf: (name: string) => `Giliran ${name}`,
-    idleHint: "Ambil kartu, jalur, atau tiket.",
-    claimHint: "Jalur berbingkai bisa kamu klaim.",
-    secondCardHint: "Ambil satu kartu lagi.",
-    tunnelHint: "Tentukan biaya tunnel.",
-    choosing: "Pilih tiket",
-    waitingTickets: (names: string) => `Menunggu ${names} memilih tiket.`,
-    finalRound: "Putaran terakhir",
     finished: "Permainan selesai",
     secondsLeft: (n: number) => `Sisa ${n} detik`,
     autoplay: "Bot sedang bermain untukmu.",
     takeOver: "Ambil alih",
-    pass: "Lewati giliran",
     players: "Pemain",
     points: "poin",
-    trains: "gerbong",
-    cards: "kartu",
-    tickets: "tiket",
-    stations: "stasiun",
     standIn: "Diganti bot",
-    market: "Kartu terbuka",
-    deck: "Tumpukan",
-    deckLabel: (n: number) => `Ambil kartu tertutup, sisa ${n}`,
-    marketLabel: (card: string) => `Ambil kartu ${card}`,
-    marketEmpty: "Kosong",
-    hand: "Kartumu",
-    handEmpty: "Belum ada kartu.",
-    yourTickets: "Tiketmu",
-    drawTickets: "Ambil tiket",
-    ticketsLeft: "sisa",
-    drawTicketsLabel: (n: number) => `Ambil tiket baru, sisa ${n}`,
-    ticketDone: "Selesai",
     activity: "Aktivitas",
-    network: "Jalurmu",
-    networkLabel: "Sorot jalurmu di peta",
-    networkNone: "Kamu belum punya jalur.",
-    networkOf: (name: string) => `Sorot jalur ${name} di peta`,
-    networkNoneOf: (name: string) => `${name} belum punya jalur.`,
-    zoomIn: "Perbesar",
-    zoomOut: "Perkecil",
-    zoomFit: "Tampilkan seluruh peta",
     leave: "Keluar",
     leaveTitle: "Keluar dari permainan?",
     leaveBody: "Bot akan melanjutkan permainanmu, dan kamu tidak bisa kembali ke kursi ini.",
@@ -218,151 +115,8 @@ export const id = {
     soundOff: "Matikan suara",
   },
 
-  route: {
-    trains: (n: number) => `${n} gerbong`,
-    points: (n: number) => `${n} poin`,
-    payWith: "Bayar dengan",
-    pay: (parts: string) => `Klaim dengan ${parts}`,
-    moreLocos: "Pakai lebih banyak lokomotif",
-    ownedBy: (name: string) => `Sudah dimiliki ${name}.`,
-    laneClosed: "Jalur kembarnya sudah diklaim, jadi jalur ini ditutup.",
-    notEnoughTrains: (n: number) => `Gerbongmu tinggal ${n}.`,
-    notYourTurn: "Kamu bisa mengklaim jalur saat giliranmu.",
-    finishDrawing: "Kamu sedang mengambil kartu. Ambil kartu kedua dulu.",
-    needColor: (n: number, color: string) => `Butuh ${n} kartu ${color}. Lokomotif bisa jadi pengganti.`,
-    needAny: (n: number) => `Butuh ${n} kartu dengan warna yang sama. Lokomotif bisa jadi pengganti.`,
-    have: "Yang kamu punya",
-  },
-
-  tunnel: {
-    name: "Tunnel",
-    routeNote:
-      "Ini tunnel. Setelah kamu membayar, tiga kartu dibuka. Tiap kartu yang cocok menambah biaya satu kartu.",
-    title: (a: string, b: string) => `Tunnel ${a} – ${b}`,
-    revealed: "Kartu yang dibuka",
-    extra: (n: number) => `${n} kartu cocok, jadi biayanya bertambah ${n} kartu.`,
-    payWith: "Tambah dengan",
-    pay: (parts: string) => `Tambah ${parts}`,
-    leave: "Batal klaim",
-    leaveHint: "Kalau batal, semua kartumu kembali tetapi giliranmu selesai.",
-    free: "Tidak ada kartu yang cocok. Jalur ini milikmu tanpa biaya tambahan.",
-    paid: "Biaya tambahannya sudah dibayar. Jalur ini milikmu.",
-    failed: "Kartumu tidak cukup. Semua kartumu kembali, tetapi giliranmu selesai.",
-    done: "Lanjut",
-  },
-
-  station: {
-    name: "Stasiun",
-    hint: "Setiap pemain punya 3 stasiun untuk meminjam jalur lawan. Yang tidak dipakai bernilai 4 poin.",
-    build: "Bangun stasiun",
-    buildLabel: (left: number, cost: number) =>
-      `Bangun stasiun, sisa ${left}, biaya ${cost} kartu`,
-    price: (n: number) => (n === 1 ? "1 kartu" : `${n} kartu sewarna`),
-    idleHint: "Kartu, jalur, tiket, atau stasiun.",
-    chooseHint: "Pilih tempatnya.",
-    buildAt: (city: string) => `Bangun stasiun di ${city}`,
-    title: (city: string) => `Stasiun di ${city}`,
-    cost: (n: number) => (n === 1 ? "Biayanya 1 kartu apa saja." : `Biayanya ${n} kartu sewarna.`),
-    borrow: "Jalur lawan di sini",
-    borrowNone: "Belum ada. Jalur yang diklaim lawan nanti juga bisa dipinjam.",
-    borrowHint:
-      "Kamu bisa meminjam satu jalur. Di akhir permainan, yang paling menguntungkan tiketmu dipilih otomatis.",
-    route: (a: string, b: string, owner: string) => `${a} – ${b}, milik ${owner}`,
-    pay: (parts: string) => `Bangun dengan ${parts}`,
-  },
-
-  ticketDialog: {
-    title: "Pilih tiket tujuan",
-    body: (min: number) =>
-      `Simpan minimal ${min}. Tiket yang selesai menambah poin, yang gagal mengurangi poin.`,
-    keep: (n: number) => `Simpan ${n} tiket`,
-    keepMin: (n: number) => `Pilih minimal ${n}`,
-    showMap: "Lihat peta dulu",
-    reopen: "Lanjut pilih tiket",
-  },
-
-  results: {
-    title: (name: string) => `${name} menang!`,
-    titleYou: "Kamu menang!",
-    titleTie: "Seri!",
-    routes: "Jalur",
-    tickets: "Tiket",
-    stations: "Stasiun",
-    longest: "Jalur terpanjang",
-    borrowed: (routes: string) => `Meminjam lewat stasiun: ${routes}`,
-    longestTrains: (n: number) => `${n} gerbong`,
-    total: "Total",
-    showMap: "Lihat peta",
-    showResults: "Lihat hasil",
-    again: "Main lagi",
-    waitHost: (name: string) => `Menunggu ${name} membuka ruang tunggu lagi.`,
-    failed: "gagal",
-    done: "selesai",
-  },
-
-  log: {
-    drawDeck: (name: string) => `${name} mengambil kartu tertutup`,
-    drawMarket: (name: string, card: string) => `${name} mengambil kartu ${card}`,
-    marketReset: "Tiga lokomotif terbuka, semua kartu diganti",
-    claimRoute: (name: string, a: string, b: string, points: number) =>
-      `${name} mengklaim ${a} – ${b} (+${points})`,
-    tunnel: (name: string, cards: string, extra: number) =>
-      `${name} membuka ${cards} di tunnel, ${extra === 0 ? "tanpa biaya tambahan" : `biaya +${extra} kartu`}`,
-    tunnelFailed: (name: string, a: string, b: string) => `${name} batal mengklaim ${a} – ${b}`,
-    buildStation: (name: string, city: string) => `${name} membangun stasiun di ${city}`,
-    keepTickets: (name: string, n: number) => `${name} menyimpan ${n} tiket`,
-    finalRound: (name: string) => `Gerbong ${name} hampir habis. Putaran terakhir!`,
-    pass: (name: string) => `${name} melewati giliran`,
-  },
-
-  rules: {
-    title: "Cara main",
-    intro:
-      "Kumpulkan kartu kereta, klaim jalur di peta, dan hubungkan tujuan di tiketmu. Poin terbanyak menang.",
-    turnTitle: "Pilih satu aksi tiap giliran",
-    turn: [
-      ["Ambil kartu", "Ambil dua kartu, dari kartu terbuka atau tumpukan. Lokomotif terbuka dihitung dua kartu."],
-      ["Klaim jalur", "Ketuk jalur di peta, lalu bayar dengan kartu sewarna sebanyak panjangnya. Jalur abu-abu bisa dibayar dengan satu warna apa saja."],
-      ["Ambil tiket", "Ambil tiga tiket baru dan simpan minimal satu."],
-    ],
-    marksTitle: "Tanda di peta",
-    claimableMark: "Berbingkai",
-    claimable:
-      "Bisa kamu klaim sekarang dengan kartu di tanganmu. Hanya muncul di awal giliranmu, dan hanya kamu yang melihatnya.",
-    tunnelMark: "Bergaris tepi putus-putus",
-    tunnelRoute: "Jalur tunnel, kalau pembuat room mengaktifkannya.",
-    locoTitle: "Lokomotif",
-    loco: "Lokomotif bisa menggantikan kartu warna apa pun.",
-    doubleTitle: "Jalur kembar",
-    double: "Dengan 2 atau 3 pemain, hanya satu dari dua jalur kembar yang bisa dipakai.",
-    tunnelTitle: "Tunnel (pilihan)",
-    tunnel:
-      "Kalau pembuat room mengaktifkannya, jalur bergaris putus-putus adalah tunnel. Setelah kamu membayar, tiga kartu dari tumpukan dibuka. Tiap kartu yang sewarna dengan pembayaranmu, dan tiap lokomotif, menambah biaya satu kartu. Kalau kamu tidak bisa atau tidak mau membayar, kartumu kembali tetapi giliranmu selesai.",
-    stationTitle: "Stasiun (pilihan)",
-    station:
-      "Kalau pembuat room mengaktifkannya, setiap pemain punya 3 stasiun. Membangun satu stasiun memakai satu giliran dan berharga 1 kartu, lalu 2 dan 3 kartu sewarna. Tiap stasiun meminjam satu jalur lawan yang terhubung ke tempatnya untuk menyelesaikan tiketmu. Jalur pinjaman tidak memberi poin jalur. Stasiun yang tidak dipakai bernilai 4 poin.",
-    endTitle: "Akhir permainan",
-    end: "Saat gerbong seseorang tersisa 2 atau kurang, semua pemain mendapat satu giliran lagi. Setelah itu poin akhir dihitung.",
-    scoreTitle: "Penilaian",
-    scoreIntro:
-      "Poin jalur langsung kamu dapat saat mengklaimnya. Poin lainnya dihitung di akhir permainan.",
-    scoreRoutes: "Klaim jalur",
-    length: "Panjang",
-    points: "Poin",
-    scoreDone: "Tiket selesai",
-    scoreTicketPlus: "+ nilai tiket",
-    scoreDoneText: "Kedua tujuannya tersambung oleh jalurmu.",
-    scoreFailed: "Tiket gagal",
-    scoreTicketMinus: "− nilai tiket",
-    scoreFailedText: "Tiket yang kamu simpan tetapi belum tersambung sampai permainan berakhir.",
-    scoreLongest: "Jalur terpanjang",
-    scoreLongestText:
-      "Untuk rangkaian jalur tersambung dengan gerbong terbanyak. Cabang tidak ikut dihitung. Kalau ada yang sama panjang, semuanya mendapat poin ini.",
-    scoreStation: "Tiap stasiun yang tidak dipakai",
-    scoreStationText: "Hanya kalau pembuat room mengaktifkan stasiun.",
-    scoreTie:
-      "Kalau poin akhirnya sama, yang menang adalah pemain dengan tiket selesai terbanyak, lalu pemilik jalur terpanjang.",
-  },
+  /** Every game keeps its own text with its own screens. */
+  train: trainId,
 };
 
 export type Dictionary = typeof id;

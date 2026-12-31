@@ -1,6 +1,6 @@
 /** A province between the Java Sea and the Indian Ocean. Every map of one is drawn the same way. */
 
-import { getMap, type MapId } from "@kj/game";
+import { getMap, type MapId } from "@kj/game/train";
 import { memo, type ReactNode } from "react";
 import {
   CityGlow,

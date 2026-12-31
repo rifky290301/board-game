@@ -1,7 +1,7 @@
-import { STATIONS_PER_PLAYER, stationPrice } from "@kj/game";
+import { STATIONS_PER_PLAYER, stationPrice } from "@kj/game/train";
 import type { ComponentProps } from "react";
 import { useI18n } from "@/lib/i18n";
-import { ROUTE_PAINT } from "@/lib/palette";
+import { ROUTE_PAINT } from "./palette";
 import { cn } from "@/lib/utils";
 import { TicketPaper, TicketPrint } from "./ticket-paper";
 
@@ -16,7 +16,7 @@ export function DrawTicketsButton({ count, className, ...props }: ButtonProps & 
   return (
     <button
       type="button"
-      aria-label={t.game.drawTicketsLabel(count)}
+      aria-label={t.train.game.drawTicketsLabel(count)}
       className={cn(PRESSABLE, "h-16", className)}
       {...props}
     >
@@ -40,11 +40,11 @@ export function DrawTicketsButton({ count, className, ...props }: ButtonProps & 
       >
         <span className="flex w-13 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-ticket-back bg-primary leading-none text-primary-foreground">
           <span className="text-lg leading-none font-extrabold tabular-nums">{count}</span>
-          <span className="mt-0.5 text-[11px] font-semibold">{t.game.ticketsLeft}</span>
+          <span className="mt-0.5 text-[11px] font-semibold">{t.train.game.ticketsLeft}</span>
         </span>
         <span className="relative flex min-w-0 flex-1 items-center overflow-hidden pl-3.5">
           <TransitLines />
-          <span className="relative text-[15px] font-extrabold">{t.game.drawTickets}</span>
+          <span className="relative text-[15px] font-extrabold">{t.train.game.drawTickets}</span>
         </span>
       </TicketPaper>
     </button>
@@ -107,14 +107,14 @@ export function BuildStationButton({
       </span>
       <StationHall color={color} className="absolute bottom-0 left-1.5 h-16.5" />
       <span className="relative flex min-w-0 flex-col gap-1">
-        <span className="text-[15px] leading-none font-extrabold">{t.station.build}</span>
+        <span className="text-[15px] leading-none font-extrabold">{t.train.station.build}</span>
         <span className="flex items-center gap-1.5 text-xs leading-none font-semibold">
           <span className="flex gap-0.5">
             {Array.from({ length: STATIONS_PER_PLAYER }, (_, i) => (
               <StationToken key={i} color={i < left ? color : null} />
             ))}
           </span>
-          {left > 0 && t.station.price(stationPrice(left).length)}
+          {left > 0 && t.train.station.price(stationPrice(left).length)}
         </span>
       </span>
     </button>

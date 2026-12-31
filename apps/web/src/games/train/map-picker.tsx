@@ -1,10 +1,10 @@
 "use client";
 
-import { getMap, MAP_IDS, type MapId } from "@kj/game";
-import { MapOutline } from "@/components/game/scenery";
+import { getMap, MAP_IDS, type MapId } from "@kj/game/train";
+import { MapOutline } from "./scenery";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/lib/i18n";
-import { OPEN_ROUTE_PAINT } from "@/lib/palette";
+import { OPEN_ROUTE_PAINT } from "./palette";
 import { useScene } from "@/lib/scene";
 
 /** The maps with a small picture of each. Without `onChange` it only shows the chosen one. */
@@ -22,13 +22,13 @@ export function MapPicker({
         <span className="block h-12 w-16">
           <Thumbnail mapId={value} />
         </span>
-        {t.maps[value].name}
+        {t.train.maps[value].name}
       </div>
     );
   }
   return (
     <ToggleGroup
-      aria-label={t.maps.title}
+      aria-label={t.train.maps.title}
       variant="outline"
       spacing={1}
       className="grid w-full grid-cols-2"
@@ -48,7 +48,7 @@ export function MapPicker({
           <span className="block h-12 w-14 shrink-0 sm:w-16">
             <Thumbnail mapId={mapId} />
           </span>
-          {t.maps[mapId].name}
+          {t.train.maps[mapId].name}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

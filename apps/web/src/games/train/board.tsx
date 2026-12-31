@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeatView } from "@kj/game";
 import {
   getMap,
   isTunnel,
@@ -8,9 +9,8 @@ import {
   type GameView,
   type MapId,
   type Route,
-  type SeatView,
   type Ticket,
-} from "@kj/game";
+} from "@kj/game/train";
 import { MaximizeIcon, MinusIcon, PlusIcon, WaypointsIcon } from "lucide-react";
 import {
   memo,
@@ -25,9 +25,10 @@ import {
   type ReactNode,
 } from "react";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
-import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "@/lib/board-geometry";
+import { labelPosition, routeShapes, SLOT_HEIGHT, type RouteShape } from "./board-geometry";
 import { useI18n } from "@/lib/i18n";
-import { OPEN_ROUTE_PAINT, playerColor, playerLine, SYMBOL_PATHS } from "@/lib/palette";
+import { playerColor, playerLine } from "@/lib/palette";
+import { OPEN_ROUTE_PAINT, SYMBOL_PATHS } from "./palette";
 import { useScene } from "@/lib/scene";
 import type { Scene } from "@/lib/scene/config";
 import { MapOutline, MapScene } from "./scenery";
@@ -167,7 +168,7 @@ export function Board({
         style={{ cursor: hovered ? "pointer" : "grab" }}
         data-choosing-city={onSelectCity ? true : undefined}
         role="group"
-        aria-label={t.maps.label(t.maps[view.mapId].name)}
+        aria-label={t.train.maps.label(t.train.maps[view.mapId].name)}
         onClick={(event) => {
           if (panZoom.wasDragged()) return;
           const id = near(event);
@@ -248,9 +249,9 @@ export function Board({
                 claimable={claimable.has(route.id) && !onSelectCity && !networkShown}
                 label={[
                   names,
-                  t.colors[route.color],
-                  t.route.trains(route.length),
-                  ...(isTunnel(view, route) ? [t.tunnel.name] : []),
+                  t.train.colors[route.color],
+                  t.train.route.trains(route.length),
+                  ...(isTunnel(view, route) ? [t.train.tunnel.name] : []),
                 ].join(", ")}
                 onSelect={onSelectRoute}
               />
@@ -296,7 +297,7 @@ export function Board({
                 {...(available && {
                   role: "button",
                   tabIndex: 0,
-                  "aria-label": t.station.buildAt(city.name),
+                  "aria-label": t.train.station.buildAt(city.name),
                   className: "outline-none focus-visible:[&>circle]:stroke-ring",
                   onKeyDown: (event: KeyboardEvent) => {
                     if (event.key !== "Enter" && event.key !== " ") return;
@@ -380,9 +381,9 @@ export function Board({
         <div className="flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
           {(
             [
-              [PlusIcon, t.game.zoomIn, () => panZoom.zoomBy(1.5)],
-              [MinusIcon, t.game.zoomOut, () => panZoom.zoomBy(1 / 1.5)],
-              [MaximizeIcon, t.game.zoomFit, () => panZoom.showAll()],
+              [PlusIcon, t.train.game.zoomIn, () => panZoom.zoomBy(1.5)],
+              [MinusIcon, t.train.game.zoomOut, () => panZoom.zoomBy(1 / 1.5)],
+              [MaximizeIcon, t.train.game.zoomFit, () => panZoom.showAll()],
             ] as const
           ).map(([Icon, label, run]) => (
             <button
@@ -418,8 +419,8 @@ function NetworkButton({
     <button
       type="button"
       aria-pressed={pressed}
-      aria-label={t.game.networkLabel}
-      title={disabled ? t.game.networkNone : t.game.networkLabel}
+      aria-label={t.train.game.networkLabel}
+      title={disabled ? t.train.game.networkNone : t.train.game.networkLabel}
       disabled={disabled}
       onClick={onClick}
       // The colour of the routes that it points out.
@@ -431,7 +432,7 @@ function NetworkButton({
         strokeWidth={2.4}
         aria-hidden
       />
-      <span className="group-disabled:text-muted-foreground/80 max-xl:hidden">{t.game.network}</span>
+      <span className="group-disabled:text-muted-foreground/80 max-xl:hidden">{t.train.game.network}</span>
     </button>
   );
 }

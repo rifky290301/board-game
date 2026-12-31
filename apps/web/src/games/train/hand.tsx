@@ -1,6 +1,6 @@
 "use client";
 
-import { CARDS, type Card, type Hand as HandType } from "@kj/game";
+import { CARDS, type Card, type Hand as HandType } from "@kj/game/train";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -33,12 +33,12 @@ export function Hand({ hand, drawnFrom }: { hand: HandType; drawnFrom: DOMRect |
       <div className="@container">
         <ul
           className="flex h-12 items-end justify-center gap-1.5 sm:h-16 sm:gap-2.5 @min-[40rem]:h-auto @min-[40rem]:pt-3"
-          aria-label={t.game.hand}
+          aria-label={t.train.game.hand}
         >
           {CARDS.map((card) => (
             <li
               key={card}
-              title={t.colors[card]}
+              title={t.train.colors[card]}
               data-hand={card}
               className={cn(
                 "@container max-w-14 min-w-0 flex-1 sm:max-w-20 lg:max-w-[min(8rem,14dvh)]",
@@ -46,7 +46,7 @@ export function Hand({ hand, drawnFrom }: { hand: HandType; drawnFrom: DOMRect |
               )}
             >
               <span className="sr-only">
-                {hand[card]} {t.colors[card]}
+                {hand[card]} {t.train.colors[card]}
               </span>
               <Pile card={card} count={hand[card]} />
             </li>

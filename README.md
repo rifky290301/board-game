@@ -30,13 +30,31 @@ Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 | `apps/server`   | Server WebSocket Bun: room, timer, dan bot pengganti.                      |
 | `apps/web`      | Tampilan Next.js, Tailwind, dan shadcn/ui.                                 |
 
+Proyek ini disiapkan untuk beberapa game. Bagian umum tidak tahu aturan game mana pun, dan tiap game punya foldernya sendiri:
+
+| Bagian   | Umum                                                             | Game kereta (`train`)      |
+| -------- | ---------------------------------------------------------------- | -------------------------- |
+| Aturan   | `packages/game/src/core`, `games.ts`, `protocol.ts`, `limits.ts` | `packages/game/src/train`  |
+| Server   | `apps/server`                                                    | tidak ada                  |
+| Tampilan | `apps/web/src/components`, `lib`, dan `hooks`                    | `apps/web/src/games/train` |
+
+Untuk menambah game:
+
+1. Buat aturannya di `packages/game/src/<game>`, dengan `module.ts` yang memenuhi `GameModule` dari `core/game.ts`.
+2. Daftarkan di `packages/game/src/games.ts` dan di `exports` pada `packages/game/package.json`.
+3. Buat tampilan dan teksnya di `apps/web/src/games/<game>`. Pemeriksaan tipe lalu menunjukkan yang masih kurang di `apps/web/src/games/index.tsx`.
+
+Beranda (`home-screen.tsx`) masih khusus game kereta, karena belum ada game lain untuk dipilih.
+
+Tentang kode yang ada:
+
 - Server memeriksa setiap langkah. Browser dan bot hanya menerima data yang boleh dilihat pemain itu.
-- Tiap peta punya satu berkas di `packages/game/src/maps`: `jakarta.ts`, `jabar.ts`, `jateng.ts`, `jatim.ts`, `bali.ts`, dan `banten.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
+- Tiap peta punya satu berkas di `packages/game/src/train/maps`: `jakarta.ts`, `jabar.ts`, `jateng.ts`, `jatim.ts`, `bali.ts`, dan `banten.ts`. Setelah mengubahnya, jalankan `bun run test`: tes memastikan warna jalur tetap seimbang dan nilai tiket sesuai jarak terpendeknya.
 - Untuk peta baru, tambahkan berkasnya ke `maps/index.ts`. Pemeriksaan tipe lalu menunjukkan yang masih kurang: gambar latar (`scenery`), gambar kartu (`card-art`), dan teksnya.
 - Tunnel dan stasiun adalah aturan pilihan yang dinyalakan pembuat room, dan mati secara bawaan. Daftar jalur tunnel ada di `tunnels` pada berkas peta yang sama.
-- Tiap pemain memilih mode siang atau malam untuk layarnya sendiri. Latar petanya digambar di `apps/web/src/components/game/scenery`, dan gambar kartunya di folder `card-art` di sebelahnya. Rumah dan pohon menyesuaikan sendiri kalau jalur berubah, sedangkan ikon seperti Monas letaknya tetap.
-- Suara dibuat lewat kode di `apps/web/src/lib/sound/synth.ts`, tanpa berkas audio. Kapan tiap suara berbunyi diatur di `cues.ts` pada folder yang sama.
-- Teks ada di `apps/web/src/lib/i18n`. Kalau satu bahasa kurang teksnya, pemeriksaan tipe akan gagal.
+- Tiap pemain memilih mode siang atau malam untuk layarnya sendiri. Latar petanya digambar di `apps/web/src/games/train/scenery`, dan gambar kartunya di folder `card-art` di sebelahnya. Rumah dan pohon menyesuaikan sendiri kalau jalur berubah, sedangkan ikon seperti Monas letaknya tetap.
+- Suara dibuat lewat kode di `apps/web/src/lib/sound/synth.ts`, tanpa berkas audio. Kapan tiap suara berbunyi diatur di `apps/web/src/games/train/sound-cues.ts`.
+- Teks umum ada di `apps/web/src/lib/i18n`, dan teks game kereta di `apps/web/src/games/train/i18n`. Kalau satu bahasa kurang teksnya, pemeriksaan tipe akan gagal.
 
 ## Memasang di VPS
 

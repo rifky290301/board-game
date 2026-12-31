@@ -1,4 +1,4 @@
-import type { MapId } from "@kj/game";
+import type { MapId } from "@kj/game/train";
 import { BaliOutline, BaliScene } from "./bali";
 import { BantenOutline, BantenScene } from "./banten";
 import { JabarOutline, JabarScene } from "./jabar";

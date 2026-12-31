@@ -1,5 +1,5 @@
-import { COLORS, type Card } from "@kj/game";
-import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
+import { COLORS, type Card } from "@kj/game/train";
+import { cardPaint, ROUTE_PAINT } from "../palette";
 import type { CardArt } from "./jakarta";
 
 const STAR = "l.5 1.1 1.2 .1-.9 .8 .3 1.2-1.1-.6-1.1 .6 .3-1.2-.9-.8 1.2-.1Z";

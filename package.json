@@ -9,7 +9,7 @@
     "test": "bun test packages apps/server",
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "bun run --filter @kj/web lint",
-    "simulate": "bun packages/game/scripts/simulate.ts"
+    "simulate": "bun packages/game/scripts/simulate-train.ts"
   },
   "trustedDependencies": ["sharp", "unrs-resolver"]
 }

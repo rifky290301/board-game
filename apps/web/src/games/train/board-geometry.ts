@@ -1,4 +1,4 @@
-import type { City, GameMap, Route } from "@kj/game";
+import type { City, GameMap, Route } from "@kj/game/train";
 
 export const SLOT_HEIGHT = 14;
 const SLOT_GAP = 4;

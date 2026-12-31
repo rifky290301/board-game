@@ -2,8 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 import { savedMuted } from "@/lib/storage";
-import type { Cue } from "./cues";
 import { RATE, render, SOUND_NAMES, type SoundName } from "./synth";
+
+export interface Cue {
+  sound: SoundName;
+  /** Seconds from now. */
+  at?: number;
+  /** 1 is the usual loudness. */
+  volume?: number;
+}
 
 const VOLUME = 0.8;
 /** A sound that is later than this no longer belongs to what is on the screen. */

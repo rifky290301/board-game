@@ -1,6 +1,6 @@
 "use client";
 
-import type { GameView } from "@kj/game";
+import type { GameView } from "@kj/game/train";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CardBack, TrainCard } from "./train-card";
@@ -32,7 +32,7 @@ export function Market({
               key={index}
               className="grid aspect-[3/2] place-items-center rounded-md border-2 border-dashed text-[10px] text-muted-foreground"
             >
-              {t.game.marketEmpty}
+              {t.train.game.marketEmpty}
             </span>
           );
         }
@@ -43,8 +43,8 @@ export function Market({
             type="button"
             disabled={!allowed}
             onClick={(event) => onDrawMarket(index, event.currentTarget.getBoundingClientRect())}
-            aria-label={t.game.marketLabel(t.colors[card])}
-            title={t.colors[card]}
+            aria-label={t.train.game.marketLabel(t.train.colors[card])}
+            title={t.train.colors[card]}
             className={cn(slot, canDraw && !allowed && "opacity-35")}
           >
             {/* The key restarts the animation when a new card lands here. */}
@@ -61,8 +61,8 @@ export function Market({
         type="button"
         disabled={!canDraw || view.drawableCount === 0}
         onClick={(event) => onDrawDeck(event.currentTarget.getBoundingClientRect())}
-        aria-label={t.game.deckLabel(view.drawableCount)}
-        title={t.game.deck}
+        aria-label={t.train.game.deckLabel(view.drawableCount)}
+        title={t.train.game.deck}
         className={slot}
       >
         <CardBack className={cn(view.drawableCount === 0 && "opacity-35")} />

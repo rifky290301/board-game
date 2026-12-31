@@ -1,16 +1,15 @@
 import { z } from "zod";
-import { BOT_LEVELS, type BotLevel } from "./bot";
-import type { RuleErrorCode } from "./engine/game";
-import { DEFAULT_MAP_ID, MAP_IDS, type MapId } from "./maps";
-import { COLORS, type GameView } from "./types";
-
-export const NAME_MAX_LENGTH = 16;
-export const ROOM_CODE_LENGTH = 5;
-/** No I, L, O, 0 or 1: codes are read aloud and typed by hand. */
-export const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-/** Seconds per turn; 0 switches the timer off. */
-export const TURN_SECONDS = [30, 60, 90, 120, 0] as const;
-export const DEFAULT_TURN_SECONDS = 60;
+import { BOT_LEVELS, type BotLevel } from "./core/game";
+import {
+  GAME_IDS,
+  GAMES,
+  type ActionOf,
+  type GameErrorCode,
+  type GameId,
+  type SettingsOf,
+  type ViewOf,
+} from "./games";
+import { NAME_MAX_LENGTH, ROOM_CODE_LENGTH, TURN_SECONDS } from "./limits";
 
 const id = z.string().max(64);
 const name = z
@@ -19,58 +18,62 @@ const name = z
   .pipe(z.string().min(1).max(NAME_MAX_LENGTH));
 const roomCode = z.string().length(ROOM_CODE_LENGTH).toUpperCase();
 const botLevel = z.enum(BOT_LEVELS);
-const mapId = z.enum(MAP_IDS);
+const gameId = z.enum(GAME_IDS);
+/** Settings that are left out keep their value, or get the default in a new room. */
+const settings = z.record(z.string(), z.unknown());
 
-const payment = z.object({
-  color: z.enum(COLORS).nullable(),
-  locos: z.number().int().min(0).max(6),
-});
+const validSettings = (message: { gameId: GameId; settings: object }) =>
+  GAMES[message.gameId].settings.safeParse(message.settings).success;
 
-const action = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("drawMarket"), index: z.number().int().min(0).max(4) }),
-  z.object({ type: z.literal("drawDeck") }),
-  z.object({ type: z.literal("claimRoute"), routeId: id, payment }),
-  z.object({ type: z.literal("payTunnel"), payment }),
-  z.object({ type: z.literal("leaveTunnel") }),
-  z.object({ type: z.literal("buildStation"), cityId: id, payment }),
-  z.object({ type: z.literal("drawTickets") }),
-  z.object({ type: z.literal("keepTickets"), ticketIds: z.array(id).max(3) }),
-  z.object({ type: z.literal("pass") }),
-]);
-
+/**
+ * What the server accepts. Settings and actions differ per game: a room checks those
+ * itself, except for a new room, which should not be made at all when they are wrong.
+ */
 export const clientMessage = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("createRoom"), name, mapId: mapId.default(DEFAULT_MAP_ID) }),
+  z
+    .object({ type: z.literal("createRoom"), name, gameId, settings: settings.default({}) })
+    .refine(validSettings),
   /** A private game against bots that starts at once. */
-  z.object({
-    type: z.literal("playBots"),
-    name,
-    bots: z.array(botLevel).min(1).max(4),
-    mapId: mapId.default(DEFAULT_MAP_ID),
-    tunnels: z.boolean().default(false),
-    stations: z.boolean().default(false),
-  }),
+  z
+    .object({
+      type: z.literal("playBots"),
+      name,
+      gameId,
+      settings: settings.default({}),
+      bots: z.array(botLevel).min(1),
+    })
+    .refine(validSettings)
+    .refine(({ gameId, bots }) => bots.length < GAMES[gameId].maxPlayers),
   z.object({ type: z.literal("joinRoom"), code: roomCode, name }),
   z.object({ type: z.literal("resume"), code: roomCode, token: id }),
   z.object({ type: z.literal("leave") }),
   z.object({ type: z.literal("addBot"), level: botLevel }),
   z.object({ type: z.literal("removeSeat"), seatId: id }),
-  z.object({ type: z.literal("setMap"), mapId }),
+  z.object({ type: z.literal("setSettings"), settings }),
   z.object({
     type: z.literal("setTurnSeconds"),
     seconds: z.union(TURN_SECONDS.map((s) => z.literal(s))),
   }),
-  z.object({ type: z.literal("setTunnels"), enabled: z.boolean() }),
-  z.object({ type: z.literal("setStations"), enabled: z.boolean() }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("backToLobby") }),
   /** Take the seat back from the bot that is playing for you. */
   z.object({ type: z.literal("takeOver") }),
   /** `turn` makes a late click after a timeout harmless. */
-  z.object({ type: z.literal("action"), turn: z.number().int(), action }),
+  z.object({ type: z.literal("action"), turn: z.number().int(), action: z.unknown() }),
   z.object({ type: z.literal("ping") }),
 ]);
 
-export type ClientMessage = z.infer<typeof clientMessage>;
+export type ReceivedMessage = z.infer<typeof clientMessage>;
+
+type NewRoom = { [Id in GameId]: { gameId: Id; settings: Partial<SettingsOf<Id>> } }[GameId];
+
+/** What a client can send: the same messages, with the parts that differ per game filled in. */
+export type ClientMessage =
+  | Exclude<ReceivedMessage, { type: "createRoom" | "playBots" | "setSettings" | "action" }>
+  | ({ type: "createRoom"; name: string } & NewRoom)
+  | ({ type: "playBots"; name: string; bots: BotLevel[] } & NewRoom)
+  | { type: "setSettings"; settings: Partial<SettingsOf<GameId>> }
+  | { type: "action"; turn: number; action: ActionOf<GameId> };
 
 export interface SeatView {
   id: string;
@@ -83,25 +86,28 @@ export interface SeatView {
   autoplay: boolean;
 }
 
-export interface RoomView {
+interface AnyRoomView {
   code: string;
   seats: SeatView[];
   hostId: string;
   youId: string;
-  /** The map for the next game in this room, or for the one in progress. */
-  mapId: MapId;
   turnSeconds: number;
-  /** Whether games in this room use the tunnel rule. */
-  tunnels: boolean;
-  /** Whether games in this room use the station rule. */
-  stations: boolean;
   /** Milliseconds until the server acts for the current player, if a timer runs. */
   timeLeftMs: number | null;
-  game: GameView | null;
 }
 
+/** A room as one player sees it. Compare `gameId` to find out which game it plays. */
+export type RoomView<Id extends GameId = GameId> = {
+  [Each in Id]: AnyRoomView & {
+    gameId: Each;
+    /** For the next game in this room, or for the one in progress. */
+    settings: SettingsOf<Each>;
+    game: ViewOf<Each> | null;
+  };
+}[Id];
+
 export type ErrorCode =
-  | RuleErrorCode
+  | GameErrorCode
   | "badMessage"
   | "rateLimited"
   | "serverFull"

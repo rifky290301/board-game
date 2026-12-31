@@ -1,5 +1,5 @@
 /**
- * Plays bots against each other to check balance.
+ * Plays bots of the train game against each other to check balance.
  *   bun run simulate [games] [levels, e.g. easy,medium,hard] [tunnels] [stations] [jabar, jateng, jatim, bali or banten]
  */
 import {
@@ -10,9 +10,9 @@ import {
   MAP_IDS,
   mustAct,
   viewFor,
-  type BotLevel,
-} from "../src";
-import { seededRng } from "../src/rng";
+} from "../src/train";
+import type { BotLevel } from "../src/core/game";
+import { seededRng } from "../src/core/rng";
 
 const games = Number(process.argv[2] ?? 200);
 const levels = (process.argv[3] ?? "easy,medium,hard").split(",") as BotLevel[];

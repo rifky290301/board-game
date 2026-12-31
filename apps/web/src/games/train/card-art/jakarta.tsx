@@ -1,6 +1,6 @@
-import { COLORS, type Card } from "@kj/game";
+import { COLORS, type Card } from "@kj/game/train";
 import type { ReactNode } from "react";
-import { cardPaint, ROUTE_PAINT } from "@/lib/palette";
+import { cardPaint, ROUTE_PAINT } from "../palette";
 
 export interface CardArt {
   sky: string;

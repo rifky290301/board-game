@@ -1,6 +1,6 @@
 "use client";
 
-import { LONGEST_PATH_BONUS, routePoints, STATION_POINTS } from "@kj/game";
+import { LONGEST_PATH_BONUS, routePoints, STATION_POINTS } from "@kj/game/train";
 import { CircleHelpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,14 +11,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { SLOT_HEIGHT } from "@/lib/board-geometry";
+import { SLOT_HEIGHT } from "./board-geometry";
 import { useI18n } from "@/lib/i18n";
-import { OPEN_ROUTE_PAINT } from "@/lib/palette";
+import { OPEN_ROUTE_PAINT } from "./palette";
 import { useScene } from "@/lib/scene";
 
 export function RulesDialog({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
-  const { rules } = t;
+  const { rules } = t.train;
   const sections = [
     [rules.locoTitle, rules.loco],
     [rules.doubleTitle, rules.double],

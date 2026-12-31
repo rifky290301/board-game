@@ -1,5 +1,6 @@
 "use client";
 
+import type { RoomView } from "@kj/game";
 import {
   getMap,
   isRouteOpen,
@@ -7,12 +8,11 @@ import {
   stationPrice,
   type GameView,
   type Payment,
-  type RoomView,
-} from "@kj/game";
+} from "@kj/game/train";
 import { LogOutIcon, TicketIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
-import { RulesDialog } from "@/components/rules-dialog";
+import { RulesDialog } from "./rules-dialog";
 import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useGameSounds } from "@/hooks/use-game-sounds";
+import { useGameSounds } from "./use-game-sounds";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { playerColor } from "@/lib/palette";
@@ -35,7 +35,7 @@ import { Market } from "./market";
 import { Players } from "./players";
 import { Results } from "./results";
 import { RouteDialog } from "./route-dialog";
-import { SoundToggle } from "./sound-toggle";
+import { SoundToggle } from "@/components/sound-toggle";
 import { StationDialog } from "./station-dialog";
 import { StatusBar } from "./status-bar";
 import { TicketDialog } from "./ticket-dialog";
@@ -47,7 +47,7 @@ export function GameScreen({
   game,
   onLeave,
 }: {
-  room: RoomView;
+  room: RoomView<"train">;
   game: GameView;
   onLeave: () => void;
 }) {
@@ -141,7 +141,7 @@ export function GameScreen({
     "aria-pressed": choosingCity,
     "aria-label":
       stationsLeft > 0
-        ? t.station.buildLabel(stationsLeft, stationPrice(stationsLeft).length)
+        ? t.train.station.buildLabel(stationsLeft, stationPrice(stationsLeft).length)
         : t.errors.noStations,
     onClick: () => {
       setFocusId(null);
@@ -247,20 +247,20 @@ export function GameScreen({
             className="absolute bottom-3 left-3 h-11 px-4 font-bold shadow"
             onClick={() => gameClient.act({ type: "pass" })}
           >
-            {t.game.pass}
+            {t.train.game.pass}
           </Button>
         )}
       </div>
 
       <aside className="hidden min-h-0 flex-col gap-4 border-l bg-background p-3 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:flex">
-        <Panel title={t.game.market}>{market}</Panel>
+        <Panel title={t.train.game.market}>{market}</Panel>
         <div className="flex flex-col gap-3.5">
           {drawTicketsButton}
           {game.stations && (
             <BuildStationButton left={stationsLeft} color={ownColor} {...stationButtonProps} />
           )}
         </div>
-        <Panel title={t.game.yourTickets} className="min-h-0 flex-1">
+        <Panel title={t.train.game.yourTickets} className="min-h-0 flex-1">
           <div className="-m-1 min-h-0 overflow-y-auto p-1">
             <Tickets view={game} focus={focusId} onFocus={setFocusId} />
           </div>
@@ -274,7 +274,7 @@ export function GameScreen({
             variant="outline"
             className="h-auto w-14 flex-col gap-0 px-1 text-xs font-bold"
             onClick={() => setTicketsOpen(true)}
-            aria-label={t.game.yourTickets}
+            aria-label={t.train.game.yourTickets}
           >
             <TicketIcon className="size-4.5" />
             {tickets.filter((ticket) => ticket.done).length}/{tickets.length}
@@ -286,7 +286,7 @@ export function GameScreen({
       <Sheet open={ticketsOpen} onOpenChange={setTicketsOpen}>
         <SheetContent side="bottom" closeLabel={t.close} className="max-h-[75dvh] gap-0 rounded-t-xl">
           <SheetHeader>
-            <SheetTitle className="font-extrabold">{t.game.yourTickets}</SheetTitle>
+            <SheetTitle className="font-extrabold">{t.train.game.yourTickets}</SheetTitle>
           </SheetHeader>
           <div className="flex min-h-0 flex-col gap-3 px-4 pb-5">
             <div className="-m-1 min-h-0 overflow-y-auto p-1">

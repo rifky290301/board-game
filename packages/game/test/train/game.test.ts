@@ -13,17 +13,17 @@ import {
   RuleError,
   viewFor,
   type Action,
-  type BotLevel,
   type Card,
   type GameState,
   type Hand,
   type Payment,
   type RuleErrorCode,
   tunnelOptions,
-} from "../src";
-import { longestPath } from "../src/engine/graph";
-import { scoreGame } from "../src/engine/scoring";
-import { seededRng } from "../src/rng";
+} from "../../src/train";
+import type { BotLevel } from "../../src/core/game";
+import { longestPath } from "../../src/train/engine/graph";
+import { scoreGame } from "../../src/train/engine/scoring";
+import { seededRng } from "../../src/core/rng";
 
 const map = getMap("jakarta");
 const rng = seededRng(1);

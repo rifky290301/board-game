@@ -1,6 +1,14 @@
 "use client";
 
-import type { Action, ClientMessage, ClosedReason, ErrorCode, RoomView, ServerMessage } from "@kj/game";
+import type {
+  ActionOf,
+  ClientMessage,
+  ClosedReason,
+  ErrorCode,
+  GameId,
+  RoomView,
+  ServerMessage,
+} from "@kj/game";
 import { useSyncExternalStore } from "react";
 import { sessions } from "./storage";
 
@@ -63,7 +71,7 @@ class GameClient {
     this.connect();
   }
 
-  act(action: Action) {
+  act(action: ActionOf<GameId>) {
     const turn = this.state.room?.game?.turn;
     if (turn !== undefined) this.send({ type: "action", turn, action });
   }

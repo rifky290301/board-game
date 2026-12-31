@@ -1,22 +1,14 @@
 import {
-  applyAction,
-  chooseBotAction,
-  createGame,
-  DEFAULT_MAP_ID,
   DEFAULT_TURN_SECONDS,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  mustAct,
-  RuleError,
+  GameError,
   secureRng,
-  viewFor,
-  type Action,
   type BotLevel,
   type ClosedReason,
   type ErrorCode,
-  type GameState,
-  type MapId,
+  type GameModule,
+  type GameTypes,
   type RoomView,
+  type Schema,
   type ServerMessage,
 } from "@kj/game";
 
@@ -37,11 +29,7 @@ export const DEFAULT_PACE: Pace = { botDelayMs: 1100, graceMs: 15_000 };
 const STAND_IN_LEVEL: BotLevel = "medium";
 /** After this many missed turns in a row a bot takes over, so others do not keep waiting. */
 const MISSED_TURNS_LIMIT = 2;
-/** Everyone reads three tickets at the start, so that takes at least this long. */
-const MIN_SETUP_SECONDS = 60;
 const RETURN_SECONDS = 20;
-/** The price of a tunnel is a surprise, so there is always time to think about it. */
-const TUNNEL_SECONDS = 15;
 
 const BOT_NAMES = ["Bang Jampang", "Mpok Nori", "Si Doel", "Mandor", "Nyai Dasima", "Ondel"];
 
@@ -67,13 +55,12 @@ export class RoomError extends Error {
   }
 }
 
-export class Room {
+/** Seats, bots and the clock around one game. What the rules are is up to `rules`. */
+export class Room<T extends GameTypes = GameTypes> {
   readonly seats: Seat[] = [];
-  game: GameState | null = null;
-  mapId: MapId = DEFAULT_MAP_ID;
+  game: T["state"] | null = null;
+  settings: T["settings"];
   turnSeconds: number = DEFAULT_TURN_SECONDS;
-  tunnels = false;
-  stations = false;
   /** When the last person disconnected; null while anyone is here. */
   emptySince: number | null = Date.now();
 
@@ -84,8 +71,12 @@ export class Room {
 
   constructor(
     readonly code: string,
+    private readonly rules: GameModule<T>,
+    settings: object = {},
     private readonly pace: Pace = DEFAULT_PACE,
-  ) {}
+  ) {
+    this.settings = check(rules.settings, settings);
+  }
 
   // ---------------------------------------------------------------- seats
 
@@ -106,9 +97,10 @@ export class Room {
 
   private addSeat({ name, bot }: Pick<Seat, "name" | "bot">): Seat {
     if (this.game) throw new RoomError("gameAlreadyStarted");
-    if (this.seats.length >= MAX_PLAYERS) throw new RoomError("roomFull");
+    if (this.seats.length >= this.rules.maxPlayers) throw new RoomError("roomFull");
     const used = new Set(this.seats.map((s) => s.color));
-    const color = [0, 1, 2, 3, 4].find((c) => !used.has(c))!;
+    let color = 0;
+    while (used.has(color)) color++;
     const seat: Seat = {
       id: crypto.randomUUID(),
       name,
@@ -215,9 +207,10 @@ export class Room {
 
   // ---------------------------------------------------------------- game
 
-  setMap(mapId: MapId) {
+  /** Settings that are not in `changes` stay as they are. */
+  setSettings(changes: object) {
     if (this.game) throw new RoomError("gameAlreadyStarted");
-    this.mapId = mapId;
+    this.settings = check(this.rules.settings, { ...this.settings, ...changes });
     this.update();
   }
 
@@ -227,28 +220,10 @@ export class Room {
     this.update();
   }
 
-  setTunnels(enabled: boolean) {
-    if (this.game) throw new RoomError("gameAlreadyStarted");
-    this.tunnels = enabled;
-    this.update();
-  }
-
-  setStations(enabled: boolean) {
-    if (this.game) throw new RoomError("gameAlreadyStarted");
-    this.stations = enabled;
-    this.update();
-  }
-
   start() {
     if (this.game) throw new RoomError("gameAlreadyStarted");
-    if (this.seats.length < MIN_PLAYERS) throw new RoomError("notEnoughPlayers");
-    this.game = createGame({
-      mapId: this.mapId,
-      playerCount: this.seats.length,
-      tunnels: this.tunnels,
-      stations: this.stations,
-      rng: secureRng,
-    });
+    if (this.seats.length < this.rules.minPlayers) throw new RoomError("notEnoughPlayers");
+    this.game = this.rules.create(this.settings, this.seats.length, secureRng);
     this.clockKey = "";
     this.update();
   }
@@ -262,15 +237,17 @@ export class Room {
     this.update();
   }
 
-  act(seat: Seat, turn: number, action: Action) {
-    const game = this.game;
+  /** `action` comes straight from a client. */
+  act(seat: Seat, turn: number, action: unknown) {
+    const { game, rules } = this;
     if (!game) return;
+    const checked = check(rules.action, action);
     // The timer may have ended this turn while the click was on its way.
-    if (game.phase === "playing" && game.turn !== turn) throw new RoomError("turnPassed");
-    this.game = applyAction(game, this.seats.indexOf(seat), action, secureRng);
+    if (game.turn !== turn) throw new RoomError("turnPassed");
+    this.game = rules.apply(game, this.seats.indexOf(seat), checked, secureRng);
     seat.missedTurns = 0;
     seat.away = false;
-    if (this.game.attempt) this.allowAtLeast(TUNNEL_SECONDS);
+    this.allowAtLeast(rules.decisionSeconds(this.game));
     this.update();
   }
 
@@ -278,10 +255,11 @@ export class Room {
   private autoMove(index: number) {
     const seat = this.seats[index]!;
     const game = this.game!;
+    const { rules } = this;
     const level = seat.bot ?? STAND_IN_LEVEL;
     try {
-      const action = chooseBotAction(viewFor(game, index), level, secureRng);
-      this.game = applyAction(game, index, action, secureRng);
+      const action = rules.chooseBotAction(rules.viewFor(game, index), level, secureRng);
+      this.game = rules.apply(game, index, action, secureRng);
     } catch (error) {
       // Should never happen, but one bad move must not freeze the room for everyone.
       console.error(`Bot failed in room ${this.code}`, error);
@@ -289,21 +267,12 @@ export class Room {
     }
   }
 
-  private fallbackMove(game: GameState, index: number): GameState {
-    const offer = game.players[index]!.offer;
-    const options: Action[] = [
-      ...(offer ? [{ type: "keepTickets", ticketIds: offer.ticketIds } as const] : []),
-      { type: "leaveTunnel" },
-      { type: "drawDeck" },
-      ...game.market.map((_, i) => ({ type: "drawMarket", index: i }) as const),
-      { type: "drawTickets" },
-      { type: "pass" },
-    ];
-    for (const action of options) {
+  private fallbackMove(game: T["state"], index: number): T["state"] {
+    for (const action of this.rules.fallbackActions(game, index)) {
       try {
-        return applyAction(game, index, action, secureRng);
+        return this.rules.apply(game, index, action, secureRng);
       } catch (error) {
-        if (!(error instanceof RuleError)) throw error;
+        if (!(error instanceof GameError)) throw error;
       }
     }
     throw new Error("No legal move found");
@@ -311,7 +280,7 @@ export class Room {
 
   private waitingFor(): number[] {
     const game = this.game;
-    return game ? this.seats.flatMap((_, i) => (mustAct(game, i) ? [i] : [])) : [];
+    return game ? this.seats.flatMap((_, i) => (this.rules.mustAct(game, i) ? [i] : [])) : [];
   }
 
   /** Decides what happens next without anyone clicking: a bot move or a timeout. */
@@ -326,29 +295,22 @@ export class Room {
     const key = `${game.phase}:${game.turn}`;
     if (this.clockKey !== key) {
       this.clockKey = key;
-      this.startClock(game.phase);
+      const seconds = this.rules.clockSeconds(game, this.turnSeconds);
+      this.deadline = seconds > 0 ? Date.now() + seconds * 1000 : null;
     }
 
     const automatic = waiting.find((i) => this.seats[i]!.bot || this.seats[i]!.away);
     if (automatic !== undefined) {
-      const delay = game.drewCard ? this.pace.botDelayMs / 2 : this.pace.botDelayMs;
+      const delay = this.rules.midTurn(game) ? this.pace.botDelayMs / 2 : this.pace.botDelayMs;
       this.runLater(delay, () => this.autoMove(automatic));
     } else if (this.deadline !== null) {
       this.runLater(this.deadline - Date.now(), () => this.timeOut());
     }
   }
 
-  private startClock(phase: GameState["phase"]) {
-    const seconds =
-      phase === "setup" && this.turnSeconds > 0
-        ? Math.max(this.turnSeconds, MIN_SETUP_SECONDS)
-        : this.turnSeconds;
-    this.deadline = seconds > 0 ? Date.now() + seconds * 1000 : null;
-  }
-
   /** Extends a running clock that has less time left than this. */
   private allowAtLeast(seconds: number) {
-    if (this.deadline !== null) {
+    if (this.deadline !== null && seconds > 0) {
       this.deadline = Math.max(this.deadline, Date.now() + seconds * 1000);
     }
   }
@@ -371,9 +333,11 @@ export class Room {
       const seat = this.seats[index]!;
       seat.missedTurns++;
       if (seat.missedTurns >= MISSED_TURNS_LIMIT) seat.away = true;
-      while (this.game!.turn === turn && this.game!.phase === phase && mustAct(this.game!, index)) {
-        this.autoMove(index);
-      }
+      const unfinished = () => {
+        const game = this.game!;
+        return game.turn === turn && game.phase === phase && this.rules.mustAct(game, index);
+      };
+      while (unfinished()) this.autoMove(index);
     }
   }
 
@@ -389,8 +353,10 @@ export class Room {
   private viewFor(seat: Seat): RoomView {
     const index = this.seats.indexOf(seat);
     const personToMove = this.waitingFor().some((i) => !this.seats[i]!.bot && !this.seats[i]!.away);
-    return {
+    const { rules, game, settings } = this;
+    const view = {
       code: this.code,
+      gameId: rules.id,
       seats: this.seats.map((s) => ({
         id: s.id,
         name: s.name,
@@ -401,14 +367,14 @@ export class Room {
       })),
       hostId: this.host?.id ?? "",
       youId: seat.id,
-      mapId: this.mapId,
+      settings,
       turnSeconds: this.turnSeconds,
-      tunnels: this.tunnels,
-      stations: this.stations,
       timeLeftMs:
         this.deadline !== null && personToMove ? Math.max(0, this.deadline - Date.now()) : null,
-      game: this.game && viewFor(this.game, index),
+      game: game && rules.viewFor(game, index),
     };
+    // The id, the settings and the game all come from the same rules, so they belong together.
+    return view as RoomView;
   }
 
   dispose() {
@@ -416,6 +382,13 @@ export class Room {
     this.timer = null;
     for (const seat of this.seats) if (seat.graceTimer) clearTimeout(seat.graceTimer);
   }
+}
+
+/** Refuses anything from a client that does not have the right form. */
+function check<Value>(schema: Schema<Value>, value: unknown): Value {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new RoomError("badMessage");
+  return result.data;
 }
 
 function close(connection: Connection, reason: ClosedReason) {

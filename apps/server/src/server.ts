@@ -1,4 +1,10 @@
-import { clientMessage, RuleError, type ClientMessage, type ServerMessage } from "@kj/game";
+import {
+  clientMessage,
+  GameError,
+  type ErrorCode,
+  type ReceivedMessage,
+  type ServerMessage,
+} from "@kj/game";
 import type { ServerWebSocket } from "bun";
 import { RateLimiter } from "./rate-limit";
 import { RoomRegistry } from "./registry";
@@ -59,8 +65,8 @@ export function startServer(options: ServerOptions) {
         try {
           handle(socket.data, message);
         } catch (error) {
-          if (error instanceof RoomError || error instanceof RuleError) {
-            return send(socket, { type: "error", code: error.code });
+          if (error instanceof RoomError || error instanceof GameError) {
+            return send(socket, { type: "error", code: error.code as ErrorCode });
           }
           throw error;
         }
@@ -73,7 +79,7 @@ export function startServer(options: ServerOptions) {
     },
   });
 
-  function handle(session: Session, message: ClientMessage) {
+  function handle(session: Session, message: ReceivedMessage) {
     const connection = session.connection!;
 
     const sit = (room: Room, name: string) => {
@@ -90,15 +96,12 @@ export function startServer(options: ServerOptions) {
       case "playBots": {
         standUp(session);
         if (!roomLimit.take(session.ip)) throw new RoomError("rateLimited");
-        const room = rooms.create();
+        const room = rooms.create(message.gameId, message.settings);
         sit(room, message.name);
-        room.setMap(message.mapId);
         if (message.type === "playBots") {
           for (const level of message.bots) room.addBot(level);
           // Alone against bots there is nobody to keep waiting.
           room.setTurnSeconds(0);
-          room.setTunnels(message.tunnels);
-          room.setStations(message.stations);
           room.start();
         }
         return;
@@ -142,14 +145,10 @@ export function startServer(options: ServerOptions) {
         return room.addBot(message.level);
       case "removeSeat":
         return room.removeSeat(message.seatId);
-      case "setMap":
-        return room.setMap(message.mapId);
+      case "setSettings":
+        return room.setSettings(message.settings);
       case "setTurnSeconds":
         return room.setTurnSeconds(message.seconds);
-      case "setTunnels":
-        return room.setTunnels(message.enabled);
-      case "setStations":
-        return room.setStations(message.enabled);
       case "start":
         return room.start();
       case "backToLobby":
@@ -185,7 +184,7 @@ function send(socket: ServerWebSocket<Session>, message: ServerMessage) {
   socket.send(JSON.stringify(message));
 }
 
-function parse(raw: string | Buffer): ClientMessage | null {
+function parse(raw: string | Buffer): ReceivedMessage | null {
   try {
     return clientMessage.parse(JSON.parse(raw.toString()));
   } catch {
