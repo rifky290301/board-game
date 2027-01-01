@@ -1,3 +1,4 @@
+import { islandEn, islandErrors } from "@/games/island/i18n/en";
 import { restaurantEn, restaurantErrors } from "@/games/restaurant/i18n/en";
 import { trainEn, trainErrors } from "@/games/train/i18n/en";
 import type { Dictionary } from "./id";
@@ -9,11 +10,13 @@ export const en: Dictionary = {
   games: {
     train: { name: "Keliling Nusantara", about: "Build train routes, finish your tickets, and get in your friends' way.", clock: "Time per turn" },
     restaurant: { name: "Juragan Resto", about: "Fight over ingredients, barter with friends, and cook dishes from your region.", clock: "Time per phase" },
+    island: { name: "Juragan Pulau", about: "Found villages, harvest the land, and trade on a new island.", clock: "Time per turn" },
   },
   botLevels: { easy: "Easy", medium: "Medium", hard: "Hard" },
   errors: {
     ...trainErrors,
     ...restaurantErrors,
+    ...islandErrors,
     badMessage: "That request was not understood. Try reloading the page.",
     rateLimited: "Too fast. Wait a moment and try again.",
     serverFull: "The server is full. Try again in a few minutes.",
@@ -21,7 +24,7 @@ export const en: Dictionary = {
     roomFull: "This room is full.",
     gameAlreadyStarted: "The game in this room has already started.",
     notHost: "Only the host can do that.",
-    notEnoughPlayers: "You need at least 2 players.",
+    notEnoughPlayers: "There are not enough players to start.",
     turnPassed: "Too late, the game has moved on.",
   },
   closed: {
@@ -121,4 +124,5 @@ export const en: Dictionary = {
 
   train: trainEn,
   restaurant: restaurantEn,
+  island: islandEn,
 };

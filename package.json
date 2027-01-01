@@ -10,7 +10,8 @@
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "bun run --filter @kj/web lint",
     "simulate": "bun packages/game/scripts/simulate-train.ts",
-    "simulate:restaurant": "bun packages/game/scripts/simulate-restaurant.ts"
+    "simulate:restaurant": "bun packages/game/scripts/simulate-restaurant.ts",
+    "simulate:island": "bun packages/game/scripts/simulate-island.ts"
   },
   "trustedDependencies": ["sharp", "unrs-resolver"]
 }

@@ -53,8 +53,9 @@ export function SetupScreen({ gameId }: { gameId: GameId }) {
     });
 
   const limits = PLAYER_LIMITS[gameId];
-  const botCounts = Array.from({ length: limits.max - 1 }, (_, i) => i + 1);
-  const botCount = Math.min(bots, limits.max - 1);
+  // You take one seat yourself.
+  const botCounts = Array.from({ length: limits.max - limits.min + 1 }, (_, i) => limits.min - 1 + i);
+  const botCount = Math.min(Math.max(bots, limits.min - 1), limits.max - 1);
 
   return (
     <div className="lg:grid lg:h-dvh lg:grid-cols-[27rem_minmax(0,1fr)]">
