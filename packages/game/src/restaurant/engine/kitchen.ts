@@ -90,7 +90,7 @@ export function cook(state: GameState, player: number, dish: Dish, rng: Rng) {
   const garbage = Math.max(0, recipe.garbage - tempeh - (hasPerk(me, "lessGarbage") ? 1 : 0));
   me.freshGarbage += garbage;
   me.points += points;
-  me.cooked[kind]++;
+  me.cooked.push({ recipeId: recipe.id, points });
   today.cooked.push(kind);
   if (me.chef === "meatForVegetables" && used.filter((item) => marketOf(item) === "meat").length >= 2) {
     me.money += 200;

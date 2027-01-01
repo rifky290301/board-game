@@ -2,7 +2,7 @@ import { shuffle, type Rng } from "../../core/rng";
 import { ACTION_CARDS, CARD_COUNTS } from "../data/cards";
 import { CHEF_IDS } from "../data/chefs";
 import { COPIES, MARKET_INFO, MARKETS, stockOf, type Ingredient, type Market } from "../data/ingredients";
-import { CUISINES, RECIPE_KINDS, RECIPES } from "../data/recipes";
+import { CUISINES, getRecipe, RECIPE_KINDS, RECIPES } from "../data/recipes";
 import type { Action, GameState, GameView, Phase, Plan, PlayerResult, PlayerState, Today } from "../types";
 import { bid, fold, settleWishes } from "./auction";
 import { acceptOffer, makeOffer, withdrawOffer } from "./barter";
@@ -58,7 +58,7 @@ export function createGame({ playerCount, rng }: { playerCount: number; rng: Rng
     pantry: MARKETS.filter((market) => market !== "mystery").map((market) => markets[market].draw.pop()!),
     recipes: { basic: recipes.basic.draw.pop()!, gourmet: recipes.gourmet.draw.pop()! },
     upgrades: [],
-    cooked: { basic: 0, gourmet: 0 },
+    cooked: [],
     lastTarget: null,
     today: newDay(),
     plan: null,
@@ -338,14 +338,10 @@ function endDay(state: GameState, rng: Rng) {
 
 /** Most points wins, then most gourmet dishes, then most money. */
 function rank(state: GameState): PlayerResult[] {
-  const results = state.players.map(({ points, cooked, money }, player) => ({
-    player,
-    rank: 0,
-    points,
-    gourmet: cooked.gourmet,
-    basic: cooked.basic,
-    money,
-  }));
+  const results = state.players.map(({ points, cooked, money }, player) => {
+    const gourmet = cooked.filter(({ recipeId }) => getRecipe(recipeId).kind === "gourmet").length;
+    return { player, rank: 0, points, gourmet, basic: cooked.length - gourmet, money };
+  });
   const compare = (a: PlayerResult, b: PlayerResult) =>
     b.points - a.points || b.gourmet - a.gourmet || b.money - a.money;
   results.sort(compare);

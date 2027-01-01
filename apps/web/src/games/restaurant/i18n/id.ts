@@ -502,7 +502,8 @@ export const restaurantId = {
     recipes: "Menu",
     upgrades: "Peningkatan",
     none: "Belum ada",
-    cooked: (basic: number, gourmet: number) => `${basic} menu harian, ${gourmet} menu istimewa`,
+    cooked: "Sudah dimasak",
+    nothingCooked: "Belum memasak apa pun.",
   },
 
   results: {
@@ -570,7 +571,7 @@ export const restaurantId = {
     shop: "Di etalase kamu melihat apa yang dibeli. Dari gudang kamu mendapat bahan acak, dengan harga yang sama. Setiap malam, barang paling kanan di etalase diganti.",
     garbageTitle: "Sampah",
     garbage:
-      "Banyak masakan meninggalkan sampah. Tiap sampah mengurangi 1 poin dari semua masakan berikutnya, sampai kamu membuangnya di pemasok seharga Rp100 rb.",
+      "Makin tinggi poin sebuah masakan, makin banyak sampahnya, sampai 6 kantong. Tiap sampah mengurangi 1 poin dari semua masakan berikutnya, sampai kamu membuangnya di pemasok seharga Rp100 rb.",
     pointsTitle: "Poin tambahan",
     points:
       "Masakan dari daerah restoranmu bernilai 1 poin lebih. Pada 3, 7, dan 12 poin, restoranmu mendapat bonus.",

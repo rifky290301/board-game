@@ -198,10 +198,17 @@ export interface PublicPlayer {
   /** null only while its owner is choosing a new one. */
   recipes: Record<RecipeKind, string | null>;
   upgrades: Upgrade[];
-  cooked: Record<RecipeKind, number>;
+  /** Every dish so far, oldest first. */
+  cooked: CookedDish[];
   /** Some powers cannot be used on the same chef two days in a row. */
   lastTarget: { player: number; day: number } | null;
   today: Today;
+}
+
+export interface CookedDish {
+  recipeId: string;
+  /** What it brought in, which garbage and extras can make different from the recipe. */
+  points: number;
 }
 
 export interface PlayerState extends PublicPlayer {

@@ -466,7 +466,8 @@ export const restaurantEn: RestaurantDictionary = {
     recipes: "Menu",
     upgrades: "Upgrades",
     none: "None yet",
-    cooked: (basic, gourmet) => `${basic} everyday, ${gourmet} special`,
+    cooked: "Dishes so far",
+    nothingCooked: "Has not cooked anything yet.",
   },
 
   results: {
@@ -531,7 +532,7 @@ export const restaurantEn: RestaurantDictionary = {
     shop: "On display you see what you buy. From the stockroom you get a random ingredient for the same price. Every night, the item on the right of the display is replaced.",
     garbageTitle: "Garbage",
     garbage:
-      "Many dishes leave garbage. Each bag takes 1 point off every dish you cook after that, until you dump it at the supplier for Rp100k.",
+      "The more points a dish brings, the more garbage it leaves, up to 6 bags. Each bag takes 1 point off every dish you cook after that, until you dump it at the supplier for Rp100k.",
     pointsTitle: "Extra points",
     points:
       "Dishes from the region of your restaurant are worth 1 point more. At 3, 7 and 12 points, your restaurant gets a bonus.",

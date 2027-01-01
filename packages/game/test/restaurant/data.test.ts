@@ -36,4 +36,14 @@ describe("the cards of the restaurant game", () => {
     expect(recipe.points).toBe(Math.round((cost / 100) * 0.7));
     expect(new Set(recipe.ingredients).size).toBe(recipe.ingredients.length);
   });
+
+  test.each([...RECIPES])("$name leaves about as much garbage as it brings points", (recipe) => {
+    expect(Math.abs(recipe.garbage - (recipe.points - 1))).toBeLessThanOrEqual(1);
+  });
+
+  test("some dishes leave no garbage, and none leaves more than six bags", () => {
+    const bags = RECIPES.map(({ garbage }) => garbage);
+    expect(Math.min(...bags)).toBe(0);
+    expect(Math.max(...bags)).toBe(6);
+  });
 });

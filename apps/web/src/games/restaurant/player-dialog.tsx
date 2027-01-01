@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
 import { tradersOf } from "./barter";
+import { CookedDishes } from "./cooked-dishes";
 import { ChefCard, RestaurantCard } from "./my-place";
 import { PlayerFace } from "./player-face";
 import { RecipeCard } from "./recipe-card";
@@ -49,6 +50,10 @@ export function PlayerDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="-m-1 grid min-h-0 gap-4 overflow-y-auto p-1 sm:grid-cols-2">
+          <section className="sm:col-span-2">
+            <h3 className="mb-2 text-sm font-extrabold">{r.player.cooked}</h3>
+            <CookedDishes dishes={player.cooked} />
+          </section>
           <div className="flex flex-col gap-4">
             {player.chef ? (
               <ChefCard chef={player.chef} />
@@ -56,9 +61,6 @@ export function PlayerDialog({
               <p className="text-[13px] text-muted-foreground">{r.intro.none}</p>
             )}
             <RestaurantCard player={player} />
-            <p className="text-[13px] text-muted-foreground">
-              {r.player.cooked(player.cooked.basic, player.cooked.gourmet)}
-            </p>
           </div>
           <div className="flex flex-col gap-4">
             <section>

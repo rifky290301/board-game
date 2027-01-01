@@ -4,9 +4,9 @@ import { mustAct } from "../../src/restaurant/engine/game";
 import { act, allDone, answer, dish, expectError, kitchen } from "./helpers";
 
 const single = (...items: Ingredient[]) => items.map((item) => [item]);
-/** Beef, chilli and onion, for 3 points and no garbage. */
+/** Beef, chilli and onion, for 3 points and 1 bag of garbage. */
 const DENDENG = { basic: "dendeng-balado", gourmet: "gudeg" };
-/** Six ingredients, for 6 points and 1 bag of garbage. */
+/** Six ingredients, for 6 points and 4 bags of garbage. */
 const RENDANG = { basic: "tinutuan", gourmet: "rendang" };
 const rendang: Ingredient[] = ["beef", "coconutMilk", "coconut", "lemongrass", "chilli", "onion"];
 
@@ -16,7 +16,7 @@ describe("cooking", () => {
     expect(state.phase).toBe("cook");
     state = act(state, 0, dish({ kind: "gourmet", use: single(...rendang) }));
     const me = state.players[0]!;
-    expect(me).toMatchObject({ points: 6, garbage: 1, pantry: ["egg"], cooked: { basic: 0, gourmet: 1 } });
+    expect(me).toMatchObject({ points: 6, garbage: 4, pantry: ["egg"], cooked: [{ recipeId: "rendang", points: 6 }] });
     expect(getRecipe(me.recipes.gourmet!).kind).toBe("gourmet");
     expect(me.recipes.gourmet).not.toBe("rendang");
     // Nobody can cook anything else, so the next day has begun.
@@ -32,9 +32,9 @@ describe("cooking", () => {
     const pantry = use.flat();
     const cooked = (garbage: number) =>
       act(kitchen({ recipes: DENDENG, pantry, garbage, cuisine: "sumatera" }), 0, dish({ kind: "basic", use }));
-    expect(cooked(1).players[0]!.points).toBe(3);
-    // The point for its own cuisine is safe.
-    expect(cooked(9).players[0]).toMatchObject({ points: 1, garbage: 9 });
+    expect(cooked(1).players[0]).toMatchObject({ points: 3, cooked: [{ recipeId: "dendeng-balado", points: 3 }] });
+    // The point for its own cuisine is safe. The dish adds a bag of its own.
+    expect(cooked(9).players[0]).toMatchObject({ points: 1, garbage: 10 });
   });
 
   test("only one dish a day, or one of each kind with two cooktops", () => {
@@ -51,7 +51,7 @@ describe("cooking", () => {
     expect(state.phase).toBe("cook");
     state = act(state, 0, basic);
     // The garbage of the first dish does not count for the second.
-    expect(state.players[0]).toMatchObject({ points: 8, garbage: 1 });
+    expect(state.players[0]).toMatchObject({ points: 8, garbage: 4 });
   });
 
   test("the ingredients must be right and be there", () => {
@@ -69,7 +69,7 @@ describe("cooking", () => {
     });
     const use = single("tempeh", "magicSpice", "coconut", "lemongrass", "chilli", "onion");
     state = act(state, 0, dish({ kind: "gourmet", use }));
-    expect(state.players[0]).toMatchObject({ points: 6, garbage: 0, pantry: [] });
+    expect(state.players[0]).toMatchObject({ points: 6, garbage: 3, pantry: [] });
   });
 
   test("sambal and nutmeg add a point, unless the recipe asks for them", () => {
@@ -223,7 +223,7 @@ describe("the end", () => {
       for (const player of [0, 1]) state = act(state, player, dish({ kind: "basic", use }));
       return state.results!.map(({ player, rank }) => [player, rank]);
     };
-    expect(finish({ cooked: { basic: 0, gourmet: 1 } }, { money: 5000 })).toEqual([[0, 1], [1, 2]]);
+    expect(finish({ cooked: [{ recipeId: "rendang", points: 6 }] }, { money: 5000 })).toEqual([[0, 1], [1, 2]]);
     expect(finish({}, { money: 5000 })).toEqual([[1, 1], [0, 2]]);
     expect(finish({}, {})).toEqual([[0, 1], [1, 1]]);
   });
