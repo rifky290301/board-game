@@ -5,7 +5,8 @@ import { MARKETS, type GameView, type Market } from "@kj/game/restaurant";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { MysteryGoods, Stall, SupplierSign, SupplierStall, type Planning } from "./stall";
+import { MysteryGoods, Stall, type Planning } from "./stall";
+import { SupplierSign, SupplierStall } from "./supplier";
 import type { Order } from "./table";
 
 /**

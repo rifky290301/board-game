@@ -183,7 +183,7 @@ export function GameScreen({
         </Panel>
       </aside>
 
-      <div ref={table} className="@container min-h-0 overflow-y-auto p-1.5 lg:col-start-2 lg:row-start-2 lg:p-2.5">
+      <div ref={table} className="@container/table min-h-0 overflow-y-auto p-1.5 lg:col-start-2 lg:row-start-2 lg:p-2.5">
         <Board
           view={view}
           seats={seats}

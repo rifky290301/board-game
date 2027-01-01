@@ -9,10 +9,14 @@ import {
   type Cuisine,
   type Perk,
   type PlayerView,
+  type Upgrade,
 } from "@kj/game/restaurant";
 import {
+  BookOpenIcon,
   CheckIcon,
+  CookingPotIcon,
   LayersIcon,
+  MegaphoneIcon,
   PackageIcon,
   SoupIcon,
   StarIcon,
@@ -28,7 +32,6 @@ import type { Dictionary } from "@/lib/i18n/id";
 import { cn } from "@/lib/utils";
 import { ChefPortrait } from "./art/chefs";
 import { House } from "./art/houses";
-import { UPGRADE_ICONS } from "./stall";
 
 export function bonusText(bonus: Bonus, { restaurant: r }: Dictionary): string {
   switch (bonus.type) {
@@ -67,6 +70,14 @@ const BONUS_ICONS: Record<Exclude<Bonus["type"], "upgrade" | "perk">, LucideIcon
   relief: Trash2Icon,
   cards: LayersIcon,
   shelves: PackageIcon,
+};
+
+const UPGRADE_ICONS: Record<Upgrade, LucideIcon> = {
+  basicBook: BookOpenIcon,
+  gourmetBook: BookOpenIcon,
+  cooktop: CookingPotIcon,
+  ads: MegaphoneIcon,
+  celebrity: StarIcon,
 };
 
 const PERK_ICONS: Record<Perk, LucideIcon> = {

@@ -365,6 +365,15 @@ export const restaurantId = {
     ratsYou: "Tikusmu menjaga pasar ini.",
     payRats: (amount: string, paid: string) => `Usir tikus: bayar ${amount} (terkumpul ${paid} dari Rp500 rb)`,
     owned: "Sudah punya",
+    short: (amount: string) => `Kurang ${amount}`,
+    /** The upgrades in a few words, for their cards. The rules explain them in full. */
+    brief: {
+      basicBook: "Pilih 1 dari 4 resep.",
+      gourmetBook: "Pilih 1 dari 4 resep.",
+      cooktop: "Masak 2 menu sehari.",
+      ads: "+Rp100 rb setiap hari.",
+      celebrity: "+Rp100 rb setiap hari.",
+    },
     supplierHint: "Alat, kartu aksi, dan buang sampah.",
     card: "Kartu aksi",
     cardText: "Satu kartu acak.",

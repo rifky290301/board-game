@@ -3,30 +3,24 @@
 import type { SeatView } from "@kj/game";
 import {
   canVisit,
-  cardPrice,
-  COFFEE_PRICE,
-  DUMP_PRICE,
   hasRats,
   heldFor,
   ingredientPrice,
   isDisplayBlocked,
-  upgradePrice,
-  UPGRADES,
   type GameView,
   type Ingredient,
   type Market,
   type Place,
   type Plan,
 } from "@kj/game/restaurant";
-import { CoffeeIcon, LayersIcon, PackageIcon, StarIcon, Trash2Icon, WalletIcon, type LucideIcon } from "lucide-react";
-import { BookOpenIcon, CookingPotIcon, MegaphoneIcon } from "lucide-react";
+import { PackageIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { PLACE_COLORS, tinted } from "./palette";
+import { PLACE_COLORS } from "./palette";
 import { wantedFor, type Order } from "./table";
 import { Tile } from "./tile";
 
@@ -39,7 +33,7 @@ export interface Planning {
   onChange: ((plan: Plan) => void) | null;
 }
 
-interface StallProps {
+export interface StallProps {
   view: GameView;
   seats: SeatView[];
   planning: Planning | null;
@@ -47,7 +41,7 @@ interface StallProps {
 }
 
 /** The awning, the name and the chefs who are here. The name chooses the place. */
-function Frame({
+export function Frame({
   place,
   price,
   view,
@@ -120,7 +114,7 @@ function Frame({
   );
 }
 
-const tileButton =
+export const tileButton =
   "flex min-w-0 rounded-lg outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring enabled:hover:shadow-[0_0_0_2px_var(--input)] enabled:active:translate-y-px aria-pressed:ring-3 aria-pressed:ring-primary";
 
 /** A market: what is on display, and the stockroom behind it. */
@@ -311,126 +305,5 @@ function Stockroom({
     >
       {face}
     </button>
-  );
-}
-
-export const UPGRADE_ICONS: Record<(typeof UPGRADES)[number], LucideIcon> = {
-  basicBook: BookOpenIcon,
-  gourmetBook: BookOpenIcon,
-  cooktop: CookingPotIcon,
-  ads: MegaphoneIcon,
-  celebrity: StarIcon,
-};
-
-/** Only the name of the supplier and who is there, for the middle of a narrow board. */
-export function SupplierSign(props: StallProps) {
-  const { t } = useI18n();
-  const { view } = props;
-  const active = view.phase === "shop" && view.players[view.you.index]!.today.place === "supplier";
-  return (
-    <Frame place="supplier" active={active} {...props}>
-      <ul className="flex flex-1 flex-wrap content-center justify-center gap-x-3 gap-y-2.5 px-2 pb-2 text-muted-foreground">
-        {[BookOpenIcon, CookingPotIcon, MegaphoneIcon, LayersIcon, Trash2Icon].map((Icon, i) => (
-          <li key={i}>
-            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-          </li>
-        ))}
-      </ul>
-      <p className="px-2 pb-2 text-[11px] leading-tight text-muted-foreground">{t.restaurant.shop.supplierHint}</p>
-    </Frame>
-  );
-}
-
-/** Sells everything that is not food, and takes the garbage. */
-export function SupplierStall(props: StallProps) {
-  const { t } = useI18n();
-  const r = t.restaurant;
-  const { view } = props;
-  const { index } = view.you;
-  const me = view.players[index]!;
-  const active = view.phase === "shop" && me.today.place === "supplier";
-  const coffees = me.pantry.filter((item) => item === "luwakCoffee").length;
-  const goods = [
-    ...UPGRADES.map((upgrade) => {
-      const price = upgradePrice(view, index, upgrade);
-      const owned = me.upgrades.includes(upgrade);
-      const [name, text] = r.upgrades[upgrade];
-      return {
-        key: upgrade,
-        Icon: UPGRADE_ICONS[upgrade],
-        name,
-        text,
-        price: owned ? r.shop.owned : r.money(price),
-        disabled: owned || me.money < price,
-        buy: () => gameClient.act({ type: "buyUpgrade", upgrade }),
-      };
-    }),
-    {
-      key: "card",
-      Icon: LayersIcon,
-      name: r.shop.card,
-      text: r.shop.cardText,
-      price: r.money(cardPrice(view, index)),
-      disabled: me.money < cardPrice(view, index),
-      buy: () => gameClient.act({ type: "buyCard" }),
-    },
-    {
-      key: "dump",
-      Icon: Trash2Icon,
-      name: r.shop.dump,
-      text: r.shop.dumpText(me.garbage),
-      price: r.money(DUMP_PRICE),
-      disabled: me.garbage === 0 || me.money < DUMP_PRICE,
-      buy: () => gameClient.act({ type: "dump", count: 1 }),
-    },
-    {
-      key: "coffee",
-      Icon: CoffeeIcon,
-      name: r.shop.coffee,
-      text: r.shop.coffeeText(coffees),
-      price: `+${r.money(COFFEE_PRICE)}`,
-      disabled: coffees === 0,
-      buy: () => gameClient.act({ type: "sellCoffee" }),
-    },
-  ];
-  return (
-    <Frame place="supplier" active={active} {...props}>
-      <ul className="grid flex-1 grid-cols-2 gap-1.5 px-2 pt-1 pb-2 @lg:grid-cols-4 @2xl:grid-cols-2 @5xl:grid-cols-4">
-        {goods.map(({ key, Icon, name, text, price, disabled, buy }) => {
-          const face = (
-            <span
-              className="flex h-full w-full flex-col gap-0.5 rounded-lg px-2 py-1.5 text-left"
-              style={{ background: tinted(PLACE_COLORS.supplier) }}
-            >
-              <span className="flex items-start gap-1.5 text-[13px] leading-tight font-bold">
-                <Icon className="size-4 shrink-0" aria-hidden />
-                {name}
-              </span>
-              <span className="text-[11px] leading-tight text-muted-foreground">{text}</span>
-              <span className="mt-auto flex items-center gap-1 text-xs font-extrabold tabular-nums">
-                <WalletIcon className="size-3" aria-hidden />
-                {price}
-              </span>
-            </span>
-          );
-          return (
-            <li key={key} className="flex">
-              {active ? (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={buy}
-                  className={cn(tileButton, "w-full disabled:opacity-50")}
-                >
-                  {face}
-                </button>
-              ) : (
-                face
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </Frame>
   );
 }
