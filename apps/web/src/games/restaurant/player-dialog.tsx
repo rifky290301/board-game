@@ -4,13 +4,14 @@ import type { RoomView } from "@kj/game";
 import { incomeOf, type GameView } from "@kj/game/restaurant";
 import { HandshakeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
+import { playerColor } from "@/lib/palette";
+import { ChefFigure } from "./art/chef-figures";
 import { tradersOf } from "./barter";
 import { CookedDishes } from "./cooked-dishes";
 import { ChefCard, RestaurantCard } from "./my-place";
-import { PlayerFace } from "./player-face";
 import { RecipeCard } from "./recipe-card";
+import { CUT_OUT, RegionDialog, Sheet } from "./region-dialog";
 import { grouped, ordersOf, usedFor } from "./table";
 import { Tile } from "./tile";
 
@@ -36,64 +37,83 @@ export function PlayerDialog({
   const orders = ordersOf(player);
   const canBarter = onBarter && tradersOf(view, room.seats).includes(index);
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent closeLabel={t.close} className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5 pr-8 text-lg font-extrabold">
-            <PlayerFace seat={seat} chef={player.chef} className="size-9" />
-            {seat.name}
-          </DialogTitle>
-          <DialogDescription>
-            {r.points(player.points)}, {r.money(player.money)} ({r.screen.income(r.money(incomeOf(player)))}),{" "}
-            {r.garbage(player.garbage)}
-            {player.freshGarbage > 0 && ` (${r.screen.nextGarbage(player.freshGarbage)})`}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="-m-1 grid min-h-0 gap-4 overflow-y-auto p-1 sm:grid-cols-2">
-          <section className="sm:col-span-2">
-            <h3 className="mb-2 text-sm font-extrabold">{r.player.cooked}</h3>
-            <CookedDishes dishes={player.cooked} />
-          </section>
-          <div className="flex flex-col gap-4">
-            {player.chef ? (
-              <ChefCard chef={player.chef} />
-            ) : (
-              <p className="text-[13px] text-muted-foreground">{r.intro.none}</p>
-            )}
-            <RestaurantCard player={player} />
-          </div>
-          <div className="flex flex-col gap-4">
-            <section>
-              <h3 className="mb-2 text-sm font-extrabold">{r.player.recipes}</h3>
-              <div className="flex flex-col gap-2">
-                {orders.map(({ recipe, ready }) => (
-                  <RecipeCard key={recipe.id} recipe={recipe} ready={ready} home={player.cuisine} />
-                ))}
-              </div>
-            </section>
-            <section>
-              <h3 className="mb-2 text-sm font-extrabold">{r.player.pantry}</h3>
-              {player.pantry.length === 0 ? (
-                <p className="text-muted-foreground">{r.player.none}</p>
-              ) : (
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-2">
-                  {grouped(player.pantry).map(({ item, count }) => (
-                    <li key={item} className="flex">
-                      <Tile item={item} count={count} marks={usedFor(orders, item)} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-        </div>
-        {canBarter && (
-          <Button className="h-11 shrink-0 font-bold" onClick={() => onBarter(index)}>
+    <RegionDialog
+      cuisine={player.cuisine}
+      open
+      onOpenChange={(open) => !open && onClose()}
+      closeLabel={t.close}
+      house="right-2 sm:right-20"
+      className="sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6"
+      figures={
+        player.chef && (
+          <ChefFigure chef={player.chef} className="ml-1 h-full w-auto sm:ml-8" style={CUT_OUT} />
+        )
+      }
+      title={
+        <span className="flex items-center gap-2.5">
+          <span
+            className="size-4 shrink-0 rounded-full border-2 border-[#fff6e0]"
+            style={{ background: playerColor(seat.color) }}
+            aria-hidden
+          />
+          {seat.name}
+        </span>
+      }
+      description={
+        <>
+          {r.points(player.points)}, {r.money(player.money)} ({r.screen.income(r.money(incomeOf(player)))}),{" "}
+          {r.garbage(player.garbage)}
+          {player.freshGarbage > 0 && ` (${r.screen.nextGarbage(player.freshGarbage)})`}
+        </>
+      }
+      footer={
+        canBarter && (
+          <Button className="h-11 font-bold" onClick={() => onBarter(index)}>
             <HandshakeIcon />
             {r.player.barter}
           </Button>
-        )}
-      </DialogContent>
-    </Dialog>
+        )
+      }
+    >
+      <Sheet title={r.player.cooked}>
+        <CookedDishes dishes={player.cooked} />
+      </Sheet>
+      <div className="grid items-start gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <Sheet>
+            {player.chef ? (
+              <ChefCard chef={player.chef} portrait={false} />
+            ) : (
+              <p className="text-[13px] text-muted-foreground">{r.intro.none}</p>
+            )}
+          </Sheet>
+          <Sheet>
+            <RestaurantCard player={player} house={false} />
+          </Sheet>
+        </div>
+        <div className="flex flex-col gap-3">
+          <Sheet title={r.player.recipes}>
+            <div className="flex flex-col gap-2">
+              {orders.map(({ recipe, ready }) => (
+                <RecipeCard key={recipe.id} recipe={recipe} ready={ready} home={player.cuisine} />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet title={r.player.pantry}>
+            {player.pantry.length === 0 ? (
+              <p className="text-muted-foreground">{r.player.none}</p>
+            ) : (
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-2">
+                {grouped(player.pantry).map(({ item, count }) => (
+                  <li key={item} className="flex">
+                    <Tile item={item} count={count} marks={usedFor(orders, item)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Sheet>
+        </div>
+      </div>
+    </RegionDialog>
   );
 }

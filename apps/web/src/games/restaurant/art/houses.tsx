@@ -2,14 +2,23 @@ import type { Cuisine } from "@kj/game/restaurant";
 import type { ReactNode } from "react";
 
 /** The traditional house of each region, on a field of 120 x 84 with the ground at 72. */
-const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> = {
+export const HOUSES: Record<
+  Cuisine,
+  {
+    sky: string;
+    ground: string;
+    /** What lies behind the house. It may be stretched to fill a wide picture. */
+    land: ReactNode;
+    art: ReactNode;
+  }
+> = {
   // Rumah gadang: a roof with horns like a buffalo.
   sumatera: {
     sky: "#f9d9b0",
     ground: "#8fae5a",
+    land: <path d="M0 72Q22 44 48 58T120 50V72Z" fill="#c3cf8c" />,
     art: (
       <g>
-        <path d="M0 72Q22 44 48 58T120 50V72Z" fill="#c3cf8c" />
         <g fill="#5b331b">
           {[27, 42, 57, 72, 87].map((x) => (
             <rect key={x} x={x} y={60} width={3.5} height={13} />
@@ -40,14 +49,16 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   betawi: {
     sky: "#bfe3ef",
     ground: "#a7b35c",
+    land: (
+      <g fill="#8fc0d2">
+        <rect x={4} y={34} width={12} height={38} />
+        <rect x={18} y={26} width={9} height={46} />
+        <rect x={97} y={30} width={10} height={42} />
+        <rect x={109} y={40} width={11} height={32} />
+      </g>
+    ),
     art: (
       <g>
-        <g fill="#8fc0d2">
-          <rect x={4} y={34} width={12} height={38} />
-          <rect x={18} y={26} width={9} height={46} />
-          <rect x={97} y={30} width={10} height={42} />
-          <rect x={109} y={40} width={11} height={32} />
-        </g>
         <rect x={22} y={38} width={76} height={30} fill="#f6e08a" />
         <g fill="#1f7a4d">
           <rect x={53} y={43} width={14} height={25} />
@@ -77,9 +88,9 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   sunda: {
     sky: "#cdebd0",
     ground: "#6fa54a",
+    land: <path d="M0 60Q18 34 36 50Q58 22 84 48Q102 34 120 56V72H0Z" fill="#9ccb97" />,
     art: (
       <g>
-        <path d="M0 60Q18 34 36 50Q58 22 84 48Q102 34 120 56V72H0Z" fill="#9ccb97" />
         <g fill="#5b3b1e">
           {[29, 50, 68, 88].map((x) => (
             <rect key={x} x={x} y={60} width={3} height={13} />
@@ -109,9 +120,9 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   jawa: {
     sky: "#f6e3b4",
     ground: "#a9a256",
+    land: <path d="M0 72 30 34 40 42 52 24 78 58 92 46 120 72Z" fill="#dcc98a" />,
     art: (
       <g>
-        <path d="M0 72 30 34 40 42 52 24 78 58 92 46 120 72Z" fill="#dcc98a" />
         <rect x={26} y={46} width={68} height={24} fill="#7a4b25" />
         <g fill="#4b2b13">
           <rect x={51} y={48} width={18} height={22} />
@@ -141,10 +152,10 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   bali: {
     sky: "#ffd5a8",
     ground: "#7fa84e",
+    land: <path d="M0 72 34 40 58 62 80 50 120 72Z" fill="#c9b27a" />,
     art: (
       <g>
         <circle cx={88} cy={30} r={15} fill="#fff0c9" />
-        <path d="M0 72 34 40 58 62 80 50 120 72Z" fill="#c9b27a" />
         <path d="M36 50H84V70H36Z" fill="#c75a35" />
         <path d="M36 55H84M36 60H84M36 65H84" stroke="#9c3f20" strokeWidth={1} />
         <path d="M52 70V53Q60 46 68 53V70Z" fill="#3a2414" />
@@ -168,9 +179,14 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   kalimantan: {
     sky: "#c5e5f2",
     ground: "#4f9cc0",
-    art: (
+    land: (
       <g>
         <path d="M0 66Q14 44 28 54Q40 40 54 56H74Q88 42 100 54Q112 46 120 62V72H0Z" fill="#6fae74" />
+        <path d="M0 75Q15 72 30 75T60 75T90 75T120 75V84H0Z" fill="#3d86aa" />
+      </g>
+    ),
+    art: (
+      <g>
         <g fill="#5b3b1e">
           {[16, 32, 48, 69, 85, 101].map((x) => (
             <rect key={x} x={x} y={58} width={3} height={18} />
@@ -191,7 +207,6 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
         <path d="M55 6H65L90 46H78Z" fill="#6d3f1b" />
         <path d="M47 21H73M42 29H78M37 37H83" stroke="#57310f" strokeWidth={1.1} />
         <path d="M56 8 51 2M64 8 69 2" stroke="#e9b949" strokeWidth={2} strokeLinecap="round" />
-        <path d="M0 75Q15 72 30 75T60 75T90 75T120 75V84H0Z" fill="#3d86aa" />
         <path d="M74 76Q88 82 108 75Q104 82 92 82T74 76Z" fill="#5b331b" />
         <g>
           <circle cx={85} cy={76.5} r={2} fill="#e0392b" />
@@ -205,9 +220,9 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   sulawesi: {
     sky: "#f8dcc0",
     ground: "#8aa552",
+    land: <path d="M0 64Q20 40 42 54T84 48T120 58V72H0Z" fill="#b9c17f" />,
     art: (
       <g>
-        <path d="M0 64Q20 40 42 54T84 48T120 58V72H0Z" fill="#b9c17f" />
         <g fill="#4b2b13">
           {[33, 45, 57.5, 70, 82].map((x) => (
             <rect key={x} x={x} y={58} width={4.5} height={15} />
@@ -238,11 +253,15 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
   papua: {
     sky: "#cfe0f3",
     ground: "#6f9f4c",
-    art: (
+    land: (
       <g>
         <path d="M0 62 22 26 36 44 54 14 82 50 96 34 120 60V72H0Z" fill="#8fa9c9" />
         <path d="M54 14 46 27.5 52 25 56 30 61 23.5ZM22 26 17 34 22 32 27 33Z" fill="#fff" />
         <path d="M0 62Q30 52 60 62T120 58V72H0Z" fill="#8fba68" />
+      </g>
+    ),
+    art: (
+      <g>
         <g>
           <path d="M10 54H34V72H10Z" fill="#8a5a33" />
           <path d="M14 54V72M18 54V72M26 54V72M30 54V72" stroke="#5b3b1e" strokeWidth={1.2} />
@@ -270,11 +289,12 @@ const HOUSES: Record<Cuisine, { sky: string; ground: string; art: ReactNode }> =
 };
 
 export function House({ cuisine, className }: { cuisine: Cuisine; className?: string }) {
-  const { sky, ground, art } = HOUSES[cuisine];
+  const { sky, ground, land, art } = HOUSES[cuisine];
   return (
     <svg viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden>
       <rect width={120} height={84} fill={sky} />
       <rect y={72} width={120} height={12} fill={ground} />
+      {land}
       {art}
     </svg>
   );

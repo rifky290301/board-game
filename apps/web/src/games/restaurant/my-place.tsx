@@ -51,12 +51,20 @@ export function bonusText(bonus: Bonus, { restaurant: r }: Dictionary): string {
   }
 }
 
-/** A chef and what they can do. */
-export function ChefCard({ chef, children }: { chef: Chef; children?: ReactNode }) {
+/** A chef and what they can do. Without the portrait for where they are already to be seen. */
+export function ChefCard({
+  chef,
+  portrait = true,
+  children,
+}: {
+  chef: Chef;
+  portrait?: boolean;
+  children?: ReactNode;
+}) {
   const { t } = useI18n();
   return (
     <div className="flex items-start gap-3">
-      <ChefPortrait chef={chef} className="size-16 shrink-0 rounded-xl" />
+      {portrait && <ChefPortrait chef={chef} className="size-16 shrink-0 rounded-xl" />}
       <div className="min-w-0 flex-1 leading-snug">
         <h3 className="font-extrabold">{CHEFS[chef]}</h3>
         <p className="text-[13px] text-pretty">{t.restaurant.powers[chef]}</p>
@@ -181,17 +189,27 @@ export function Bonuses({ cuisine, level, points }: { cuisine: Cuisine; level: n
   );
 }
 
-export function RestaurantCard({ player, tall = false }: { player: PlayerView; tall?: boolean }) {
+export function RestaurantCard({
+  player,
+  tall = false,
+  house = true,
+}: {
+  player: PlayerView;
+  tall?: boolean;
+  house?: boolean;
+}) {
   const { t } = useI18n();
   const r = t.restaurant;
   const { cuisine, level, points, upgrades } = player;
   return (
     <div className="flex flex-col gap-2.5">
       <div className={cn("flex items-center gap-3", tall && "flex-col items-stretch gap-2")}>
-        <House
-          cuisine={cuisine}
-          className={tall ? "aspect-[10/7] w-full rounded-xl" : "h-14 w-20 shrink-0 rounded-lg"}
-        />
+        {house && (
+          <House
+            cuisine={cuisine}
+            className={tall ? "aspect-[10/7] w-full rounded-xl" : "h-14 w-20 shrink-0 rounded-lg"}
+          />
+        )}
         <div className="min-w-0 leading-tight">
           <h3 className={cn("font-extrabold", tall && "text-lg")}>{RESTAURANTS[cuisine].name}</h3>
           <p className="text-[13px] text-muted-foreground">{r.cuisines[cuisine]}</p>
