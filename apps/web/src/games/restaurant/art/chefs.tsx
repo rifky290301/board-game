@@ -421,11 +421,12 @@ const LOOKS: Record<Chef, Look> = {
 export function ChefPortrait({
   chef,
   wall = true,
+  viewBox = "0 0 64 64",
   ...position
 }: { chef: Chef; wall?: boolean } & SVGProps<SVGSVGElement>) {
   const { wall: paint, skin, shade, back, body, front } = LOOKS[chef];
   return (
-    <svg viewBox="0 0 64 64" aria-hidden {...position}>
+    <svg viewBox={viewBox} aria-hidden {...position}>
       {wall && <rect width={64} height={64} fill={paint} />}
       {back}
       <path d="M26 38H38V49L32 54 26 49Z" fill={shade} />

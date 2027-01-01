@@ -3,12 +3,12 @@
 import type { RoomView } from "@kj/game";
 import { incomeOf, type GameView } from "@kj/game/restaurant";
 import { HandshakeIcon } from "lucide-react";
-import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
 import { tradersOf } from "./barter";
 import { ChefCard, RestaurantCard } from "./my-place";
+import { PlayerFace } from "./player-face";
 import { RecipeCard } from "./recipe-card";
 import { grouped, ordersOf, usedFor } from "./table";
 import { Tile } from "./tile";
@@ -39,7 +39,7 @@ export function PlayerDialog({
       <DialogContent closeLabel={t.close} className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5 pr-8 text-lg font-extrabold">
-            <PlayerBadge {...seat} />
+            <PlayerFace seat={seat} chef={player.chef} className="size-9" />
             {seat.name}
           </DialogTitle>
           <DialogDescription>

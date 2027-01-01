@@ -302,6 +302,7 @@ export function CookDialog({
               <h3 className="text-sm font-extrabold">{c.spoil}</h3>
               <TargetPicker
                 label={c.spoil}
+                view={view}
                 seats={seats}
                 options={victims}
                 chosen={victim === null ? [] : [victim]}

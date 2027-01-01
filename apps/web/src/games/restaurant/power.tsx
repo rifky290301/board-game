@@ -40,6 +40,7 @@ export function PowerPrompt({ view, seats }: { view: GameView; seats: SeatView[]
       </div>
       <TargetPicker
         label={r.powersPanel[chef]}
+        view={view}
         seats={seats}
         options={powerTargets(view, view.you.index)}
         chosen={[]}
@@ -82,6 +83,7 @@ export function PowerDialog({
       body = (
         <TargetPicker
           label={question}
+          view={view}
           seats={seats}
           options={targets}
           chosen={[]}
@@ -97,6 +99,7 @@ export function PowerDialog({
         <>
           <TargetPicker
             label={question}
+            view={view}
             seats={seats}
             options={targets}
             chosen={target === null ? [] : [target]}

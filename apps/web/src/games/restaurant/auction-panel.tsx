@@ -4,12 +4,12 @@ import type { SeatView } from "@kj/game";
 import { MARKET_INFO, type Auction, type GameView } from "@kj/game/restaurant";
 import { GavelIcon } from "lucide-react";
 import { useState } from "react";
-import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Stepper } from "./choices";
+import { PlayerFace } from "./player-face";
 import { Tile } from "./tile";
 
 export function Auctions({ view, seats }: { view: GameView; seats: SeatView[] }) {
@@ -65,10 +65,11 @@ function AuctionCard({ auction, view, seats }: { auction: Auction; view: GameVie
           </p>
           <span className="mt-1.5 flex gap-1">
             {bidders.map((player) => (
-              <PlayerBadge
+              <PlayerFace
                 key={player}
-                {...seats[player]!}
-                className={cn("size-6 text-xs", high?.player === player && "ring-2 ring-primary ring-offset-1")}
+                seat={seats[player]!}
+                chef={view.players[player]!.chef}
+                className={cn("size-8", high?.player === player && "ring-2 ring-primary ring-offset-1")}
               />
             ))}
           </span>

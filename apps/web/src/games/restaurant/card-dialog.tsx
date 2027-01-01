@@ -152,6 +152,7 @@ export function CardDialog({
               <Step title={limit === 1 ? r.card.target : r.card.targets(limit)}>
                 <TargetPicker
                   label={r.card.target}
+                  view={view}
                   seats={seats}
                   options={options}
                   chosen={picks.targets}

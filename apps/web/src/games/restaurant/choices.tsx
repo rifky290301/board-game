@@ -1,12 +1,12 @@
 "use client";
 
 import type { SeatView } from "@kj/game";
-import type { Ingredient } from "@kj/game/restaurant";
+import type { GameView, Ingredient } from "@kj/game/restaurant";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PlayerFace } from "./player-face";
 import { Tile } from "./tile";
 
 /** The look of everything that can be picked from a group. */
@@ -16,6 +16,7 @@ export const pickable =
 /** The other chefs, to choose one or more from. */
 export function TargetPicker({
   label,
+  view,
   seats,
   options,
   chosen,
@@ -23,6 +24,7 @@ export function TargetPicker({
   note,
 }: {
   label: string;
+  view: GameView;
   seats: SeatView[];
   options: number[];
   chosen: number[];
@@ -42,7 +44,7 @@ export function TargetPicker({
             onClick={() => onToggle(player)}
             className={cn(pickable, "flex min-h-12 items-center gap-2 border bg-card px-2.5 py-1.5 text-left")}
           >
-            <PlayerBadge {...seat} className="size-7" />
+            <PlayerFace seat={seat} chef={view.players[player]!.chef} className="size-9" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate font-bold">{seat.name}</span>
               {note && <span className="block text-xs text-muted-foreground">{note(player)}</span>}

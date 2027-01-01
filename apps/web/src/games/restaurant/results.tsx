@@ -3,12 +3,12 @@
 import type { RoomView } from "@kj/game";
 import { RESTAURANTS, type GameView, type PlayerResult } from "@kj/game/restaurant";
 import { PlayAgain } from "@/components/game/play-again";
-import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { House } from "./art/houses";
+import { PlayerFace } from "./player-face";
 
 export function Results({
   room,
@@ -42,7 +42,7 @@ export function Results({
         <ol className="flex flex-col gap-2">
           {results.map(({ player, rank, points, gourmet, basic, money }) => {
             const seat = room.seats[player]!;
-            const { cuisine } = view.players[player]!;
+            const { cuisine, chef } = view.players[player]!;
             return (
               <li
                 key={seat.id}
@@ -52,7 +52,7 @@ export function Results({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-lg font-extrabold tabular-nums">{rank}</span>
-                    <PlayerBadge {...seat} className="size-6 text-xs" />
+                    <PlayerFace seat={seat} chef={chef} className="size-9" />
                     <span className="min-w-0 flex-1 truncate text-base font-bold">{seat.name}</span>
                     <span className="text-2xl font-extrabold tabular-nums">
                       <span className="sr-only">{r.results.total}: </span>

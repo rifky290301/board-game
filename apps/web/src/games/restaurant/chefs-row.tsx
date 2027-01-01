@@ -3,8 +3,7 @@
 import type { SeatView } from "@kj/game";
 import { CHEFS, type GameView } from "@kj/game/restaurant";
 import { useI18n } from "@/lib/i18n";
-import { playerLine } from "@/lib/palette";
-import { ChefPortrait } from "./art/chefs";
+import { PlayerFace } from "./player-face";
 
 /** Introduces everybody's chef on the first day. Each one opens that restaurant. */
 export function ChefsRow({
@@ -30,11 +29,7 @@ export function ChefsRow({
                   onClick={() => onLook(i)}
                   className="flex min-w-0 items-center gap-2 rounded-lg py-0.5 pr-2 pl-0.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
                 >
-                  <ChefPortrait
-                    chef={chef}
-                    className="size-10 shrink-0 rounded-lg border-2"
-                    style={{ borderColor: playerLine(seats[i]!.color) }}
-                  />
+                  <PlayerFace portrait seat={seats[i]!} chef={chef} className="size-10" />
                   <span className="min-w-0 leading-tight">
                     <span className="block truncate text-[13px] font-extrabold">{CHEFS[chef]}</span>
                     <span className="block truncate text-xs text-muted-foreground">{seats[i]!.name}</span>

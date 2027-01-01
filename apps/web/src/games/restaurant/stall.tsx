@@ -15,12 +15,12 @@ import {
 } from "@kj/game/restaurant";
 import { PackageIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PLACE_COLORS } from "./palette";
+import { PlayerFace } from "./player-face";
 import { wantedFor, type Order } from "./table";
 import { Tile } from "./tile";
 
@@ -56,7 +56,7 @@ export function Frame({
   const color = PLACE_COLORS[place];
   const chosen = planning?.plan?.place === place;
   const choose = planning?.closed === place ? null : planning?.onChange;
-  const visitors = view.players.flatMap(({ today }, i) => (today.place === place ? [seats[i]!] : []));
+  const visitors = view.players.flatMap(({ today, chef }, i) => (today.place === place ? [{ seat: seats[i]!, chef }] : []));
   const title = (
     <>
       <span className="leading-tight font-extrabold @max-2xl:text-[13px]">{name}</span>
@@ -101,9 +101,9 @@ export function Frame({
         )}
         {/* A small stall has no room beside its name, so there the chefs stand on the awning. */}
         <span className="flex shrink-0 -space-x-1.5 @max-2xl:absolute @max-2xl:top-0 @max-2xl:right-0.5">
-          {visitors.map((seat) => (
+          {visitors.map(({ seat, chef }) => (
             <span key={seat.id} title={seat.name}>
-              <PlayerBadge {...seat} className="size-4.5 text-[10px] ring-2 ring-card @2xl:size-6.5 @2xl:text-xs" />
+              <PlayerFace seat={seat} chef={chef} className="size-5.5 text-[10px] ring-1 ring-card @2xl:size-8 @2xl:text-xs" />
               <span className="sr-only">{seat.name}</span>
             </span>
           ))}
@@ -203,7 +203,11 @@ export function Stall({
           const held = mine ? r.shop.heldForYou : holder !== null && r.shop.heldFor(seats[holder]!.name);
           const badge = standing !== null && held && (
             <span className="pointer-events-none absolute -top-1 -right-1">
-              <PlayerBadge {...seats[standing]!} className="size-5.5 text-[11px] ring-2 ring-card" />
+              <PlayerFace
+                seat={seats[standing]!}
+                chef={view.players[standing]!.chef}
+                className="size-6 text-[11px] ring-1 ring-card @2xl:size-7"
+              />
               <span className="sr-only">{held}</span>
             </span>
           );

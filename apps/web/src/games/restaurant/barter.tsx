@@ -18,7 +18,6 @@ import {
 } from "@kj/game/restaurant";
 import { ArrowLeftRightIcon, HandshakeIcon, Trash2Icon, UsersIcon, WalletIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { PlayerBadge } from "@/components/player-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { gameClient } from "@/lib/game-client";
@@ -27,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { IngredientArt } from "./art/ingredients";
 import { IngredientPicker, pickable, Stepper } from "./choices";
 import { ingredientTint } from "./palette";
+import { PlayerFace } from "./player-face";
 import { type Order } from "./table";
 import { KindMark } from "./tile";
 
@@ -116,7 +116,7 @@ export function Barter({
             >
               <IngredientArt item={item} className="size-8" />
               {r.ingredients[item]}
-              <PlayerBadge {...seats[owner]!} className="size-5.5 text-[11px]" />
+              <PlayerFace seat={seats[owner]!} chef={view.players[owner]!.chef} className="size-7" />
             </button>
           ))}
         </div>
@@ -138,7 +138,7 @@ function OfferRow({ offer, view, seats }: { offer: Offer; view: GameView; seats:
   return (
     <li className={cn("flex flex-col gap-2 rounded-lg border p-2", forYou && "border-2 border-primary")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <PlayerBadge {...seats[offer.from]!} className="size-6 text-xs" />
+        <PlayerFace seat={seats[offer.from]!} chef={maker.chef} className="size-8" />
         <p className="min-w-0 flex-[1_1_8rem] leading-tight font-bold wrap-break-word">
           {own
             ? r.barter.yours(offer.to === null ? r.everyone.toLowerCase() : seats[offer.to]!.name)
@@ -333,7 +333,7 @@ export function OfferDialog({
                   {player === null ? (
                     <UsersIcon className="size-5" aria-hidden />
                   ) : (
-                    <PlayerBadge {...seats[player]!} className="size-6 text-xs" />
+                    <PlayerFace seat={seats[player]!} chef={view.players[player]!.chef} className="size-8" />
                   )}
                   {player === null ? r.everyone : seats[player]!.name}
                 </button>
