@@ -2,6 +2,7 @@ import type { GameId, SettingsOf } from "@kj/game";
 import { DEFAULT_MAP_ID } from "@kj/game/train";
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/lib/i18n/id";
+import { Showcase as IslandShowcase } from "./island/setup";
 import { Showcase as RestaurantShowcase } from "./restaurant/setup";
 import { ExtraRules, MapChoice, Showcase as TrainShowcase } from "./train/setup";
 
@@ -13,6 +14,7 @@ export type SetupSettings = { [Id in GameId]: SettingsOf<Id> };
 export const SETUP_SETTINGS: SetupSettings = {
   train: { mapId: DEFAULT_MAP_ID, tunnels: false, stations: false },
   restaurant: {},
+  island: {},
 };
 
 interface Props {
@@ -23,9 +25,14 @@ interface Props {
 
 /** The game with its settings, for a message to the server. */
 export function gameWith(gameId: GameId, settings: SetupSettings) {
-  return gameId === "train"
-    ? { gameId, settings: settings.train }
-    : { gameId, settings: settings.restaurant };
+  switch (gameId) {
+    case "train":
+      return { gameId, settings: settings.train };
+    case "restaurant":
+      return { gameId, settings: settings.restaurant };
+    case "island":
+      return { gameId, settings: settings.island };
+  }
 }
 
 export function taglineOf(gameId: GameId, settings: SetupSettings, t: Dictionary): string {
@@ -34,6 +41,8 @@ export function taglineOf(gameId: GameId, settings: SetupSettings, t: Dictionary
       return t.train.maps[settings.train.mapId].tagline;
     case "restaurant":
       return t.restaurant.tagline;
+    case "island":
+      return t.island.tagline;
   }
 }
 
@@ -55,5 +64,7 @@ export function SetupShowcase({ gameId, settings }: Omit<Props, "onChange">): Re
       return <TrainShowcase settings={settings.train} />;
     case "restaurant":
       return <RestaurantShowcase />;
+    case "island":
+      return <IslandShowcase />;
   }
 }

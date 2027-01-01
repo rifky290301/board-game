@@ -1,5 +1,6 @@
 import type { GameId } from "@kj/game";
 import type { ComponentType } from "react";
+import { Cover as IslandCover } from "./island/cover";
 import { Cover as RestaurantCover } from "./restaurant/cover";
 import { Cover as TrainCover } from "./train/cover";
 
@@ -7,6 +8,7 @@ import { Cover as TrainCover } from "./train/cover";
 const COVERS: Record<GameId, ComponentType<{ className?: string }>> = {
   train: TrainCover,
   restaurant: RestaurantCover,
+  island: IslandCover,
 };
 export const GAME_LIST = Object.keys(COVERS) as GameId[];
 
