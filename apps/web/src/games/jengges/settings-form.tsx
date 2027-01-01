@@ -1,8 +1,11 @@
 import type { JenggesSettings } from "@kj/game/jengges";
 import type { ReactNode } from "react";
+import { Options } from "./options";
 
 /** The part of the lobby that belongs to this game. */
 export function SettingsForm({
+  settings,
+  onChange,
   children,
 }: {
   settings: JenggesSettings;
@@ -11,5 +14,10 @@ export function SettingsForm({
   /** The settings that every game has. */
   children: ReactNode;
 }) {
-  return children;
+  return (
+    <>
+      <Options settings={settings} onChange={onChange} />
+      {children}
+    </>
+  );
 }

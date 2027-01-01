@@ -1,21 +1,30 @@
 import { z } from "zod";
-import { GameError, type GameModule } from "../core/game";
-import {
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  TAKE_LIMITS,
-  TARGETS,
-  type Action,
-  type GameState,
-  type GameView,
-  type RuleErrorCode,
-} from "./types";
+import type { GameModule } from "../core/game";
+import { chooseBotAction } from "./bot";
+import { CARD_COUNT } from "./engine/cards";
+import { applyAction, createGame, mustAct, viewFor } from "./engine/game";
+import { MAX_PLAYERS, MIN_PLAYERS, TAKE_LIMITS, TARGETS, type Action, type GameState, type GameView } from "./types";
+
+/** To look at the cards of everyone after a round. */
+const SCORING_SECONDS = 30;
 
 const settings = z.object({
   target: z.union(TARGETS.map((target) => z.literal(target))).default(500),
   take: z.union(TAKE_LIMITS.map((limit) => z.literal(limit))).default(MAX_PLAYERS),
 });
-const action = z.object({ type: z.literal("pass") });
+
+const card = z.number().int().min(0).max(CARD_COUNT - 1);
+const cards = z.array(card).min(1).max(CARD_COUNT);
+const onto = z.number().int().min(0).max(CARD_COUNT).nullable();
+
+const action = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("draw") }),
+  z.object({ type: z.literal("take"), count: z.number().int().min(1).max(MAX_PLAYERS), cards, onto }),
+  z.object({ type: z.literal("show"), cards, onto }),
+  z.object({ type: z.literal("discard"), card }),
+  z.object({ type: z.literal("close"), card }),
+  z.object({ type: z.literal("ready") }),
+]);
 
 export type JenggesSettings = z.infer<typeof settings>;
 
@@ -26,7 +35,7 @@ export interface JenggesTypes {
   view: GameView;
 }
 
-/** "Jengges": a rummy from the Jombang area. Only registered for now: everyone passes once. */
+/** "Jengges": a rummy from the Jombang area. Collect runs and sets, and close with your last card. */
 export const jenggesGame: GameModule<JenggesTypes> = {
   id: "jengges",
   minPlayers: MIN_PLAYERS,
@@ -34,20 +43,22 @@ export const jenggesGame: GameModule<JenggesTypes> = {
   settings,
   action,
 
-  create: (_settings, playerCount) => ({ phase: "playing", turn: 1, current: 0, playerCount }),
-  apply(state, player) {
-    if (state.phase === "finished") throw new GameError<RuleErrorCode>("gameFinished");
-    if (state.current !== player) throw new GameError<RuleErrorCode>("notYourTurn");
-    const last = player === state.playerCount - 1;
-    return { ...state, turn: state.turn + 1, current: last ? player : player + 1, phase: last ? "finished" : "playing" };
+  create: ({ target, take }, playerCount, rng) => createGame({ playerCount, target, take, rng }),
+  apply: applyAction,
+  viewFor,
+  mustAct,
+
+  chooseBotAction,
+  fallbackActions({ phase, drawn, players }, player) {
+    if (phase === "scoring") return [{ type: "ready" }];
+    if (!drawn) return [{ type: "draw" }];
+    return players[player]!.hand.map((card) => ({ type: "discard", card }));
   },
-  viewFor: ({ phase, turn, current }, player) => ({ phase, turn, current, you: { index: player } }),
-  mustAct: ({ phase, current }, player) => phase === "playing" && current === player,
 
-  chooseBotAction: () => ({ type: "pass" }),
-  fallbackActions: () => [{ type: "pass" }],
-
-  clockSeconds: (_state, turnSeconds) => turnSeconds,
+  clockSeconds: ({ phase }, turnSeconds) =>
+    phase === "scoring" ? Math.min(turnSeconds, SCORING_SECONDS) : turnSeconds,
   decisionSeconds: () => 0,
-  botPace: () => 1,
+  timeUpAction: ({ phase }) => (phase === "scoring" ? { type: "ready" } : null),
+  // Taking a card is quick, and a new round first has to be dealt.
+  botPace: ({ phase, drawn, log }) => (log.at(-1)?.type === "round" ? 2 : phase === "playing" && !drawn ? 0.8 : 1.1),
 };
