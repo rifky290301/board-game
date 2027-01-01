@@ -19,6 +19,7 @@ Buka alamat yang ditampilkan Next.js (biasanya http://localhost:3000). Server ga
 | `bun run typecheck`                     | Pemeriksaan tipe semua paket                                                                                 |
 | `bun run lint`                          | Lint aplikasi web                                                                                            |
 | `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan. Tambahkan `tunnels` atau `stations` di akhir untuk aturan tambahan, dan `jabar`, `jateng`, `jatim`, `bali`, atau `banten` untuk peta lain. |
+| `bun run simulate:restaurant 200 easy,medium,hard` | Sama, untuk game restoran. Hasilnya juga menunjukkan seberapa sering tiap restoran dan chef menang. |
 
 Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
@@ -43,6 +44,8 @@ Untuk menambah game:
 1. Buat aturannya di `packages/game/src/<game>`, dengan `module.ts` yang memenuhi `GameModule` dari `core/game.ts`.
 2. Daftarkan di `packages/game/src/games.ts` dan di `exports` pada `packages/game/package.json`.
 3. Buat tampilan dan teksnya di `apps/web/src/games/<game>`. Pemeriksaan tipe lalu menunjukkan yang masih kurang di `apps/web/src/games/index.tsx`.
+
+Game restoran (`packages/game/src/restaurant`) baru punya aturan, bot, dan tes. Game ini belum terdaftar di `games.ts`, jadi belum bisa dimainkan. Bahan, resep, restoran, chef, dan kartunya ada di folder `data`.
 
 Beranda (`home-screen.tsx`) masih khusus game kereta, karena belum ada game lain untuk dipilih.
 
