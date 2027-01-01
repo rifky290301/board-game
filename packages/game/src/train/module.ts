@@ -73,6 +73,7 @@ export const trainGame: GameModule<TrainTypes> = {
 
   clockSeconds: ({ phase }, turnSeconds) =>
     phase === "setup" && turnSeconds > 0 ? Math.max(turnSeconds, MIN_SETUP_SECONDS) : turnSeconds,
-  decisionSeconds: ({ attempt }) => (attempt ? TUNNEL_SECONDS : 0),
-  midTurn: ({ drewCard }) => drewCard,
+  decisionSeconds: (_before, { attempt }) => (attempt ? TUNNEL_SECONDS : 0),
+  // The second card of a turn follows quickly.
+  botPace: ({ drewCard }) => (drewCard ? 0.5 : 1),
 };

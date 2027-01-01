@@ -24,11 +24,12 @@ function launch(options: Partial<ServerOptions> = {}) {
 }
 
 class Client {
-  room: RoomView | null = null;
+  /** These tests play the train game. */
+  room: RoomView<"train"> | null = null;
   code = "";
   token = "";
   received: ServerMessage[] = [];
-  onRoom: ((room: RoomView) => void) | null = null;
+  onRoom: ((room: RoomView<"train">) => void) | null = null;
   private socket: WebSocket;
   private waiters: (() => void)[] = [];
 
@@ -39,8 +40,8 @@ class Client {
       this.received.push(message);
       if (message.type === "joined") Object.assign(this, { code: message.code, token: message.token });
       if (message.type === "room") {
-        this.room = message.room;
-        this.onRoom?.(message.room);
+        this.room = message.room as RoomView<"train">;
+        this.onRoom?.(this.room);
       }
       for (const wake of this.waiters.splice(0)) wake();
     };

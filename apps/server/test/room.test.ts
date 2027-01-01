@@ -9,8 +9,8 @@ function person() {
   const inbox: ServerMessage[] = [];
   return {
     send: (message: ServerMessage) => void inbox.push(message),
-    get room(): RoomView {
-      return inbox.filter((m) => m.type === "room").at(-1)!.room;
+    get room(): RoomView<"train"> {
+      return inbox.filter((m) => m.type === "room").at(-1)!.room as RoomView<"train">;
     },
   };
 }
@@ -168,7 +168,7 @@ const countGame: GameModule<CountTypes> = {
   fallbackActions: () => [1],
   clockSeconds: () => 5,
   decisionSeconds: () => 0,
-  midTurn: () => false,
+  botPace: () => 1,
 };
 
 test("a room runs any game: its own seats, clock, settings and end", () => {
@@ -191,7 +191,8 @@ test("a room runs any game: its own seats, clock, settings and end", () => {
   expect(() => room.act(seat, 1, "one")).toThrow("badMessage");
   room.act(seat, 1, 1);
   expect(() => room.act(seat, 0, 1)).toThrow("turnPassed");
-  jest.advanceTimersByTime(6 * PACE.botDelayMs);
+  // All six bots move in the same two seconds instead of one after the other.
+  jest.advanceTimersByTime(2 * PACE.botDelayMs);
   expect(room.game).toMatchObject({ phase: "on", turn: 2 });
   // The bots fail on purpose, and the room carries on without them.
   expect(complain).toHaveBeenCalledTimes(6);

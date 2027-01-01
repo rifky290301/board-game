@@ -1,8 +1,10 @@
 import type { GameId, RoomView, SettingsOf } from "@kj/game";
-import { MAX_PLAYERS, MIN_PLAYERS } from "@kj/game/train";
+import * as restaurant from "@kj/game/restaurant";
+import * as train from "@kj/game/train";
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { RulesDialog as RestaurantRules } from "./restaurant/rules-dialog";
 import { CardMapContext } from "./train/card-scene";
-import { GameScreen as TrainScreen } from "./train/game-screen";
 import { RulesDialog as TrainRules } from "./train/rules-dialog";
 import { SettingsForm as TrainSettings } from "./train/settings-form";
 
@@ -12,8 +14,13 @@ import { SettingsForm as TrainSettings } from "./train/settings-form";
  */
 
 export const PLAYER_LIMITS: Record<GameId, { min: number; max: number }> = {
-  train: { min: MIN_PLAYERS, max: MAX_PLAYERS },
+  train: { min: train.MIN_PLAYERS, max: train.MAX_PLAYERS },
+  restaurant: { min: restaurant.MIN_PLAYERS, max: restaurant.MAX_PLAYERS },
 };
+
+// A room only plays one of them, so nobody has to download the others.
+const TrainScreen = dynamic(() => import("./train/game-screen").then((m) => m.GameScreen));
+const RestaurantScreen = dynamic(() => import("./restaurant/game-screen").then((m) => m.GameScreen));
 
 /** The game itself, once it has started. */
 export function GameScreen({ room, onLeave }: { room: RoomView; onLeave: () => void }): ReactNode {
@@ -26,6 +33,8 @@ export function GameScreen({ room, onLeave }: { room: RoomView; onLeave: () => v
           </CardMapContext>
         )
       );
+    case "restaurant":
+      return room.game && <RestaurantScreen room={room} game={room.game} onLeave={onLeave} />;
   }
 }
 
@@ -47,6 +56,9 @@ export function GameSettings({
           {children}
         </TrainSettings>
       );
+    case "restaurant":
+      // This one only has the settings that every game has.
+      return children;
   }
 }
 
@@ -55,5 +67,7 @@ export function GameRules({ gameId, compact }: { gameId: GameId; compact?: boole
   switch (gameId) {
     case "train":
       return <TrainRules compact={compact} />;
+    case "restaurant":
+      return <RestaurantRules compact={compact} />;
   }
 }

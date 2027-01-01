@@ -52,10 +52,15 @@ export interface GameModule<T extends GameTypes = GameTypes> {
 
   /** How long this turn or phase takes, given what the room creator chose. 0 is no limit. */
   clockSeconds(state: T["state"], turnSeconds: number): number;
-  /** The least time that must be left after an action, for a decision nobody saw coming. */
-  decisionSeconds(state: T["state"]): number;
-  /** Whether the next action continues the last one, so that a bot need not pause as long. */
-  midTurn(state: T["state"]): boolean;
+  /** The least time that must be left after this step, for a decision nobody saw coming. */
+  decisionSeconds(before: T["state"], after: T["state"]): number;
+  /**
+   * What happens to a player whose time is up. Without it, or when it gives null, a bot plays
+   * on for them until the game no longer waits for them.
+   */
+  timeUpAction?(state: T["state"], player: number): T["action"] | null;
+  /** How long bots wait before they act, where 1 is normal. `people` is whether anyone else is busy. */
+  botPace(state: T["state"], people: boolean): number;
 }
 
 /** An illegal action. Every game has its own codes. */

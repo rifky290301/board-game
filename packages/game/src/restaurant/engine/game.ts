@@ -78,7 +78,7 @@ export function createGame({ playerCount, rng }: { playerCount: number; rng: Rng
     auctions: [],
     offers: [],
     tolled: false,
-    nextOffer: 1,
+    nextId: 1,
     log: [],
     results: null,
   };
@@ -111,7 +111,7 @@ export function applyAction(state: GameState, player: number, action: Action, rn
   if (!me) throw new Error(`No player ${player}`);
   if (next.phase === "finished") throw new RuleError("gameFinished");
   if (action.type === "choose") {
-    choose(next, player, action.answer, rng);
+    choose(next, player, action.id, action.answer, rng);
   } else {
     if (me.choices.length > 0) throw new RuleError("chooseFirst");
     perform(next, player, action, rng);
@@ -198,6 +198,8 @@ function perform(state: GameState, player: number, action: Exclude<Action, { typ
       during("powers", "shop", "cook");
       if (isAway(state, player)) throw new RuleError("invalidPlace");
       me.today.ready = true;
+      // That is also the answer to whoever is waiting for one.
+      state.offers = state.offers.filter(({ to }) => to !== player);
       // Whatever was held for this chef is free for the others now.
       me.today.want = null;
       break;
@@ -284,7 +286,8 @@ export function mustAct(state: GameState, player: number): boolean {
         ({ bidders, high }) => bidders.includes(player) && high?.player !== player,
       );
     case "shop":
-      return !today.ready;
+      // An offer to one chef needs an answer, even from a chef who was done.
+      return !today.ready || state.offers.some(({ to }) => to === player);
     case "cook":
       return !today.ready && couldCook({ ...me, today }, cards.includes("vegan"));
     case "finished":

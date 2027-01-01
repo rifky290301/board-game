@@ -13,7 +13,7 @@ export function makeOffer(state: GameState, player: number, to: number | null, g
   if (take.cards.length > 0 || !sameKinds(give.recipes, take.recipes)) throw new RuleError("invalidOffer");
   if (!canGive(me, give)) throw new RuleError("invalidOffer");
   if (to !== null && !canGive(state.players[to]!, take)) throw new RuleError("invalidOffer");
-  state.offers.push({ id: state.nextOffer++, from: player, to, give, take });
+  state.offers.push({ id: state.nextId++, from: player, to, give, take });
 }
 
 export function acceptOffer(state: GameState, player: number, offerId: number) {

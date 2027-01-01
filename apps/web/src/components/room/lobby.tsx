@@ -28,7 +28,7 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
     }
   };
   const share = async () => {
-    const text = t.lobby.shareText(room.code);
+    const text = t.lobby.shareText(t.games[room.gameId].name, room.code);
     // Not every browser can share; closing the share sheet is not an error.
     if (!navigator.share) return copyLink();
     await navigator.share({ title: t.appName, text, url: window.location.href }).catch(() => {});
@@ -49,7 +49,8 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
       </header>
 
       <section className="rounded-xl bg-primary p-5 text-primary-foreground">
-        <h1 className="font-bold">{t.lobby.code}</h1>
+        <p className="text-lg leading-tight font-extrabold">{t.games[room.gameId].name}</p>
+        <h1 className="mt-3 font-bold">{t.lobby.code}</h1>
         <p className="mt-1 text-5xl font-extrabold tracking-[0.12em]">{room.code}</p>
         <div className="mt-4 flex gap-2">
           <Button variant="secondary" className="h-11 flex-1 font-bold" onClick={copyLink}>
@@ -126,7 +127,7 @@ export function Lobby({ room, onLeave }: { room: RoomView; onLeave: () => void }
       >
         <section>
           <h2 id="turn-time" className="font-extrabold">
-            {t.lobby.turnTime}
+            {t.games[room.gameId].clock}
           </h2>
           {youHost ? (
             <ToggleGroup

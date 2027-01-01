@@ -264,6 +264,41 @@ const RECIPES = {
       }
     },
   },
+  /** Two coins land on the counter. */
+  coin: {
+    seconds: 0.7,
+    peak: 0.4,
+    takes: 3,
+    make(out, random) {
+      const pitch = 0.96 + random() * 0.08;
+      for (const [at, level, hz] of [[0, 0.7, 2350], [0.075, 1, 3140]] as const) {
+        strike(out, at, level, [
+          [hz * pitch, 1, 0.07],
+          [hz * 1.52 * pitch, 0.5, 0.045],
+          [hz * 2.37 * pitch, 0.25, 0.02],
+        ]);
+        hiss(out, random, { at, seconds: 0.008, level: (p) => 0.5 * level * fade(3)(p), hz: () => 6000 });
+      }
+      hall(out, 0.15);
+    },
+  },
+  /** Something wet goes into a hot pan. */
+  sizzle: {
+    seconds: 1.3,
+    peak: 0.42,
+    takes: 2,
+    make(out, random) {
+      const swell: Shape = (p) => Math.min(1, p / 0.05) * (1 - p) ** 1.6;
+      hiss(out, random, { at: 0, seconds: 1.25, level: (p) => 0.55 * swell(p), hz: between(5200, 7400), q: 0.6 });
+      hiss(out, random, { at: 0, seconds: 0.9, level: (p) => 0.35 * swell(p), hz: between(2400, 3400), q: 0.8 });
+      for (let i = 0; i < 90; i++) {
+        const at = random() ** 1.5 * 1.15;
+        const level = (0.3 + random()) * (1 - at / 1.25);
+        const hz = 2600 + random() * 5200;
+        hiss(out, random, { at, seconds: 0.003 + random() * 0.007, level: (p) => level * fade(3)(p), hz: () => hz, q: 1.8 });
+      }
+    },
+  },
   tick: {
     seconds: 0.12,
     peak: 0.22,

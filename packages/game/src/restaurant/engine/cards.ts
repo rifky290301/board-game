@@ -3,7 +3,7 @@ import { EARLY_CARDS } from "../data/cards";
 import { INGREDIENTS, marketOf } from "../data/ingredients";
 import type { CardPlay, GameState, Strike } from "../types";
 import { RuleError } from "./error";
-import { discardCard, log, otherPlayer, removeGarbage, takeFromDisplay } from "./state";
+import { addChoice, discardCard, log, otherPlayer, removeGarbage, takeFromDisplay } from "./state";
 import { aim } from "./strikes";
 
 export const JACKPOT = 800;
@@ -74,7 +74,7 @@ export function playCard(state: GameState, player: number, play: CardPlay, rng: 
       break;
     case "fridgeRaid":
       if (state.markets[play.market].draw.length === 0) throw new RuleError("soldOut");
-      me.choices.push({ type: "raid", market: play.market });
+      addChoice(state, me, { type: "raid", market: play.market });
       break;
     case "rats":
       state.rats[play.market] = { owner: player, paid: 0, day: state.day };

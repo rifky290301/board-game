@@ -201,6 +201,20 @@ svg[data-moving] :is(.animate-sail, .animate-drift, .animate-wheel, .animate-twi
   --map-paper: #0d1a35;
 }
 
+/* The cloth above a market stall, with a round end to every stripe. */
+@utility awning {
+  background: repeating-linear-gradient(90deg, var(--awning) 0 14px, color-mix(in oklab, var(--awning) 16%, #fff) 14px 28px);
+  mask-image:
+    linear-gradient(#000, #000), radial-gradient(circle at 7px 0, #000 6.5px, #0000 7px);
+  mask-position:
+    0 0,
+    0 7px;
+  mask-size:
+    100% 7px,
+    14px 7px;
+  mask-repeat: no-repeat, repeat-x;
+}
+
 /*
  * A ticket is two layers of the same shape: the lower one shows as the outline, and the
  * face on top of it is cut a little smaller, also around the notches.

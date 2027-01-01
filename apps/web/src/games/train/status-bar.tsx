@@ -2,7 +2,7 @@
 
 import type { RoomView } from "@kj/game";
 import { MenuIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Countdown } from "@/components/game/countdown";
 import { Button } from "@/components/ui/button";
 import { gameClient, useGameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
@@ -127,7 +127,7 @@ export function StatusBar({
       )}
       {onShowResults && (
         <Button className="h-9 px-3 font-bold" onClick={onShowResults}>
-          {t.train.results.showResults}
+          {t.game.showResults}
         </Button>
       )}
       {deadline !== null && <Countdown deadline={deadline} />}
@@ -140,27 +140,5 @@ export function StatusBar({
         <MenuIcon className="size-5.5" />
       </button>
     </div>
-  );
-}
-
-function Countdown({ deadline }: { deadline: number }) {
-  const { t } = useI18n();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, []);
-  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
-  return (
-    <span
-      role="timer"
-      aria-label={t.game.secondsLeft(seconds)}
-      className={cn(
-        "min-w-10 rounded-md px-1.5 py-0.5 text-center text-xl font-extrabold tabular-nums",
-        seconds <= 10 && "bg-destructive text-white dark:bg-[#cf3640]",
-      )}
-    >
-      {seconds}
-    </span>
   );
 }

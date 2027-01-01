@@ -8,6 +8,7 @@ import type { Answer, Choice, Dish, GameState, PlayerState, PublicPlayer } from 
 import { boosterOf, covers } from "./dish";
 import { RuleError } from "./error";
 import {
+  addChoice,
   discardCard,
   discardIngredient,
   draw,
@@ -107,7 +108,7 @@ function drawRecipe(state: GameState, me: PlayerState, kind: RecipeKind, rng: Rn
   const hasBook = me.upgrades.includes(kind === "basic" ? "basicBook" : "gourmetBook");
   const options = draw(state.recipes[kind], hasBook ? BOOK_CHOICES : 1, rng);
   me.recipes[kind] = options.length === 1 ? options[0]! : null;
-  if (options.length > 1) me.choices.push({ type: "recipe", kind, options });
+  if (options.length > 1) addChoice(state, me, { type: "recipe", kind, options });
 }
 
 // ---------------------------------------------------------------- bonuses
@@ -130,7 +131,7 @@ function grant(state: GameState, me: PlayerState, bonus: Bonus, rng: Rng) {
       break;
     case "relief":
       if (me.garbage + me.freshGarbage === 0) me.money += bonus.money;
-      else me.choices.push({ type: "relief", money: bonus.money });
+      else addChoice(state, me, { type: "relief", money: bonus.money });
       break;
     case "upgrade":
       if (me.upgrades.includes(bonus.upgrade)) me.money += bonus.instead;
@@ -138,12 +139,12 @@ function grant(state: GameState, me: PlayerState, bonus: Bonus, rng: Rng) {
       break;
     case "cards": {
       const options = draw(state.cards, bonus.draw, rng);
-      if (options.length > bonus.keep) me.choices.push({ type: "cards", options, keep: bonus.keep });
+      if (options.length > bonus.keep) addChoice(state, me, { type: "cards", options, keep: bonus.keep });
       else me.cards.push(...options);
       break;
     }
     case "shelves":
-      me.choices.push({ type: "shelves", count: bonus.count });
+      addChoice(state, me, { type: "shelves", count: bonus.count });
       break;
     case "perk":
       break;
@@ -176,16 +177,16 @@ function fullShelves(state: GameState): number {
   return MARKETS.filter((market) => state.markets[market].draw.length > 0).length;
 }
 
-export function choose(state: GameState, player: number, answer: Answer, rng: Rng) {
+export function choose(state: GameState, player: number, id: number, answer: Answer, rng: Rng) {
   const me = state.players[player]!;
   const choice = me.choices.shift();
   const invalid = () => new RuleError("invalidChoice");
-  if (!choice) throw invalid();
+  if (choice?.id !== id) throw invalid();
 
   /** The choice, if this is the kind that was answered. */
   const as = <T extends Choice["type"]>(type: T): Extract<Choice, { type: T }> => {
     if (choice.type !== type) throw invalid();
-    return choice as Extract<Choice, { type: T }>;
+    return choice as Choice as Extract<Choice, { type: T }>;
   };
 
   switch (answer.type) {

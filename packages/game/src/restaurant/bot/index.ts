@@ -45,7 +45,8 @@ const STYLES: Record<BotLevel, Style> = {
 
 export function chooseBotAction(view: GameView, level: BotLevel, rng: Rng): Action {
   const style = STYLES[level];
-  if (view.you.choice) return { type: "choose", answer: answerChoice(view, style, rng) };
+  const { choice } = view.you;
+  if (choice) return { type: "choose", id: choice.id, answer: answerChoice(view, style, rng) };
   switch (view.phase) {
     case "plan":
       return planDay(view, style, rng);

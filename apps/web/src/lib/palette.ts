@@ -1,5 +1,5 @@
 /** One line colour per seat, chosen to stay apart from the route colours. */
-export const PLAYER_COLORS = ["#d4166c", "#008577", "#3a3fb8", "#9c540c", "#6f9a08"] as const;
+export const PLAYER_COLORS = ["#d4166c", "#008577", "#3a3fb8", "#9c540c", "#6f9a08", "#1187c9"] as const;
 
 export function playerColor(color: number): string {
   return PLAYER_COLORS[color % PLAYER_COLORS.length]!;

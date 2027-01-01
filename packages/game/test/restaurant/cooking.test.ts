@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { bestUse, getRecipe, type Ingredient, type PlayerState } from "../../src/restaurant";
 import { mustAct } from "../../src/restaurant/engine/game";
-import { act, allDone, dish, expectError, kitchen } from "./helpers";
+import { act, allDone, answer, dish, expectError, kitchen } from "./helpers";
 
 const single = (...items: Ingredient[]) => items.map((item) => [item]);
 /** Beef, chilli and onion, for 3 points and no garbage. */
@@ -166,8 +166,8 @@ describe("bonuses", () => {
     expect(choice.options).toHaveLength(2);
     expect(state.phase).toBe("cook");
     expectError("chooseFirst", () => act(state, 0, { type: "done" }));
-    expectError("invalidChoice", () => act(state, 0, { type: "choose", answer: { type: "relief", take: "money" } }));
-    state = act(state, 0, { type: "choose", answer: { type: "cards", keep: [choice.options[1]!] } });
+    expectError("invalidChoice", () => answer(state, 0, { type: "relief", take: "money" }));
+    state = answer(state, 0, { type: "cards", keep: [choice.options[1]!] });
     expect(state.players[0]!.cards).toEqual([choice.options[1]!]);
     expect(state.phase).toBe("plan");
   });
@@ -175,7 +175,7 @@ describe("bonuses", () => {
   test("things from different shelves", () => {
     let state = act(kitchen({ recipes: DENDENG, pantry, cuisine: "sunda", points: 4, level: 1 }), 0, cook);
     const choose = (...markets: ("meat" | "mystery")[]) =>
-      act(state, 0, { type: "choose", answer: { type: "shelves", markets } });
+      answer(state, 0, { type: "shelves", markets });
     expectError("invalidChoice", () => choose("meat"));
     expectError("invalidChoice", () => choose("meat", "meat"));
     state = choose("meat", "mystery");
@@ -195,7 +195,7 @@ describe("bonuses", () => {
     const choice = state.players[0]!.choices[0]!;
     if (choice.type !== "recipe") throw new Error("Expected recipes");
     expect(choice.options).toHaveLength(4);
-    state = act(state, 0, { type: "choose", answer: { type: "recipe", recipeId: choice.options[3]! } });
+    state = answer(state, 0, { type: "recipe", recipeId: choice.options[3]! });
     expect(state.players[0]!.recipes.basic).toBe(choice.options[3]!);
   });
 });

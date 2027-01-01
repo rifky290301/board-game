@@ -105,11 +105,11 @@ export type Action =
   | { type: "reopen" }
   | { type: "offer"; to: number | null; give: Bundle; take: Bundle }
   | { type: "accept"; offerId: number }
-  /** For the chef who made the offer, or the only one who could accept it. */
+  /** Takes an offer back, or declines one that was only for this player. */
   | { type: "withdraw"; offerId: number }
   | { type: "cook"; dish: Dish }
   /** Answers the first of the choices that are waiting for this player. */
-  | { type: "choose"; answer: Answer }
+  | { type: "choose"; id: number; answer: Answer }
   /** Nothing more to do in this phase. */
   | { type: "done" };
 
@@ -151,6 +151,9 @@ export type Choice =
   | { type: "relief"; money: number }
   | { type: "cards"; options: ActionCard[]; keep: number }
   | { type: "shelves"; count: number };
+
+/** The number keeps a second click from answering the next choice. */
+export type PendingChoice = Choice & { id: number };
 
 /** What is only true for one day. */
 export interface Today {
@@ -198,7 +201,7 @@ export interface PublicPlayer {
 export interface PlayerState extends PublicPlayer {
   plan: Plan | null;
   cards: ActionCard[];
-  choices: Choice[];
+  choices: PendingChoice[];
 }
 
 export interface Auction {
@@ -278,7 +281,8 @@ export interface GameState extends PublicState {
   cards: Deck<ActionCard>;
   /** Whether the toll of today has been collected. */
   tolled: boolean;
-  nextOffer: number;
+  /** For offers and choices. */
+  nextId: number;
 }
 
 export interface PlayerView extends PublicPlayer {
@@ -297,7 +301,7 @@ export interface GameView extends PublicState {
     index: number;
     plan: Plan | null;
     cards: ActionCard[];
-    choice: Choice | null;
+    choice: PendingChoice | null;
     /** What is on the shelf that this player is searching, in no particular order. */
     raid: Ingredient[];
   };

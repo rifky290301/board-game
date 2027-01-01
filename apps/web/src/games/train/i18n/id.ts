@@ -182,9 +182,6 @@ export const trainId = {
     longestTrains: (n: number) => `${n} gerbong`,
     total: "Total",
     showMap: "Lihat peta",
-    showResults: "Lihat hasil",
-    again: "Main lagi",
-    waitHost: (name: string) => `Menunggu ${name} membuka ruang tunggu lagi.`,
     failed: "gagal",
     done: "selesai",
   },
@@ -203,7 +200,6 @@ export const trainId = {
     pass: (name: string) => `${name} melewati giliran`,
   },
   rules: {
-    title: "Cara main",
     intro:
       "Kumpulkan kartu kereta, klaim jalur di peta, dan hubungkan tujuan di tiketmu. Poin terbanyak menang.",
     turnTitle: "Pilih satu aksi tiap giliran",

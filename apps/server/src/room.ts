@@ -18,7 +18,7 @@ export interface Connection {
 }
 
 export interface Pace {
-  /** Pause before a bot moves, so that people can follow the game. */
+  /** Pause before a bot moves, so that people can follow the game. Games can stretch it. */
   botDelayMs: number;
   /** How long a dropped player keeps their seat before a bot plays for them. */
   graceMs: number;
@@ -45,6 +45,8 @@ export interface Seat {
   away: boolean;
   left: boolean;
   missedTurns: number;
+  /** The last phase and turn in which this person did something. */
+  lastActive: string;
   graceTimer: Timer | null;
 }
 
@@ -64,7 +66,10 @@ export class Room<T extends GameTypes = GameTypes> {
   /** When the last person disconnected; null while anyone is here. */
   emptySince: number | null = Date.now();
 
+  /** Runs until `deadline`. */
   private timer: Timer | null = null;
+  /** One for each seat that a bot is about to move for. */
+  private readonly botTimers = new Map<number, Timer>();
   private deadline: number | null = null;
   /** The phase and turn that `deadline` belongs to. */
   private clockKey = "";
@@ -111,6 +116,7 @@ export class Room<T extends GameTypes = GameTypes> {
       away: false,
       left: false,
       missedTurns: 0,
+      lastActive: "",
       graceTimer: null,
     };
     this.seats.push(seat);
@@ -225,6 +231,7 @@ export class Room<T extends GameTypes = GameTypes> {
     if (this.seats.length < this.rules.minPlayers) throw new RoomError("notEnoughPlayers");
     this.game = this.rules.create(this.settings, this.seats.length, secureRng);
     this.clockKey = "";
+    for (const seat of this.seats) seat.lastActive = "";
     this.update();
   }
 
@@ -244,26 +251,34 @@ export class Room<T extends GameTypes = GameTypes> {
     const checked = check(rules.action, action);
     // The timer may have ended this turn while the click was on its way.
     if (game.turn !== turn) throw new RoomError("turnPassed");
-    this.game = rules.apply(game, this.seats.indexOf(seat), checked, secureRng);
+    this.moveTo(rules.apply(game, this.seats.indexOf(seat), checked, secureRng));
     seat.missedTurns = 0;
+    seat.lastActive = this.clockKey;
     seat.away = false;
-    this.allowAtLeast(rules.decisionSeconds(this.game));
     this.update();
   }
 
-  /** Lets a bot make one move for this seat. */
-  private autoMove(index: number) {
+  private moveTo(next: T["state"]) {
+    const seconds = this.rules.decisionSeconds(this.game!, next);
+    this.game = next;
+    this.allowAtLeast(seconds);
+  }
+
+  /** Makes one move for this seat: what a bot would do, or what the game wants when time is up. */
+  private autoMove(index: number, timeUp = false) {
     const seat = this.seats[index]!;
     const game = this.game!;
     const { rules } = this;
     const level = seat.bot ?? STAND_IN_LEVEL;
     try {
-      const action = rules.chooseBotAction(rules.viewFor(game, index), level, secureRng);
-      this.game = rules.apply(game, index, action, secureRng);
+      const action =
+        (timeUp && rules.timeUpAction?.(game, index)) ||
+        rules.chooseBotAction(rules.viewFor(game, index), level, secureRng);
+      this.moveTo(rules.apply(game, index, action, secureRng));
     } catch (error) {
       // Should never happen, but one bad move must not freeze the room for everyone.
       console.error(`Bot failed in room ${this.code}`, error);
-      this.game = this.fallbackMove(game, index);
+      this.moveTo(this.fallbackMove(game, index));
     }
   }
 
@@ -283,29 +298,60 @@ export class Room<T extends GameTypes = GameTypes> {
     return game ? this.seats.flatMap((_, i) => (this.rules.mustAct(game, i) ? [i] : [])) : [];
   }
 
-  /** Decides what happens next without anyone clicking: a bot move or a timeout. */
+  /** Decides what happens next without anyone clicking: bot moves and a timeout. */
   private schedule() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     const waiting = this.waitingFor();
     const game = this.game;
     // The game pauses while nobody is watching, so a solo player can return to it.
-    if (!game || waiting.length === 0 || !this.anyoneHere) return;
+    if (!game || waiting.length === 0 || !this.anyoneHere) return this.stopBots();
 
     const key = `${game.phase}:${game.turn}`;
     if (this.clockKey !== key) {
       this.clockKey = key;
       const seconds = this.rules.clockSeconds(game, this.turnSeconds);
       this.deadline = seconds > 0 ? Date.now() + seconds * 1000 : null;
+      this.stopBots();
     }
 
-    const automatic = waiting.find((i) => this.seats[i]!.bot || this.seats[i]!.away);
-    if (automatic !== undefined) {
-      const delay = this.rules.midTurn(game) ? this.pace.botDelayMs / 2 : this.pace.botDelayMs;
-      this.runLater(delay, () => this.autoMove(automatic));
-    } else if (this.deadline !== null) {
-      this.runLater(this.deadline - Date.now(), () => this.timeOut());
+    const bots = waiting.filter((i) => this.seats[i]!.bot || this.seats[i]!.away);
+    const people = bots.length < waiting.length;
+    this.scheduleBots(bots, this.pace.botDelayMs * this.rules.botPace(game, people));
+    if (people && this.deadline !== null) {
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        this.timeOut();
+        this.update();
+      }, Math.max(0, this.deadline - Date.now()));
     }
+  }
+
+  /**
+   * Every bot has its own timer, which keeps running while others act. Otherwise one busy
+   * person could keep all bots from moving.
+   */
+  private scheduleBots(bots: number[], delayMs: number) {
+    for (const index of this.botTimers.keys()) if (!bots.includes(index)) this.stopBot(index);
+    const idle = bots.filter((index) => !this.botTimers.has(index));
+    idle.forEach((index, i) => {
+      const run = () => {
+        this.botTimers.delete(index);
+        this.autoMove(index);
+        this.update();
+      };
+      // Spread out, so that they do not all move at once.
+      this.botTimers.set(index, setTimeout(run, delayMs * (1 + i / idle.length)));
+    });
+  }
+
+  private stopBot(index: number) {
+    clearTimeout(this.botTimers.get(index));
+    this.botTimers.delete(index);
+  }
+
+  private stopBots() {
+    for (const index of this.botTimers.keys()) this.stopBot(index);
   }
 
   /** Extends a running clock that has less time left than this. */
@@ -315,29 +361,20 @@ export class Room<T extends GameTypes = GameTypes> {
     }
   }
 
-  private runLater(delayMs: number, run: () => void) {
-    this.timer = setTimeout(
-      () => {
-        this.timer = null;
-        run();
-        this.update();
-      },
-      Math.max(0, delayMs),
-    );
-  }
-
   /** Time is up: finish the turn of everyone the game is waiting for. */
   private timeOut() {
+    const key = this.clockKey;
     const { turn, phase } = this.game!;
     for (const index of this.waitingFor()) {
       const seat = this.seats[index]!;
-      seat.missedTurns++;
+      // Whoever was busy until the last second has not missed anything.
+      if (!seat.bot && seat.lastActive !== key) seat.missedTurns++;
       if (seat.missedTurns >= MISSED_TURNS_LIMIT) seat.away = true;
       const unfinished = () => {
         const game = this.game!;
         return game.turn === turn && game.phase === phase && this.rules.mustAct(game, index);
       };
-      while (unfinished()) this.autoMove(index);
+      while (unfinished()) this.autoMove(index, true);
     }
   }
 
@@ -380,6 +417,7 @@ export class Room<T extends GameTypes = GameTypes> {
   dispose() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.stopBots();
     for (const seat of this.seats) if (seat.graceTimer) clearTimeout(seat.graceTimer);
   }
 }

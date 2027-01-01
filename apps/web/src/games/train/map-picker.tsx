@@ -20,7 +20,7 @@ export function MapPicker({
     return (
       <div className="flex items-center gap-3 font-bold">
         <span className="block h-12 w-16">
-          <Thumbnail mapId={value} />
+          <MapThumbnail mapId={value} />
         </span>
         {t.train.maps[value].name}
       </div>
@@ -46,7 +46,7 @@ export function MapPicker({
           className="h-auto min-w-0 justify-start gap-1.5 bg-card p-1 text-left font-bold last:odd:col-span-2 sm:gap-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         >
           <span className="block h-12 w-14 shrink-0 sm:w-16">
-            <Thumbnail mapId={mapId} />
+            <MapThumbnail mapId={mapId} />
           </span>
           {t.train.maps[mapId].name}
         </ToggleGroupItem>
@@ -56,7 +56,7 @@ export function MapPicker({
 }
 
 /** Fills its box. The sea and the neighbours go on past the edges of the map. */
-function Thumbnail({ mapId }: { mapId: MapId }) {
+export function MapThumbnail({ mapId }: { mapId: MapId }) {
   const { scene } = useScene();
   const map = getMap(mapId);
   return (

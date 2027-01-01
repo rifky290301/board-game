@@ -2,15 +2,19 @@
 import { shuffle, type Rng } from "../../core/rng";
 import type { ActionCard } from "../data/cards";
 import { marketOf, type Ingredient, type Market } from "../data/ingredients";
-import type { Deck, GameState, LogEvent, PlayerState } from "../types";
+import type { Choice, Deck, GameState, LogEvent, PlayerState } from "../types";
 import { RuleError } from "./error";
 
-const LOG_LIMIT = 80;
+const LOG_LIMIT = 60;
 
 export function log(state: GameState, event: LogEvent) {
   const seq = (state.log.at(-1)?.seq ?? 0) + 1;
   state.log.push({ ...event, seq });
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
+}
+
+export function addChoice(state: GameState, player: PlayerState, choice: Choice) {
+  player.choices.push({ ...choice, id: state.nextId++ });
 }
 
 /** Takes one of these items out of a list. False when there is none. */

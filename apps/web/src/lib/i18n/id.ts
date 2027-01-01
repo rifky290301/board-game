@@ -1,10 +1,12 @@
-import type { BotLevel, ClosedReason, ErrorCode } from "@kj/game";
+import type { BotLevel, ClosedReason, ErrorCode, GameId } from "@kj/game";
+import { restaurantErrors, restaurantId } from "@/games/restaurant/i18n/id";
 import { trainErrors, trainId } from "@/games/train/i18n/id";
 
 const botLevels: Record<BotLevel, string> = { easy: "Mudah", medium: "Sedang", hard: "Sulit" };
 
 const errors: Record<ErrorCode, string> = {
   ...trainErrors,
+  ...restaurantErrors,
   badMessage: "Permintaan tidak dikenali. Coba muat ulang halaman.",
   rateLimited: "Terlalu cepat. Tunggu sebentar lalu coba lagi.",
   serverFull: "Server sedang penuh. Coba lagi beberapa menit lagi.",
@@ -13,7 +15,7 @@ const errors: Record<ErrorCode, string> = {
   gameAlreadyStarted: "Permainan di room ini sudah dimulai.",
   notHost: "Hanya pembuat room yang bisa melakukan itu.",
   notEnoughPlayers: "Butuh minimal 2 pemain.",
-  turnPassed: "Waktu giliranmu sudah habis.",
+  turnPassed: "Terlambat, permainannya sudah berlanjut.",
 };
 
 const closed: Record<ClosedReason, string> = {
@@ -25,9 +27,13 @@ const closed: Record<ClosedReason, string> = {
 };
 
 export const id = {
-  appName: "Keliling Nusantara",
+  appName: "Papan Nusantara",
   metaDescription:
-    "Board game kereta di peta Jakarta, Jawa Barat, Jawa Tengah, Jawa Timur, Bali, dan Banten. Main online bersama teman lewat kode room, atau lawan bot.",
+    "Board game online bertema Indonesia: bangun jalur kereta di Keliling Nusantara, atau kelola rumah makan di Juragan Resto. Main bersama teman lewat kode room, atau lawan bot.",
+  games: {
+    train: { name: "Keliling Nusantara", kind: "Bangun jalur kereta", clock: "Waktu per giliran" },
+    restaurant: { name: "Juragan Resto", kind: "Belanja, barter, masak", clock: "Waktu per tahap" },
+  } satisfies Record<GameId, { name: string; kind: string; clock: string }>,
   botLevels,
   errors,
   closed,
@@ -45,11 +51,13 @@ export const id = {
   reconnecting: "Koneksi terputus. Menyambungkan lagi…",
 
   home: {
+    pickGame: "Pilih permainan",
     yourName: "Namamu",
     namePlaceholder: "Contoh: Rani",
     nameRequired: "Isi namamu dulu.",
     withFriends: "Main bersama teman",
-    withFriendsHint: "2 sampai 5 pemain, masing-masing di perangkat sendiri.",
+    withFriendsHint: (min: number, max: number) =>
+      `${min} sampai ${max} pemain, masing-masing di perangkat sendiri.`,
     createRoom: "Buat room",
     or: "atau gabung",
     codeLabel: "Kode room",
@@ -72,7 +80,7 @@ export const id = {
     copied: "Link undangan disalin.",
     copyFailed: "Link tidak bisa disalin. Bagikan kode room-nya saja.",
     share: "Bagikan",
-    shareText: (code: string) => `Main Keliling Nusantara bareng yuk! Kode room: ${code}`,
+    shareText: (game: string, code: string) => `Main ${game} bareng yuk! Kode room: ${code}`,
     players: (n: number, max: number) => `Pemain (${n} dari ${max})`,
     you: "kamu",
     host: "Pembuat room",
@@ -80,7 +88,6 @@ export const id = {
     offline: "Terputus",
     remove: (name: string) => `Keluarkan ${name}`,
     addBot: "Tambah bot",
-    turnTime: "Waktu per giliran",
     seconds: (n: number) => (n === 0 ? "Bebas" : `${n} dtk`),
     start: "Mulai permainan",
     needPlayers: "Undang teman atau tambah bot untuk mulai.",
@@ -110,6 +117,9 @@ export const id = {
     leaveBody: "Bot akan melanjutkan permainanmu, dan kamu tidak bisa kembali ke kursi ini.",
     leaveConfirm: "Keluar",
     menu: "Menu",
+    showResults: "Lihat hasil",
+    again: "Main lagi",
+    waitHost: (name: string) => `Menunggu ${name} membuka ruang tunggu lagi.`,
     sound: "Suara",
     soundOn: "Nyalakan suara",
     soundOff: "Matikan suara",
@@ -117,6 +127,7 @@ export const id = {
 
   /** Every game keeps its own text with its own screens. */
   train: trainId,
+  restaurant: restaurantId,
 };
 
 export type Dictionary = typeof id;

@@ -1,13 +1,19 @@
+import { restaurantEn, restaurantErrors } from "@/games/restaurant/i18n/en";
 import { trainEn, trainErrors } from "@/games/train/i18n/en";
 import type { Dictionary } from "./id";
 
 export const en: Dictionary = {
-  appName: "Keliling Nusantara",
+  appName: "Papan Nusantara",
   metaDescription:
-    "A train board game on maps of Jakarta, West Java, Central Java, East Java, Bali and Banten. Play online with friends using a room code, or against bots.",
+    "Online board games about Indonesia: build train routes in Keliling Nusantara, or run a restaurant in Juragan Resto. Play with friends using a room code, or against bots.",
+  games: {
+    train: { name: "Keliling Nusantara", kind: "Build train routes", clock: "Time per turn" },
+    restaurant: { name: "Juragan Resto", kind: "Shop, barter, cook", clock: "Time per phase" },
+  },
   botLevels: { easy: "Easy", medium: "Medium", hard: "Hard" },
   errors: {
     ...trainErrors,
+    ...restaurantErrors,
     badMessage: "That request was not understood. Try reloading the page.",
     rateLimited: "Too fast. Wait a moment and try again.",
     serverFull: "The server is full. Try again in a few minutes.",
@@ -16,7 +22,7 @@ export const en: Dictionary = {
     gameAlreadyStarted: "The game in this room has already started.",
     notHost: "Only the host can do that.",
     notEnoughPlayers: "You need at least 2 players.",
-    turnPassed: "Your time for this turn ran out.",
+    turnPassed: "Too late, the game has moved on.",
   },
   closed: {
     left: "You left the room.",
@@ -39,11 +45,12 @@ export const en: Dictionary = {
   reconnecting: "Connection lost. Reconnecting…",
 
   home: {
+    pickGame: "Choose a game",
     yourName: "Your name",
     namePlaceholder: "For example: Rani",
     nameRequired: "Enter your name first.",
     withFriends: "Play with friends",
-    withFriendsHint: "2 to 5 players, each on their own device.",
+    withFriendsHint: (min, max) => `${min} to ${max} players, each on their own device.`,
     createRoom: "Create room",
     or: "or join one",
     codeLabel: "Room code",
@@ -66,7 +73,7 @@ export const en: Dictionary = {
     copied: "Invite link copied.",
     copyFailed: "The link could not be copied. Share the room code instead.",
     share: "Share",
-    shareText: (code) => `Let's play Keliling Nusantara! Room code: ${code}`,
+    shareText: (game, code) => `Let's play ${game}! Room code: ${code}`,
     players: (n, max) => `Players (${n} of ${max})`,
     you: "you",
     host: "Host",
@@ -74,7 +81,6 @@ export const en: Dictionary = {
     offline: "Disconnected",
     remove: (name) => `Remove ${name}`,
     addBot: "Add a bot",
-    turnTime: "Time per turn",
     seconds: (n) => (n === 0 ? "No limit" : `${n} s`),
     start: "Start the game",
     needPlayers: "Invite a friend or add a bot to start.",
@@ -104,10 +110,14 @@ export const en: Dictionary = {
     leaveBody: "A bot will continue for you, and you cannot return to this seat.",
     leaveConfirm: "Leave",
     menu: "Menu",
+    showResults: "Show results",
+    again: "Play again",
+    waitHost: (name) => `Waiting for ${name} to reopen the waiting room.`,
     sound: "Sound",
     soundOn: "Turn sound on",
     soundOff: "Turn sound off",
   },
 
   train: trainEn,
+  restaurant: restaurantEn,
 };

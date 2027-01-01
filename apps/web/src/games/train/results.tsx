@@ -3,6 +3,7 @@
 import type { RoomView } from "@kj/game";
 import { getMap, type MapId, type PlayerResult } from "@kj/game/train";
 import { CheckIcon, XIcon } from "lucide-react";
+import { PlayAgain } from "@/components/game/play-again";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { routeEnds } from "./activity";
@@ -36,7 +36,6 @@ export function Results({
   const { t } = useI18n();
   const map = getMap(mapId);
   const winners = results.filter((r) => r.rank === 1);
-  const host = room.seats.find((s) => s.id === room.hostId);
   const title =
     winners.length > 1
       ? t.train.results.titleTie
@@ -132,16 +131,7 @@ export function Results({
           <Button variant="outline" className="h-11 px-4" onClick={() => onOpenChange(false)}>
             {t.train.results.showMap}
           </Button>
-          {room.hostId === room.youId ? (
-            <Button
-              className="h-11 px-5 font-bold"
-              onClick={() => gameClient.send({ type: "backToLobby" })}
-            >
-              {t.train.results.again}
-            </Button>
-          ) : (
-            <p className="text-muted-foreground">{t.train.results.waitHost(host?.name ?? "")}</p>
-          )}
+          <PlayAgain room={room} />
         </div>
       </DialogContent>
     </Dialog>

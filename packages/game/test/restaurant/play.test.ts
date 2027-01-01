@@ -29,7 +29,7 @@ function randomAction(state: GameState, player: number, rng: Rng): Action {
   const [choice] = me.choices;
   if (choice) {
     // A bot answers it, or the simplest answer, which must always work.
-    if (choice.type === "block") return { type: "choose", answer: { type: "block", play: rng() < 0.6 } };
+    if (choice.type === "block") return { type: "choose", id: choice.id, answer: { type: "block", play: rng() < 0.6 } };
     return rng() < 0.5
       ? game.fallbackActions(state, player)[0]!
       : game.chooseBotAction(game.viewFor(state, player), "easy", rng);
@@ -210,7 +210,7 @@ describe("what players can see", () => {
     const view = game.viewFor(state, 0);
     expect(view.players[1]).toMatchObject({ cardCount: 2, planned: true });
     for (const secret of ["cards", "plan", "choices"]) expect(view.players[1]).not.toHaveProperty(secret);
-    for (const secret of ["recipes", "cards", "nextOffer"]) expect(view).not.toHaveProperty(secret);
+    for (const secret of ["recipes", "cards", "nextId"]) expect(view).not.toHaveProperty(secret);
     for (const market of MARKETS) expect(view.markets[market]).not.toHaveProperty("draw");
     expect(JSON.stringify(view)).not.toContain("critic");
     expect(game.viewFor(state, 1).you).toMatchObject({ cards: ["critic", "block"], plan: { place: "meat" } });

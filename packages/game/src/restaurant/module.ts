@@ -9,8 +9,12 @@ import { applyAction, createGame, mustAct, viewFor } from "./engine/game";
 import { MAX_PLAYERS, MIN_PLAYERS } from "./engine/table";
 import type { Action, Answer, Choice, GameState, GameView } from "./types";
 
-/** Enough to answer a bid, or to decide whether to block something. */
-const DECISION_SECONDS = 10;
+/** On the first day, everyone still has to read about their restaurant, chef and recipes. */
+const MIN_FIRST_PLAN_SECONDS = 90;
+/** For the phases in which most chefs only watch. */
+const MAX_SIDE_SECONDS = 20;
+const BID_SECONDS = 10;
+const CHOICE_SECONDS = 15;
 
 const settings = z.object({});
 
@@ -89,7 +93,7 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("accept"), offerId: amount }),
   z.object({ type: z.literal("withdraw"), offerId: amount }),
   z.object({ type: z.literal("cook"), dish }),
-  z.object({ type: z.literal("choose"), answer }),
+  z.object({ type: z.literal("choose"), id: amount, answer }),
   z.object({ type: z.literal("done") }),
 ]);
 
@@ -100,6 +104,11 @@ export interface RestaurantTypes {
   state: GameState;
   action: Action;
   view: GameView;
+}
+
+/** Only goes up when someone bids. */
+function totalBids({ auctions }: GameState): number {
+  return auctions.reduce((sum, { high }) => sum + (high ? high.money + high.garbage : 0), 0);
 }
 
 /** The first answer that is legal. */
@@ -140,7 +149,7 @@ export const restaurantGame: GameModule<RestaurantTypes> = {
   chooseBotAction,
   fallbackActions(state, player) {
     const [choice] = state.players[player]!.choices;
-    if (choice) return [{ type: "choose", answer: simpleAnswer(state, player, choice) }];
+    if (choice) return [{ type: "choose", id: choice.id, answer: simpleAnswer(state, player, choice) }];
     return [
       { type: "done" },
       { type: "fold" },
@@ -149,9 +158,29 @@ export const restaurantGame: GameModule<RestaurantTypes> = {
     ];
   },
 
-  clockSeconds: (_state, turnSeconds) => turnSeconds,
-  decisionSeconds: ({ phase, players }) =>
-    phase === "auction" || players.some(({ choices }) => choices.length > 0) ? DECISION_SECONDS : 0,
-  // Everyone acts at the same time, so there is no turn to follow.
-  midTurn: () => true,
+  clockSeconds({ phase, day }, turnSeconds) {
+    if (turnSeconds === 0) return 0;
+    if (phase === "plan" && day === 1) return Math.max(turnSeconds, MIN_FIRST_PLAN_SECONDS);
+    return phase === "powers" || phase === "auction" ? Math.min(turnSeconds, MAX_SIDE_SECONDS) : turnSeconds;
+  },
+  decisionSeconds(before, after) {
+    const isNew = after.players.some(({ choices: [choice] }, i) => {
+      return choice && choice.id !== before.players[i]!.choices[0]?.id;
+    });
+    if (isNew) return CHOICE_SECONDS;
+    return totalBids(after) > totalBids(before) ? BID_SECONDS : 0;
+  },
+  timeUpAction(state, player) {
+    const { choices, today } = state.players[player]!;
+    // A bot makes the decisions that cost nothing, and cooks what can be cooked.
+    if (choices.length > 0 || state.phase === "cook") return null;
+    if (state.phase === "auction") return { type: "fold" };
+    const needsPlace = state.phase === "plan" || (state.phase === "powers" && !today.place);
+    return needsPlace ? { type: "go", place: "supplier", want: null } : { type: "done" };
+  },
+  botPace({ phase }, people) {
+    if (!people) return 0.6;
+    // First come, first served, so people need a fair chance to read what is for sale.
+    return phase === "shop" ? 3 : 1.2;
+  },
 };

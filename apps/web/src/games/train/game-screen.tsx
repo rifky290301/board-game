@@ -9,19 +9,12 @@ import {
   type GameView,
   type Payment,
 } from "@kj/game/train";
-import { LogOutIcon, TicketIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { LanguageToggle } from "@/components/language-toggle";
+import { TicketIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { GameMenu } from "@/components/game/game-menu";
+import { Panel } from "@/components/game/panel";
 import { RulesDialog } from "./rules-dialog";
-import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useGameSounds } from "./use-game-sounds";
 import { gameClient } from "@/lib/game-client";
@@ -35,7 +28,6 @@ import { Market } from "./market";
 import { Players } from "./players";
 import { Results } from "./results";
 import { RouteDialog } from "./route-dialog";
-import { SoundToggle } from "@/components/sound-toggle";
 import { StationDialog } from "./station-dialog";
 import { StatusBar } from "./status-bar";
 import { TicketDialog } from "./ticket-dialog";
@@ -56,7 +48,6 @@ export function GameScreen({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   // Which offer or result was put aside to look at the map.
   const [minimized, setMinimized] = useState<string | null>(null);
 
@@ -114,7 +105,7 @@ export function GameScreen({
   useEffect(() => {
     if (!myTurn) return;
     const title = document.title;
-    document.title = `${t.game.yourTurn}! – ${t.appName}`;
+    document.title = `${t.game.yourTurn}! – ${t.games.train.name}`;
     return () => void (document.title = title);
   }, [myTurn, t]);
 
@@ -172,22 +163,7 @@ export function GameScreen({
     />
   );
   const menu = (
-    <div className="flex items-center">
-      <LanguageToggle />
-      <SceneToggle />
-      <SoundToggle />
-      <RulesDialog compact />
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-10"
-        aria-label={t.game.leave}
-        title={t.game.leave}
-        onClick={() => (showResults ? onLeave() : setLeaving(true))}
-      >
-        <LogOutIcon className="size-4.5" />
-      </Button>
-    </div>
+    <GameMenu rules={<RulesDialog compact />} finished={showResults} onLeave={onLeave} />
   );
 
   return (
@@ -205,7 +181,7 @@ export function GameScreen({
 
       <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:border-r lg:p-3">
         <div className="hidden lg:block">
-          <p className="text-lg leading-tight font-extrabold tracking-tight">{t.appName}</p>
+          <p className="text-lg leading-tight font-extrabold tracking-tight">{t.games.train.name}</p>
           <div className="-mx-2 mt-1">{menu}</div>
         </div>
         <Players room={room} view={game} networkOf={networkOf} onToggleNetwork={toggleNetwork} />
@@ -307,7 +283,7 @@ export function GameScreen({
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="bottom" closeLabel={t.close} className="max-h-[75dvh] gap-0 rounded-t-xl">
           <SheetHeader>
-            <SheetTitle className="font-extrabold">{t.appName}</SheetTitle>
+            <SheetTitle className="font-extrabold">{t.games.train.name}</SheetTitle>
           </SheetHeader>
           <div className="flex min-h-0 flex-col gap-3 px-4 pb-5">
             <div className="-ml-2">{menu}</div>
@@ -378,40 +354,7 @@ export function GameScreen({
           onOpenChange={(open) => setMinimized(open ? null : "results")}
         />
       )}
-      <Dialog open={leaving} onOpenChange={setLeaving}>
-        <DialogContent closeLabel={t.close}>
-          <DialogHeader>
-            <DialogTitle className="text-lg font-extrabold">{t.game.leaveTitle}</DialogTitle>
-            <DialogDescription>{t.game.leaveBody}</DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" className="h-10 px-4" onClick={() => setLeaving(false)}>
-              {t.cancel}
-            </Button>
-            <Button variant="destructive" className="h-10 px-4 font-bold" onClick={onLeave}>
-              {t.game.leaveConfirm}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </main>
-  );
-}
-
-function Panel({
-  title,
-  className = "",
-  children,
-}: {
-  title: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={`flex flex-col gap-2 ${className}`}>
-      <h2 className="text-sm font-extrabold">{title}</h2>
-      {children}
-    </section>
   );
 }
 

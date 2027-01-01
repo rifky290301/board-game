@@ -182,9 +182,6 @@ export const trainEn: TrainDictionary = {
     longestTrains: (n) => `${n} trains`,
     total: "Total",
     showMap: "Look at the map",
-    showResults: "Show results",
-    again: "Play again",
-    waitHost: (name) => `Waiting for ${name} to reopen the waiting room.`,
     failed: "failed",
     done: "completed",
   },
@@ -202,7 +199,6 @@ export const trainEn: TrainDictionary = {
     pass: (name) => `${name} passed`,
   },
   rules: {
-    title: "How to play",
     intro:
       "Collect train cards, claim routes on the map, and connect the destinations on your tickets. The most points wins.",
     turnTitle: "Choose one action each turn",

@@ -2,7 +2,7 @@
 import type { Rng } from "../../core/rng";
 import { REQUISITION_PRICE } from "./table";
 import type { Choice, GameState, LogEvent, Strike } from "../types";
-import { discardCard, discardIngredient, log, payTo, takeOut } from "./state";
+import { addChoice, discardCard, discardIngredient, log, payTo, takeOut } from "./state";
 
 type Block = Extract<Choice, { type: "block" }>;
 type Details = Pick<Extract<LogEvent, { type: "hit" }>, "ingredient" | "amount">;
@@ -15,7 +15,7 @@ export function aim(state: GameState, by: number, target: number, strike: Strike
 /** Lets the chef whose turn it is decide about a block, if they have one. */
 function ask(state: GameState, choice: Block, rng: Rng) {
   const holder = state.players[choice.saving ? choice.by : choice.target]!;
-  if (holder.cards.includes("block")) holder.choices.push(choice);
+  if (holder.cards.includes("block")) addChoice(state, holder, choice);
   else leave(state, choice, rng);
 }
 
@@ -31,7 +31,7 @@ export function answerBlock(state: GameState, player: number, choice: Block, pla
   log(state, { type: "blocked", player });
   const counter: Block = { ...choice, saving: !choice.saving };
   const holder = state.players[counter.saving ? counter.by : counter.target]!;
-  if (holder.cards.includes("block")) holder.choices.push(counter);
+  if (holder.cards.includes("block")) addChoice(state, holder, counter);
   else if (choice.saving) land(state, choice, rng);
 }
 
@@ -78,7 +78,7 @@ function hit(state: GameState, by: number, target: number, strike: Strike, rng: 
       return { amount: payTo(them, me, them.garbage * 100) };
     case "contamination":
       them.garbage++;
-      if (them.pantry.length > 0) them.choices.push({ type: "discard" });
+      if (them.pantry.length > 0) addChoice(state, them, { type: "discard" });
       return {};
     case "spiceAudit": {
       const amount = 2 * them.pantry.filter((item) => item === "magicSpice").length;

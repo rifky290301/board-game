@@ -5,6 +5,7 @@ import {
   RuleError,
   type Action,
   type ActionCard,
+  type Answer,
   type Bundle,
   type Chef,
   type Dish,
@@ -21,6 +22,10 @@ export const rng = seededRng(1);
 
 export const act = (state: GameState, player: number, action: Action) =>
   applyAction(state, player, action, rng);
+
+/** Answers whatever this player has to decide first. */
+export const answer = (state: GameState, player: number, reply: Answer) =>
+  act(state, player, { type: "choose", id: state.players[player]!.choices[0]?.id ?? 0, answer: reply });
 
 export function expectError(code: RuleErrorCode, run: () => unknown) {
   try {

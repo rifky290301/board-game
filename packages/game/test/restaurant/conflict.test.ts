@@ -4,14 +4,15 @@ import {
   powerTargets,
   REOPEN_PRICE,
   type Action,
+  type Answer,
   type CardPlay,
   type GameState,
   type PlayerState,
 } from "../../src/restaurant";
 import { mustAct } from "../../src/restaurant/engine/game";
-import { act, allDone, dish, expectError, newGame, visit } from "./helpers";
+import { act, allDone, answer, dish, expectError, newGame, visit } from "./helpers";
 
-const block = (play: boolean): Action => ({ type: "choose", answer: { type: "block", play } });
+const block = (play: boolean): Answer => ({ type: "block", play });
 const play = (state: GameState, card: CardPlay, player = 0) => act(state, player, { type: "playCard", play: card });
 
 /** A game in the planning phase, in which the first player has one card. */
@@ -77,7 +78,7 @@ describe("action cards", () => {
     let state = play(holding("contamination", { pantry: ["beef", "egg"] }), { card: "contamination", targets: [1, 2] });
     expect(state.players.map(({ garbage }) => garbage)).toEqual([0, 1, 1]);
     expect(state.players.map(({ choices }) => choices.length)).toEqual([0, 1, 0]);
-    state = act(state, 1, { type: "choose", answer: { type: "discard", ingredient: "egg" } });
+    state = answer(state, 1, { type: "discard", ingredient: "egg" });
     expect(state.players[1]!.pantry).toEqual(["beef"]);
   });
 
@@ -86,9 +87,9 @@ describe("action cards", () => {
     const shelf = state.markets.mystery.draw;
     const ingredients = [shelf[0]!, shelf[5]!];
     expectError("invalidChoice", () =>
-      act(state, 0, { type: "choose", answer: { type: "raid", ingredients: ["egg", "egg"] } }),
+      answer(state, 0, { type: "raid", ingredients: ["egg", "egg"] }),
     );
-    state = act(state, 0, { type: "choose", answer: { type: "raid", ingredients } });
+    state = answer(state, 0, { type: "raid", ingredients });
     expect(state.players[0]!.pantry).toEqual(ingredients);
     expect(state.markets.mystery.draw).toHaveLength(shelf.length - 2);
   });
@@ -152,20 +153,20 @@ describe("blocking", () => {
     expect(state.players[1]!.money).toBe(1000);
     expect(mustAct(state, 1)).toBe(true);
     expectError("chooseFirst", () => act(state, 1, { type: "go", place: "meat", want: null }));
-    const blocked = act(state, 1, block(true)).players;
+    const blocked = answer(state, 1, block(true)).players;
     expect(blocked[1]).toMatchObject({ money: 1000, cards: [], choices: [] });
-    const taken = act(state, 1, block(false)).players;
+    const taken = answer(state, 1, block(false)).players;
     expect(taken[1]).toMatchObject({ money: 500, cards: ["block"], choices: [] });
   });
 
   test("a block can be blocked, and that one too", () => {
     const start = newGame(2, { cards: ["robbery", "block"] }, { cards: ["block", "block"] });
-    const first = act(play(start, robbery), 1, block(true));
+    const first = answer(play(start, robbery), 1, block(true));
     expect(first.players[0]!.choices).toHaveLength(1);
-    expect(act(first, 0, block(false)).players[1]!.money).toBe(1000);
-    const second = act(first, 0, block(true));
-    expect(act(second, 1, block(false)).players[1]!.money).toBe(500);
-    const third = act(second, 1, block(true));
+    expect(answer(first, 0, block(false)).players[1]!.money).toBe(1000);
+    const second = answer(first, 0, block(true));
+    expect(answer(second, 1, block(false)).players[1]!.money).toBe(500);
+    const third = answer(second, 1, block(true));
     expect(third.players.map(({ money, cards }) => [money, cards.length])).toEqual([[1000, 0], [1000, 0]]);
   });
 
@@ -174,7 +175,7 @@ describe("blocking", () => {
     state = play(state, { card: "robbery", target: 2 }, 1);
     state = play(state, { card: "pickpocket", target: 2 });
     // The only card answers the first decision, so nothing is left to steal or to block with.
-    state = act(state, 2, block(true));
+    state = answer(state, 2, block(true));
     expect(state.players[2]).toMatchObject({ money: 1000, choices: [], cards: [] });
   });
 });
@@ -259,7 +260,7 @@ describe("powers", () => {
   test("the toll can be blocked", () => {
     const state = visit(game("toll", { cards: ["block"] }), "meat", "meat");
     expect(state.phase).toBe("powers");
-    const next = act(state, 1, block(true));
+    const next = answer(state, 1, block(true));
     expect(next.phase).toBe("shop");
     expect(next.players[1]!.money).toBe(1000);
   });

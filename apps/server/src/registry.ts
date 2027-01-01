@@ -1,4 +1,4 @@
-import { GAMES, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, type GameId } from "@kj/game";
+import { GAMES, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, type GameId, type GameTypes } from "@kj/game";
 import { DEFAULT_PACE, Room, RoomError, type Pace } from "./room";
 
 /** Long enough to switch apps to share the code, or to come back after lunch. */
@@ -22,7 +22,7 @@ export class RoomRegistry {
     let code: string;
     do code = randomCode();
     while (this.rooms.has(code));
-    const room: Room = new Room(code, GAMES[gameId], settings, this.pace);
+    const room: Room = new Room<GameTypes>(code, GAMES[gameId], settings, this.pace);
     this.rooms.set(code, room);
     return room;
   }

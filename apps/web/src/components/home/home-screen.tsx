@@ -1,10 +1,9 @@
 "use client";
 
-import { BOT_LEVELS, ROOM_CODE_LENGTH, type BotLevel } from "@kj/game";
-import { DEFAULT_MAP_ID, MAX_PLAYERS, type MapId } from "@kj/game/train";
+import { BOT_LEVELS, ROOM_CODE_LENGTH, type BotLevel, type GameId } from "@kj/game";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { toast } from "sonner";
 import { LanguageToggle } from "@/components/language-toggle";
 import { NameField } from "@/components/room/name-field";
@@ -12,19 +11,24 @@ import { SceneToggle } from "@/components/scene-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Board } from "@/games/train/board";
-import { MapPicker } from "@/games/train/map-picker";
-import { RulesDialog } from "@/games/train/rules-dialog";
-import { SHOWCASE } from "@/games/train/showcase";
+import { GameRules, PLAYER_LIMITS } from "@/games";
+import {
+  GameThumbnail,
+  gameWith,
+  HOME_GAMES,
+  HOME_SETTINGS,
+  HomeBotOptions,
+  HomeOptions,
+  HomeShowcase,
+  taglineOf,
+} from "@/games/home";
 import { useErrorToasts } from "@/hooks/use-error-toasts";
 import { usePlayerName } from "@/hooks/use-player-name";
 import { gameClient, useGameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
+import { savedGame } from "@/lib/storage";
 
-const SHOWCASE_SEATS = [0, 1, 2].map((color) => ({ name: "", color }));
-const NOTHING: ReadonlySet<string> = new Set();
-const EXTRA_RULES = ["tunnel", "station"] as const;
-const BOT_COUNTS = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1);
+const subscribe = () => () => {};
 
 export function HomeScreen() {
   const { t } = useI18n();
@@ -32,10 +36,13 @@ export function HomeScreen() {
   const { room, connection } = useGameClient();
   const player = usePlayerName();
   const [code, setCode] = useState("");
-  const [mapId, setMapId] = useState<MapId>(DEFAULT_MAP_ID);
+  // The server cannot know what was chosen last, so that is filled in after hydration.
+  const saved = useSyncExternalStore(subscribe, savedGame.get, () => null);
+  const [picked, setPicked] = useState<GameId | null>(null);
+  const gameId = picked ?? HOME_GAMES.find((id) => id === saved) ?? "train";
+  const [settings, setSettings] = useState(HOME_SETTINGS);
   const [bots, setBots] = useState(2);
   const [level, setLevel] = useState<BotLevel>("medium");
-  const [extraRules, setExtraRules] = useState<string[]>([]);
   /** The room we were in when the page opened; entering another one navigates. */
   const entering = useRef(false);
   useErrorToasts();
@@ -62,18 +69,21 @@ export function HomeScreen() {
     enter((name) => ({ type: "joinRoom", code, name }));
   };
 
+  const limits = PLAYER_LIMITS[gameId];
+  const botCounts = Array.from({ length: limits.max - 1 }, (_, i) => i + 1);
+  const botCount = Math.min(bots, limits.max - 1);
+
   return (
     <div className="lg:grid lg:h-dvh lg:grid-cols-[27rem_minmax(0,1fr)]">
-      <main className="flex flex-col gap-7 px-5 py-4 lg:gap-5 lg:overflow-y-auto lg:px-8">
+      <main className="flex flex-col gap-7 px-5 py-4 lg:gap-4.5 lg:overflow-y-auto lg:px-8">
         <div className="-mr-2 flex items-center justify-end">
           <LanguageToggle />
           <SceneToggle />
-          <RulesDialog />
+          <GameRules gameId={gameId} />
         </div>
-        <div>
-          <h1 className="text-[clamp(2rem,11vw,2.75rem)] leading-none font-extrabold tracking-tighter">{t.appName}</h1>
-          <p className="mt-3 text-lg leading-snug text-pretty">{t.train.maps[mapId].tagline}</p>
-        </div>
+        <h1 className="text-[clamp(2rem,11vw,2.75rem)] leading-none font-extrabold tracking-tighter">
+          {t.appName}
+        </h1>
 
         {room && (
           <Link
@@ -84,22 +94,52 @@ export function HomeScreen() {
           </Link>
         )}
 
+        <div className="flex flex-col gap-3">
+          <ToggleGroup
+            aria-label={t.home.pickGame}
+            variant="outline"
+            spacing={1}
+            className="grid w-full grid-cols-2 gap-2"
+            value={[gameId]}
+            onValueChange={([next]) => {
+              const id = HOME_GAMES.find((each) => each === next);
+              if (!id) return;
+              savedGame.set(id);
+              setPicked(id);
+            }}
+          >
+            {HOME_GAMES.map((id) => (
+              <ToggleGroupItem
+                key={id}
+                value={id}
+                className="h-auto min-w-0 flex-col items-stretch gap-1.5 rounded-xl bg-card p-1.5 text-left whitespace-normal aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                <span className="block h-20 w-full lg:h-16">
+                  <GameThumbnail gameId={id} />
+                </span>
+                <span className="px-1 pb-0.5 leading-tight">
+                  <span className="block text-base font-extrabold">{t.games[id].name}</span>
+                  <span className="block text-[13px] font-medium opacity-80">{t.games[id].kind}</span>
+                </span>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="leading-snug text-pretty">{taglineOf(gameId, settings, t)}</p>
+        </div>
+
         <NameField name={player.name} onChange={player.setName} missing={player.missing} />
 
-        <section className="flex flex-col gap-1.5">
-          <h2 className="text-sm font-semibold">{t.train.maps.title}</h2>
-          <MapPicker value={mapId} onChange={setMapId} />
-        </section>
+        <HomeOptions gameId={gameId} settings={settings} onChange={setSettings} />
 
         <section className="flex flex-col gap-3">
           <div>
             <h2 className="text-lg font-extrabold">{t.home.withFriends}</h2>
-            <p className="text-sm text-muted-foreground">{t.home.withFriendsHint}</p>
+            <p className="text-sm text-muted-foreground">{t.home.withFriendsHint(limits.min, limits.max)}</p>
           </div>
           <div className="flex gap-2">
             <Button
               className="h-12 flex-1 text-base font-bold"
-              onClick={() => enter((name) => ({ type: "createRoom", name, gameId: "train", settings: { mapId } }))}
+              onClick={() => enter((name) => ({ type: "createRoom", name, ...gameWith(gameId, settings) }))}
             >
               {t.home.createRoom}
             </Button>
@@ -135,8 +175,8 @@ export function HomeScreen() {
           </div>
           <Choice
             label={t.home.botCount}
-            options={BOT_COUNTS.map((n) => ({ value: n, text: String(n) }))}
-            value={bots}
+            options={botCounts.map((n) => ({ value: n, text: String(n) }))}
+            value={botCount}
             onChange={setBots}
           />
           <Choice
@@ -145,69 +185,28 @@ export function HomeScreen() {
             value={level}
             onChange={setLevel}
           />
-          <div className="flex items-center gap-3">
-            <span className="w-24 shrink-0 text-sm leading-tight font-semibold">{t.train.extraRules}</span>
-            <ToggleGroup
-              aria-label={t.train.extraRules}
-              multiple
-              variant="outline"
-              spacing={1}
-              className="grid flex-1 grid-cols-2"
-              value={extraRules}
-              onValueChange={setExtraRules}
-            >
-              {EXTRA_RULES.map((rule) => (
-                <ToggleGroupItem
-                  key={rule}
-                  value={rule}
-                  className="h-11 bg-card px-1 font-bold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                >
-                  {t.train[rule].name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
+          <HomeBotOptions gameId={gameId} settings={settings} onChange={setSettings} />
           <Button
             className="h-12 text-base font-bold"
             onClick={() =>
               enter((name) => ({
                 type: "playBots",
                 name,
-                bots: Array(bots).fill(level),
-                gameId: "train",
-                settings: {
-                  mapId,
-                  tunnels: extraRules.includes("tunnel"),
-                  stations: extraRules.includes("station"),
-                },
+                bots: Array<BotLevel>(botCount).fill(level),
+                ...gameWith(gameId, settings),
               }))
             }
           >
             {t.home.play}
           </Button>
-          {EXTRA_RULES.filter((rule) => extraRules.includes(rule)).map((rule) => (
-            <p key={rule} className="text-sm text-pretty text-muted-foreground">
-              <b className="text-foreground">{t.train[rule].name}.</b>{" "}
-              {rule === "tunnel" ? t.train.maps[mapId].tunnels : t.train.station.hint}
-            </p>
-          ))}
         </section>
         <p role="status" className="min-h-5 text-sm font-medium text-muted-foreground">
           {connection === "connecting" && t.loading}
           {connection === "reconnecting" && t.reconnecting}
         </p>
       </main>
-      <div className="h-[26rem] border-t lg:h-auto lg:border-t-0 lg:border-l">
-        <Board
-          key={mapId}
-          view={{ mapId, tunnels: false, stationOwners: {}, owners: SHOWCASE[mapId] }}
-          seats={SHOWCASE_SEATS}
-          claimable={NOTHING}
-          destinations={NOTHING}
-          focus={null}
-          selectedRoute={null}
-          onSelectRoute={() => {}}
-        />
+      <div className="border-t lg:min-h-0 lg:border-t-0 lg:border-l">
+        <HomeShowcase gameId={gameId} settings={settings} />
       </div>
     </div>
   );
