@@ -44,6 +44,8 @@ Bagian umum tidak tahu aturan game mana pun, dan tiap game punya foldernya sendi
 | Server   | `apps/server`                                                    | tidak ada                   |
 | Tampilan | `apps/web/src/components`, `lib`, dan `hooks`                    | `apps/web/src/games/<game>` |
 
+Kalau beberapa game dikerjakan AI agent yang berbeda pada waktu yang sama, aturannya ada di [AGENTS.md](AGENTS.md): folder kerja, file milik tiap game, dan port.
+
 Untuk menambah game:
 
 1. Buat aturannya di `packages/game/src/<game>`, dengan `module.ts` yang memenuhi `GameModule` dari `core/game.ts`.
