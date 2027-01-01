@@ -170,7 +170,7 @@ export function GameScreen({
     // Dialogs are in here too as far as React is concerned, wherever they are on the page.
     <main
       onClick={hearClick}
-      className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[15.5rem_minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]"
+      className="grid h-dvh grid-cols-[minmax(0,1fr)] overflow-x-clip grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[15.5rem_minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]"
     >
       <div className="border-b lg:col-start-2">
         <StatusBar

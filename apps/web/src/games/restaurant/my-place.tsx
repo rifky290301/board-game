@@ -32,6 +32,7 @@ import type { Dictionary } from "@/lib/i18n/id";
 import { cn } from "@/lib/utils";
 import { ChefPortrait } from "./art/chefs";
 import { House } from "./art/houses";
+import { UpgradeBadge } from "./upgrade-badge";
 
 export function bonusText(bonus: Bonus, { restaurant: r }: Dictionary): string {
   switch (bonus.type) {
@@ -198,14 +199,10 @@ export function RestaurantCard({ player, tall = false }: { player: PlayerView; t
       </div>
       <Bonuses cuisine={cuisine} level={level} points={points} />
       {upgrades.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={r.player.upgrades}>
+        <ul className="grid grid-cols-2 gap-1.5" aria-label={r.player.upgrades}>
           {upgrades.map((upgrade) => (
-            <li
-              key={upgrade}
-              className="rounded-md bg-muted px-2 py-1 text-xs font-bold"
-              title={r.upgrades[upgrade][1]}
-            >
-              {r.upgrades[upgrade][0]}
+            <li key={upgrade} className="flex min-w-0">
+              <UpgradeBadge upgrade={upgrade} />
             </li>
           ))}
         </ul>

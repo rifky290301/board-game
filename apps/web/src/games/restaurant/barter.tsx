@@ -24,8 +24,9 @@ import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { IngredientArt } from "./art/ingredients";
+import { SupplyArt } from "./art/supplies";
 import { IngredientPicker, pickable, Stepper } from "./choices";
-import { ingredientTint } from "./palette";
+import { ingredientTint, SUPPLY_COLORS, tinted } from "./palette";
 import { PlayerFace } from "./player-face";
 import { type Order } from "./table";
 import { KindMark } from "./tile";
@@ -221,7 +222,8 @@ function Side({ title, bundle }: { title: string; bundle: Bundle }) {
           </span>
         ))}
         {upgrades.map((upgrade) => (
-          <span key={upgrade} className={chip}>
+          <span key={upgrade} className={chip} style={{ background: tinted(SUPPLY_COLORS[upgrade]) }}>
+            <SupplyArt item={upgrade} className="size-6" />
             {r.upgrades[upgrade][0]}
           </span>
         ))}
@@ -468,6 +470,7 @@ function SideEditor({
           name={b.upgrades}
           options={upgrades.map((upgrade) => ({
             text: r.upgrades[upgrade][0],
+            icon: <SupplyArt item={upgrade} className="size-7" />,
             chosen: picks.upgrades.includes(upgrade),
             toggle: () => onChange({ ...picks, upgrades: toggled(picks.upgrades, upgrade) }),
           }))}
@@ -501,20 +504,21 @@ function Options({
   options,
 }: {
   name: string;
-  options: { text: string; chosen: boolean; toggle: () => void }[];
+  options: { text: string; icon?: ReactNode; chosen: boolean; toggle: () => void }[];
 }) {
   return (
     <div role="group" aria-label={name}>
       <p className="text-sm font-semibold">{name}</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
-        {options.map(({ text, chosen, toggle }, i) => (
+        {options.map(({ text, icon, chosen, toggle }, i) => (
           <button
             key={i}
             type="button"
             aria-pressed={chosen}
             onClick={toggle}
-            className={cn(pickable, "min-h-9 border bg-card px-2.5 text-[13px] font-bold")}
+            className={cn(pickable, "flex min-h-9 items-center gap-1.5 border bg-card px-2.5 text-[13px] font-bold", icon && "py-1 pl-1.5")}
           >
+            {icon}
             {text}
           </button>
         ))}

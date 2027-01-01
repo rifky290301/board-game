@@ -31,6 +31,7 @@
   --color-board: var(--board);
   --color-road: var(--road);
   --color-road-line: var(--road-line);
+  --color-aura: var(--aura);
   --color-done: var(--done);
   --color-done-soft: var(--done-soft);
   --color-ticket-back: var(--ticket-back);
@@ -45,6 +46,8 @@
   --animate-glow: glow 700ms ease-out both;
   --animate-locate: locate 900ms ease-out 3 both;
   --animate-shine: shine 6s ease-in-out infinite;
+  --animate-breathe: breathe 1.3s ease-in-out infinite alternate;
+  --animate-radiate: radiate 1.8s ease-out 6 both;
   /* In small steps instead of every frame, because each step redraws a part of the map. */
   --animate-sail: sail 150s steps(1500) infinite;
   --animate-drift: drift 260s steps(2600) infinite;
@@ -74,6 +77,24 @@
     to {
       opacity: 0;
       transform: scale(2.6);
+    }
+  }
+  @keyframes breathe {
+    from {
+      opacity: 0.35;
+    }
+  }
+  /* For something wide and low: it has to grow more in height to spread evenly. */
+  @keyframes radiate {
+    from {
+      opacity: 1;
+    }
+    60% {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.045, 2);
     }
   }
   @keyframes sail {
@@ -143,6 +164,8 @@
   --border: #d5dde7;
   --input: #aab7c6;
   --ring: #2d6fc4;
+  /* The light around what needs attention. */
+  --aura: #ffb020;
   --radius: 0.625rem;
 
   /* Completed tickets, and the back of a ticket with the ones below it. */
@@ -188,6 +211,7 @@
   --border: #2d3d5e;
   --input: #536790;
   --ring: #7fb0f5;
+  --aura: #ffc94d;
 
   --done: #23803f;
   --done-soft: #17382f;

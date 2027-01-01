@@ -6,31 +6,18 @@ import {
   DUMP_PRICE,
   upgradePrice,
   UPGRADES,
-  type Upgrade,
 } from "@kj/game/restaurant";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { IngredientArt } from "./art/ingredients";
 import { SupplyArt, type Supply } from "./art/supplies";
-import { tinted } from "./palette";
+import { SUPPLY_COLORS, tinted } from "./palette";
 import { Frame, tileButton, type StallProps } from "./stall";
 import { Tag } from "./tag";
 
-/** The books have the colours of the recipes that they are for. */
-const COLORS: Record<Upgrade | "card" | "dump" | "coffee", string> = {
-  basicBook: "#0e7c86",
-  gourmetBook: "#c27c00",
-  cooktop: "#c8392f",
-  ads: "#2b7bb5",
-  celebrity: "#7a3fb0",
-  card: "#2f4f96",
-  dump: "#2f9144",
-  coffee: "#8a5a33",
-};
-
 interface Good {
-  key: keyof typeof COLORS;
+  key: keyof typeof SUPPLY_COLORS;
   name: string;
   text: string;
   price: string;
@@ -71,7 +58,7 @@ function PriceTag({ good, active }: { good: Good; active: boolean }) {
 function GoodCard({ good, active }: { good: Good; active: boolean }) {
   const r = useI18n().t.restaurant;
   const { key, name, text, state, missing } = good;
-  const color = COLORS[key];
+  const color = SUPPLY_COLORS[key];
   const idle = active && (state === "short" || state === "none");
   return (
     <span
