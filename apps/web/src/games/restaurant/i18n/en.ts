@@ -221,8 +221,11 @@ export const restaurantEn: RestaurantDictionary = {
   own: "A dish of your region: +1 point",
 
   bonus: {
-    title: "Bonus at this many points:",
+    title: "Bonuses along the way",
     at: (points) => `${points} points`,
+    left: (points) => (points === 1 ? "1 point to go" : `${points} points to go`),
+    received: "Received",
+    active: "Active",
     money: (amount) => `Get ${amount}.`,
     relief: (amount) => `Dump 2 bags of garbage, or get ${amount}.`,
     upgrade: (name, amount) => `${name} for free. Already have it? Get ${amount}.`,

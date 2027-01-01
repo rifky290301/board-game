@@ -259,8 +259,11 @@ export const restaurantId = {
   own: "Masakan daerahmu: +1 poin",
 
   bonus: {
-    title: "Bonus saat mencapai poin:",
+    title: "Bonus saat mencapai poin",
     at: (points: number) => `${points} poin`,
+    left: (points: number) => `${points} poin lagi`,
+    received: "Didapat",
+    active: "Aktif",
     money: (amount: string) => `Dapat ${amount}.`,
     relief: (amount: string) => `Buang 2 sampah, atau dapat ${amount}.`,
     upgrade: (name: string, amount: string) => `Gratis ${name}. Sudah punya? Dapat ${amount}.`,

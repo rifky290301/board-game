@@ -9,7 +9,7 @@ import { ChefCard, RestaurantCard } from "./my-place";
 /** Introduces the restaurant and the chef that you were dealt. */
 export function IntroDialog({ player, onClose }: { player: PlayerView; onClose: () => void }) {
   const { t } = useI18n();
-  const { intro, bonus } = t.restaurant;
+  const { intro } = t.restaurant;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent closeLabel={t.close} className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-w-md">
@@ -24,7 +24,7 @@ export function IntroDialog({ player, onClose }: { player: PlayerView; onClose: 
             <ChefCard chef={player.chef} />
           </section>
         </div>
-        <Button className="h-12 shrink-0 text-base font-bold" onClick={onClose} title={bonus.title}>
+        <Button className="h-12 shrink-0 text-base font-bold" onClick={onClose}>
           {intro.start}
         </Button>
       </DialogContent>

@@ -7,15 +7,28 @@ import {
   type Bonus,
   type Chef,
   type Cuisine,
+  type Perk,
   type PlayerView,
 } from "@kj/game/restaurant";
-import { CheckIcon } from "lucide-react";
+import {
+  CheckIcon,
+  LayersIcon,
+  PackageIcon,
+  SoupIcon,
+  StarIcon,
+  TagIcon,
+  Trash2Icon,
+  Undo2Icon,
+  WalletIcon,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/id";
 import { cn } from "@/lib/utils";
 import { ChefPortrait } from "./art/chefs";
 import { House } from "./art/houses";
+import { UPGRADE_ICONS } from "./stall";
 
 export function bonusText(bonus: Bonus, { restaurant: r }: Dictionary): string {
   switch (bonus.type) {
@@ -49,35 +62,109 @@ export function ChefCard({ chef, children }: { chef: Chef; children?: ReactNode 
   );
 }
 
-/** What a restaurant gets along the way, and what it already has. */
-export function Bonuses({ cuisine, level }: { cuisine: Cuisine; level: number }) {
+const BONUS_ICONS: Record<Exclude<Bonus["type"], "upgrade" | "perk">, LucideIcon> = {
+  money: WalletIcon,
+  relief: Trash2Icon,
+  cards: LayersIcon,
+  shelves: PackageIcon,
+};
+
+const PERK_ICONS: Record<Perk, LucideIcon> = {
+  lessGarbage: Trash2Icon,
+  dumpAnywhere: Trash2Icon,
+  basicPoint: SoupIcon,
+  gourmetPoint: StarIcon,
+  dishMoney: WalletIcon,
+  keepIngredient: Undo2Icon,
+  cheapPrepared: TagIcon,
+  cheapMeat: TagIcon,
+  cheapMystery: TagIcon,
+};
+
+function bonusIcon(bonus: Bonus): LucideIcon {
+  if (bonus.type === "upgrade") return UPGRADE_ICONS[bonus.upgrade];
+  return bonus.type === "perk" ? PERK_ICONS[bonus.perk] : BONUS_ICONS[bonus.type];
+}
+
+/**
+ * The bonuses of a restaurant as steps, with a line that fills up on the way to the next.
+ * Points can be lost again but a bonus cannot, so `level` says which ones are reached.
+ */
+export function Bonuses({ cuisine, level, points }: { cuisine: Cuisine; level: number; points: number }) {
   const { t } = useI18n();
   const r = t.restaurant;
   return (
     <div>
-    <h4 className="mb-1.5 text-[13px] text-muted-foreground">{r.bonus.title}</h4>
-    <ol className="flex flex-col gap-1 text-[13px] leading-snug">
-      {RESTAURANTS[cuisine].levels.map((bonus, i) => {
-        const reached = i < level;
-        return (
-          <li key={i} className="flex gap-2">
-            <span
-              className={cn(
-                "grid h-5 w-7 shrink-0 place-items-center rounded-md text-xs font-extrabold tabular-nums",
-                reached ? "bg-done text-white" : "bg-input/45",
-              )}
-              title={r.bonus.at(LEVELS[i]!)}
+      <h4 className="mb-2.5 text-[13px] text-muted-foreground">{r.bonus.title}</h4>
+      <ol className="text-[13px] leading-snug">
+        {RESTAURANTS[cuisine].levels.map((bonus, i, { length }) => {
+          const Icon = bonusIcon(bonus);
+          const at = LEVELS[i]!;
+          const reached = i < level;
+          const next = i === level;
+          const until = LEVELS[i + 1];
+          const way = until && reached ? (i + 1 < level ? 1 : Math.max(0, (points - at) / (until - at))) : 0;
+          return (
+            <li
+              key={at}
+              aria-current={next ? "step" : undefined}
+              className={cn("relative flex gap-3", i < length - 1 && "pb-3.5")}
             >
-              {reached ? <CheckIcon className="size-3.5" strokeWidth={3.5} aria-hidden /> : LEVELS[i]}
-              <span className="sr-only">{r.bonus.at(LEVELS[i]!)}</span>
-            </span>
-            <span className={cn(reached && bonus.type !== "perk" && "text-muted-foreground")}>
-              {bonusText(bonus, t)}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+              {i < length - 1 && (
+                <span
+                  className="absolute top-9 bottom-0 left-[1.03125rem] w-[3px] overflow-hidden bg-input/45"
+                  aria-hidden
+                >
+                  <span
+                    className="block w-full bg-done transition-[height] duration-700 motion-reduce:transition-none"
+                    style={{ height: `${way * 100}%` }}
+                  />
+                </span>
+              )}
+              <span
+                className={cn(
+                  "relative grid size-9 shrink-0 place-items-center rounded-full border-[3px] transition-colors duration-700 motion-reduce:transition-none",
+                  reached && "border-done bg-done text-white",
+                  next && "border-primary bg-card",
+                  !reached && !next && "border-transparent bg-input/45 text-muted-foreground",
+                )}
+                aria-hidden
+              >
+                <Icon className="size-4" strokeWidth={2.25} />
+                {reached && (
+                  <span className="absolute -right-1.5 -bottom-1 grid size-4.5 place-items-center rounded-full border-2 border-done bg-card text-foreground">
+                    <CheckIcon className="size-2.5" strokeWidth={4.5} />
+                  </span>
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className={cn("text-sm font-extrabold", !reached && !next && "text-muted-foreground")}>
+                    {r.bonus.at(at)}
+                  </span>
+                  {(reached || next) && (
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[11px] leading-tight font-bold",
+                        reached ? "bg-done text-white" : "bg-primary text-primary-foreground",
+                      )}
+                    >
+                      {next
+                        ? r.bonus.left(at - points)
+                        : bonus.type === "perk"
+                          ? r.bonus.active
+                          : r.bonus.received}
+                    </span>
+                  )}
+                </p>
+                <p className={cn("text-pretty", !next && !(reached && bonus.type === "perk") && "text-muted-foreground")}>
+                  {bonusText(bonus, t)}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -85,7 +172,7 @@ export function Bonuses({ cuisine, level }: { cuisine: Cuisine; level: number })
 export function RestaurantCard({ player, tall = false }: { player: PlayerView; tall?: boolean }) {
   const { t } = useI18n();
   const r = t.restaurant;
-  const { cuisine, level, upgrades } = player;
+  const { cuisine, level, points, upgrades } = player;
   return (
     <div className="flex flex-col gap-2.5">
       <div className={cn("flex items-center gap-3", tall && "flex-col items-stretch gap-2")}>
@@ -98,7 +185,7 @@ export function RestaurantCard({ player, tall = false }: { player: PlayerView; t
           <p className="text-[13px] text-muted-foreground">{r.cuisines[cuisine]}</p>
         </div>
       </div>
-      <Bonuses cuisine={cuisine} level={level} />
+      <Bonuses cuisine={cuisine} level={level} points={points} />
       {upgrades.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={r.player.upgrades}>
           {upgrades.map((upgrade) => (

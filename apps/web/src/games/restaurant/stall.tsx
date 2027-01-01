@@ -314,7 +314,7 @@ function Stockroom({
   );
 }
 
-const UPGRADE_ICONS: Record<(typeof UPGRADES)[number], LucideIcon> = {
+export const UPGRADE_ICONS: Record<(typeof UPGRADES)[number], LucideIcon> = {
   basicBook: BookOpenIcon,
   gourmetBook: BookOpenIcon,
   cooktop: CookingPotIcon,
