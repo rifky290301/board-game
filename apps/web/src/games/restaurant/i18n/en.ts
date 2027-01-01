@@ -205,6 +205,7 @@ export const restaurantEn: RestaurantDictionary = {
     recycling: ["Recycling", "Dump up to 3 bags of garbage and get Rp100k for each."],
   },
   phases: {
+    chefs: "Choose your chef",
     plan: "Choose where to go",
     powers: "Chef powers",
     auction: "Auction",
@@ -265,6 +266,7 @@ export const restaurantEn: RestaurantDictionary = {
   },
 
   status: {
+    chefsHint: "One of these two chefs will run your kitchen.",
     planHint: "Tap an ingredient or a place.",
     planned: (place) => `You are going to: ${place}.`,
     roadblocked: "Your road is closed. You cannot shop today.",
@@ -451,9 +453,11 @@ export const restaurantEn: RestaurantDictionary = {
 
   intro: {
     title: "Welcome, boss!",
-    body: "This is your restaurant and your chef. The first to reach 20 points wins.",
-    start: "See the markets",
-    chef: "Your chef",
+    body: (restaurant) => `Choose the chef who will run ${restaurant}. The first to reach 20 points wins.`,
+    pick: "Choose a chef",
+    choose: (chef) => `Choose ${chef}`,
+    everyone: "Everybody's chef",
+    none: "No chef chosen yet.",
   },
 
   player: {
@@ -477,6 +481,7 @@ export const restaurantEn: RestaurantDictionary = {
   },
 
   log: {
+    chef: (name, chef) => `${name} chose ${chef}`,
     day: (n) => `Day ${n} begins`,
     power: (name, chef) => `${name} uses the power of ${chef}`,
     card: (name, card) => `${name} plays ${card}`,
@@ -539,6 +544,7 @@ export const restaurantEn: RestaurantDictionary = {
     barter:
       "Ingredients, money, garbage, recipes, upgrades and action cards can be traded. Make an offer to one chef or to everyone. Bots cannot barter yet.",
     chefsTitle: "All the chefs",
+    chefs: "At the start of the game, every player chooses one of two chefs. Nobody sees the others' choice until everyone has chosen.",
     endTitle: "End of the game",
     end: "The day on which someone reaches 20 points is finished first. Most points wins. If that is a tie, the most special dishes decide, then the most money.",
   },

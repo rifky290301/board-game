@@ -42,6 +42,7 @@ class GameClient {
   private state = INITIAL;
   private listeners = new Set<() => void>();
   private errorListeners = new Set<(code: ErrorCode) => void>();
+  private actListeners = new Set<(action: ActionOf<GameId>) => void>();
   private socket: WebSocket | null = null;
   private queue: ClientMessage[] = [];
   private seat: { code: string; token: string } | null = null;
@@ -61,6 +62,12 @@ class GameClient {
     return () => void this.errorListeners.delete(listener);
   }
 
+  /** Called for everything that this player does in a game, before the server has answered. */
+  onAct(listener: (action: ActionOf<GameId>) => void) {
+    this.actListeners.add(listener);
+    return () => void this.actListeners.delete(listener);
+  }
+
   send(message: ClientMessage) {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(message));
@@ -73,7 +80,12 @@ class GameClient {
 
   act(action: ActionOf<GameId>) {
     const turn = this.state.room?.game?.turn;
-    if (turn !== undefined) this.send({ type: "action", turn, action });
+    if (turn === undefined) return;
+    const online = this.socket?.readyState === WebSocket.OPEN;
+    this.send({ type: "action", turn, action });
+    // Without a connection it is lost, so it should not seem to have worked.
+    if (!online) return;
+    for (const listener of this.actListeners) listener(action);
   }
 
   /** Returns to a seat remembered on this device. False when there is none. */

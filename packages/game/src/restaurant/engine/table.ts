@@ -18,6 +18,8 @@ export const SWAP_PRICE = 100;
 export const REQUISITION_PRICE = 100;
 export const MAX_OFFERS = 3;
 export const BOOK_CHOICES = 4;
+/** How many chefs everyone can choose from. There are enough for a full table. */
+export const CHEF_OPTIONS = 2;
 
 export function hasPerk(player: PublicPlayer, perk: Perk): boolean {
   return RESTAURANTS[player.cuisine].levels

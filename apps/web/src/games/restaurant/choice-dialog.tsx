@@ -13,7 +13,7 @@ import { IngredientPicker, pickable } from "./choices";
 import { RecipeCard } from "./recipe-card";
 import { ordersOf } from "./table";
 
-/** A decision that the game is waiting for. It can be put aside to look at the table first. */
+/** A decision during the game. It can be put aside to look at the table first. */
 export function ChoiceDialog({
   choice,
   view,
@@ -21,7 +21,8 @@ export function ChoiceDialog({
   open,
   onOpenChange,
 }: {
-  choice: PendingChoice;
+  /** Choosing a chef has a dialog of its own. */
+  choice: Exclude<PendingChoice, { type: "chef" }>;
   view: GameView;
   seats: SeatView[];
   open: boolean;

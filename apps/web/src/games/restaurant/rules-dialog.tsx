@@ -53,7 +53,7 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
       <Section title={rules.barterTitle} text={rules.barter} />
       <Section title={rules.cardsTitle} text={rules.cards} />
       <Section title={rules.endTitle} text={rules.end} />
-      <Section title={rules.chefsTitle}>
+      <Section title={rules.chefsTitle} text={rules.chefs}>
         <ul className="mt-2 flex flex-col gap-3">
           {CHEF_IDS.map((chef) => (
             <li key={chef}>

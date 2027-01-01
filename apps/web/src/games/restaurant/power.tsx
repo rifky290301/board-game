@@ -145,7 +145,7 @@ export function PowerDialog({
       );
       break;
   }
-  if (!body) return null;
+  if (!body || !chef) return null;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent closeLabel={t.close} className="max-h-[85dvh] overflow-y-auto sm:max-w-md">

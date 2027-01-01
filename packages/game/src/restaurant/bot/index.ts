@@ -4,6 +4,7 @@
  */
 import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
+import type { Chef } from "../data/chefs";
 import { COPIES, INGREDIENTS, MARKET_INFO, marketOf, MARKETS, stockOf, type Ingredient, type Market } from "../data/ingredients";
 import { getRecipe, RECIPE_KINDS, RECIPES, type Recipe, type RecipeKind } from "../data/recipes";
 import { UPGRADE_PRICES, type Upgrade } from "../data/restaurants";
@@ -48,6 +49,9 @@ export function chooseBotAction(view: GameView, level: BotLevel, rng: Rng): Acti
   const { choice } = view.you;
   if (choice) return { type: "choose", id: choice.id, answer: answerChoice(view, style, rng) };
   switch (view.phase) {
+    case "chefs":
+    case "finished":
+      return { type: "done" };
     case "plan":
       return planDay(view, style, rng);
     case "powers": {
@@ -60,8 +64,6 @@ export function chooseBotAction(view: GameView, level: BotLevel, rng: Rng): Acti
       return shop(view, style);
     case "cook":
       return cookBest(view, style);
-    case "finished":
-      return { type: "done" };
   }
 }
 
@@ -277,6 +279,16 @@ function mostExpensive(items: Ingredient[]): Ingredient | null {
 
 // ---------------------------------------------------------------- choices
 
+/** The chefs whose power works without a decision, so that it is not wasted on a bot. */
+const EASY_CHEFS: readonly Chef[] = [
+  "surcharge",
+  "meatForVegetables",
+  "vegetablesForMeat",
+  "blockCounters",
+  "butcher",
+  "toll",
+];
+
 function answerChoice(view: GameView, style: Style, rng: Rng): Answer {
   const { choice, raid, index } = view.you;
   const me = view.players[index]!;
@@ -284,6 +296,13 @@ function answerChoice(view: GameView, style: Style, rng: Rng): Answer {
     [...items].sort((a, b) => value(b) - value(a));
 
   switch (choice!.type) {
+    case "chef": {
+      // The noise is what makes some bots choose badly.
+      const values = new Map(
+        choice!.options.map((chef) => [chef, (EASY_CHEFS.includes(chef) ? 1 : 0) + rng() * (style.noise + 0.5)]),
+      );
+      return { type: "chef", chef: best(choice!.options, (chef) => values.get(chef)!)[0]! };
+    }
     case "block":
       return { type: "block", play: true };
     case "discard": {

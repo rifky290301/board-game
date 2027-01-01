@@ -6,8 +6,8 @@ import {
   CHEFS,
   powerTargets,
   type ActionCard,
+  type Chef,
   type GameView,
-  type PendingChoice,
   type Plan,
 } from "@kj/game/restaurant";
 import { LayersIcon } from "lucide-react";
@@ -22,13 +22,15 @@ import { cn } from "@/lib/utils";
 import { CardLine } from "./action-card";
 import { Activity } from "./activity";
 import { ChefPortrait } from "./art/chefs";
+import { House } from "./art/houses";
 import { Auctions } from "./auction-panel";
 import { Board } from "./board";
 import { Barter, OfferDialog, type OfferDraft } from "./barter";
 import { CardDialog } from "./card-dialog";
+import { ChefDialog } from "./chef-dialog";
+import { ChefsRow } from "./chefs-row";
 import { ChoiceDialog } from "./choice-dialog";
 import { ClosedNotice, CookDialog, CookPanel } from "./cook";
-import { IntroDialog } from "./intro-dialog";
 import { ChefCard, RestaurantCard } from "./my-place";
 import { Pantry } from "./pantry";
 import { PlayerDialog } from "./player-dialog";
@@ -70,11 +72,10 @@ export function GameScreen({
   const [looking, setLooking] = useState<number | null>(null);
   const [offer, setOffer] = useState<OfferDraft | null>(null);
   const [cooking, setCooking] = useState<Order | null>(null);
-  const [welcomed, setWelcomed] = useState(false);
   /** The choice or the results that were put aside to look at the table. */
   const [minimized, setMinimized] = useState<number | "results" | null>(null);
 
-  useGameSounds(view, seats[index]!.autoplay);
+  const hearClick = useGameSounds(view, seats[index]!.autoplay);
   useNotices(view, seats);
 
   const yours = isAwaited(view, index);
@@ -142,16 +143,21 @@ export function GameScreen({
     );
   const myPlace = (
     <div className="flex flex-col gap-4">
-      <ChefCard chef={me.chef}>
-        <PowerButton
-          view={view}
-          enabled={usesPower}
-          onUse={() => {
-            setSheet(null);
-            setPower(true);
-          }}
-        />
-      </ChefCard>
+      {me.chef ? (
+        <ChefCard chef={me.chef}>
+          <PowerButton
+            view={view}
+            chef={me.chef}
+            enabled={usesPower}
+            onUse={() => {
+              setSheet(null);
+              setPower(true);
+            }}
+          />
+        </ChefCard>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">{r.intro.none}</p>
+      )}
       <RestaurantCard player={me} />
     </div>
   );
@@ -161,7 +167,11 @@ export function GameScreen({
   };
 
   return (
-    <main className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[15.5rem_minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]">
+    // Dialogs are in here too as far as React is concerned, wherever they are on the page.
+    <main
+      onClick={hearClick}
+      className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[15.5rem_minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]"
+    >
       <div className="border-b lg:col-start-2">
         <StatusBar
           room={room}
@@ -193,6 +203,9 @@ export function GameScreen({
           news={
             <>
               <ClosedNotice view={view} seats={seats} />
+              {view.day === 1 && view.phase === "plan" && (
+                <ChefsRow view={view} seats={seats} onLook={setLooking} />
+              )}
               {view.day === 1 && view.phase === "plan" && choosing && (
                 <p className="rounded-xl bg-card px-3 py-2 text-[13px] text-pretty">{r.plan.wantHint}</p>
               )}
@@ -230,11 +243,15 @@ export function GameScreen({
         <div className="flex gap-1.5 lg:w-72 lg:shrink-0">
           <button
             type="button"
-            aria-label={`${r.screen.myPlace}: ${CHEFS[me.chef]}`}
+            aria-label={me.chef ? `${r.screen.myPlace}: ${CHEFS[me.chef]}` : r.screen.myPlace}
             onClick={() => setSheet("place")}
             className="relative size-12 shrink-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring lg:hidden"
           >
-            <ChefPortrait chef={me.chef} className="size-full rounded-lg" />
+            {me.chef ? (
+              <ChefPortrait chef={me.chef} className="size-full rounded-lg" />
+            ) : (
+              <House cuisine={me.cuisine} className="size-full rounded-lg" />
+            )}
             {usesPower && (
               <span className="absolute -top-1 -right-1 size-3.5 rounded-full bg-done ring-2 ring-background" />
             )}
@@ -248,7 +265,13 @@ export function GameScreen({
             <LayersIcon className="size-4.5" />
             {view.you.cards.length}
           </Button>
-          <PrimaryAction view={view} plan={plan} choosing={choosing} mustDecide={mustDecide} />
+          <PrimaryAction
+            view={view}
+            plan={plan}
+            choosing={choosing}
+            mustDecide={mustDecide}
+            onChooseChef={() => setMinimized(null)}
+          />
         </div>
       </section>
 
@@ -298,13 +321,18 @@ export function GameScreen({
       {cooking && view.phase === "cook" && (
         <CookDialog view={view} seats={seats} order={cooking} onClose={() => setCooking(null)} />
       )}
-      {view.phase === "plan" && view.day === 1 && choosing && !welcomed && (
-        <IntroDialog player={me} onClose={() => setWelcomed(true)} />
+      {choice?.type === "chef" && (
+        <ChefDialog
+          choice={choice}
+          view={view}
+          open={minimized !== choice.id}
+          onOpenChange={(open) => setMinimized(open ? null : choice.id)}
+        />
       )}
-      {choice && (
+      {choice && choice.type !== "chef" && (
         <ChoiceDialog
           key={choice.id}
-          choice={choice satisfies PendingChoice}
+          choice={choice}
           view={view}
           seats={seats}
           open={minimized !== choice.id}
@@ -325,20 +353,30 @@ export function GameScreen({
 }
 
 /** Uses the power of your chef, or says why that is not possible now. */
-function PowerButton({ view, enabled, onUse }: { view: GameView; enabled: boolean; onUse: () => void }) {
+function PowerButton({
+  view,
+  chef,
+  enabled,
+  onUse,
+}: {
+  view: GameView;
+  chef: Chef;
+  enabled: boolean;
+  onUse: () => void;
+}) {
   const { t } = useI18n();
   const r = t.restaurant;
   const me = view.players[view.you.index]!;
-  const action = r.powerActions[me.chef];
+  const action = r.powerActions[chef];
   // Powers that always work, and those that the day waits for, have no button here.
-  if (!action || me.chef === "evict" || me.chef === "swap") return null;
+  if (!action || chef === "evict" || chef === "swap") return null;
   if (me.today.powerUsed) {
     return <p className="mt-1 text-xs font-semibold text-muted-foreground">{r.powersPanel.used}</p>;
   }
   return (
     <Button className="mt-2 h-9 px-3 font-bold" disabled={!enabled} onClick={onUse}>
       {action}
-      {me.chef === "blackMarket" && `, ${r.money(cardPrice(view, view.you.index))}`}
+      {chef === "blackMarket" && `, ${r.money(cardPrice(view, view.you.index))}`}
     </Button>
   );
 }
@@ -349,11 +387,13 @@ function PrimaryAction({
   plan,
   choosing,
   mustDecide,
+  onChooseChef,
 }: {
   view: GameView;
   plan: Plan | null;
   choosing: boolean;
   mustDecide: boolean;
+  onChooseChef: () => void;
 }): ReactNode {
   const { t } = useI18n();
   const r = t.restaurant;
@@ -385,6 +425,9 @@ function PrimaryAction({
     text = me.today.cooked.length > 0 ? r.cook.finish : r.cook.skip;
     act = done;
     quiet = true;
+  } else if (view.phase === "chefs") {
+    text = me.chef ? r.shop.doneAlready : r.intro.pick;
+    act = view.you.choice ? onChooseChef : null;
   } else if (view.phase === "finished") {
     text = t.game.finished;
   } else if (view.phase === "auction" && isAwaited(view, view.you.index)) {

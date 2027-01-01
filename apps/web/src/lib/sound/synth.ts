@@ -55,6 +55,22 @@ function hiss(
   }
 }
 
+/** One voice whose pitch moves: a squeak, a whistle or a pop. */
+function glide(
+  out: Wave,
+  { at, seconds, level, hz }: { at: number; seconds: number; level: Shape; hz: Shape },
+) {
+  const start = Math.round(at * RATE);
+  const length = Math.round(seconds * RATE);
+  let phase = 0;
+  for (let i = 0; i < length && start + i < out.length; i++) {
+    const progress = i / length;
+    phase += (2 * Math.PI * hz(progress)) / RATE;
+    // A little of the octave above makes it less of a test tone.
+    out[start + i] += level(progress) * (Math.sin(phase) + 0.25 * Math.sin(2 * phase));
+  }
+}
+
 /** A chord of air horns. They start a little flat, as real ones do until the air is up. */
 function horn(out: Wave, random: Random, seconds: number, notes: number[]) {
   const size = 2048;
@@ -124,11 +140,21 @@ function rough(random: Random, steps: number): Shape {
   };
 }
 
+/** Louder and softer again, without a click at either end. */
+const swell: Shape = (p) => Math.sin(Math.PI * p);
+
 const bell = (hz: number, seconds: number): Partial[] => [
   [hz, 1, seconds],
   [hz * 2.003, 0.32, seconds * 0.55],
   [hz * 3.01, 0.14, seconds * 0.3],
   [hz * 5.4, 0.07, seconds * 0.1],
+];
+
+/** A block of wood, or a knock on a table. */
+const wood = (hz: number): Partial[] => [
+  [hz, 1, 0.03],
+  [hz * 2.42, 0.4, 0.014],
+  [hz * 0.5, 0.35, 0.026],
 ];
 
 /** A chord that suits both the short and the long horn: E flat major. */
@@ -297,6 +323,221 @@ const RECIPES = {
         const hz = 2600 + random() * 5200;
         hiss(out, random, { at, seconds: 0.003 + random() * 0.007, level: (p) => level * fade(3)(p), hz: () => hz, q: 1.8 });
       }
+    },
+  },
+  /** A finger on a button. */
+  tap: {
+    seconds: 0.09,
+    peak: 0.16,
+    takes: 3,
+    make(out, random) {
+      const pitch = 0.94 + random() * 0.12;
+      strike(out, 0, 1, [[620 * pitch, 1, 0.012], [1480 * pitch, 0.3, 0.006]]);
+      hiss(out, random, { at: 0, seconds: 0.01, level: (p) => 0.4 * fade(3)(p), hz: () => 2600 });
+    },
+  },
+  /** Something is picked out of several. */
+  pop: {
+    seconds: 0.16,
+    peak: 0.34,
+    make(out) {
+      glide(out, { at: 0, seconds: 0.1, level: (p) => Math.min(1, p / 0.06) * fade(1.6)(p), hz: between(360, 980) });
+    },
+  },
+  /** That was everything: two knocks, going up. */
+  ready: {
+    seconds: 0.3,
+    peak: 0.38,
+    make(out) {
+      strike(out, 0, 0.75, wood(660));
+      strike(out, 0.1, 1, wood(990));
+    },
+  },
+  /** Not now, or no longer: two soft notes, going down. */
+  back: {
+    seconds: 0.5,
+    peak: 0.3,
+    make(out) {
+      const note = (hz: number): Partial[] => [[hz, 1, 0.1], [hz * 2, 0.3, 0.05]];
+      strike(out, 0, 0.9, note(440));
+      strike(out, 0.11, 1, note(329.6));
+    },
+  },
+  /** That is not allowed. */
+  refused: {
+    seconds: 0.34,
+    peak: 0.36,
+    make(out) {
+      const buzz: Shape = (p) => Math.min(1, p / 0.08) * Math.min(1, (1 - p) / 0.2);
+      for (const at of [0, 0.15]) {
+        for (const [hz, level] of [[147, 1], [294, 0.5], [441, 0.35], [735, 0.18]] as const) {
+          glide(out, { at, seconds: 0.11, level: (p) => level * buzz(p), hz: () => hz });
+        }
+      }
+    },
+  },
+  /** Three steps on the way to the market. */
+  steps: {
+    seconds: 0.72,
+    peak: 0.42,
+    takes: 2,
+    make(out, random) {
+      for (const [at, level] of [[0, 0.7], [0.22, 0.85], [0.44, 1]] as const) {
+        const pitch = 0.92 + random() * 0.16;
+        strike(out, at, level, [[105 * pitch, 1, 0.035], [215 * pitch, 0.5, 0.02]]);
+        hiss(out, random, { at, seconds: 0.03, level: (p) => 0.8 * level * fade(3)(p), hz: () => 900 * pitch });
+        // The sole rolls off over the gravel.
+        hiss(out, random, { at: at + 0.045, seconds: 0.09, level: (p) => 0.45 * level * swell(p), hz: () => 3100 * pitch, q: 0.5 });
+      }
+    },
+  },
+  /** One bid: a block of wood that carries across the room. */
+  bid: {
+    seconds: 0.3,
+    peak: 0.45,
+    takes: 2,
+    make(out, random) {
+      strike(out, 0, 1, wood(1180 * (0.97 + random() * 0.06)));
+      hall(out, 0.25);
+    },
+  },
+  /** Sold: the hammer comes down twice. */
+  gavel: {
+    seconds: 0.75,
+    peak: 0.6,
+    make(out, random) {
+      for (const [at, level] of [[0, 0.75], [0.2, 1]] as const) {
+        strike(out, at, level, [[250, 1, 0.05], [540, 0.7, 0.035], [1210, 0.4, 0.018], [2350, 0.2, 0.01]]);
+        hiss(out, random, { at, seconds: 0.02, level: (p) => level * fade(4)(p), hz: () => 2000 });
+      }
+      hall(out, 0.35);
+    },
+  },
+  /** An offer flies across the table. */
+  whoosh: {
+    seconds: 0.36,
+    peak: 0.36,
+    takes: 2,
+    make(out, random) {
+      const pitch = 0.92 + random() * 0.16;
+      hiss(out, random, { at: 0, seconds: 0.33, level: (p) => swell(p ** 0.7), hz: between(700 * pitch, 3800 * pitch), q: 2.2 });
+    },
+  },
+  /** Agreed: two notes that belong together. */
+  deal: {
+    seconds: 0.9,
+    peak: 0.42,
+    make(out) {
+      strike(out, 0, 0.8, bell(784, 0.16));
+      strike(out, 0.12, 1, bell(1174.7, 0.26));
+      hall(out, 0.2);
+    },
+  },
+  /** Somebody digs in a box in the stockroom. */
+  box: {
+    seconds: 0.5,
+    peak: 0.45,
+    takes: 3,
+    make(out, random) {
+      const catches = rough(random, 9);
+      hiss(out, random, { at: 0, seconds: 0.3, level: (p) => 0.9 * catches(p) * swell(p), hz: between(700, 1500), q: 0.8 });
+      for (const at of [0.05, 0.17, 0.33]) {
+        const pitch = 0.85 + random() * 0.3;
+        strike(out, at, at > 0.3 ? 1 : 0.5, [[128 * pitch, 1, 0.045], [290 * pitch, 0.5, 0.025]]);
+      }
+    },
+  },
+  /** Something new is put up in the restaurant. */
+  hammer: {
+    seconds: 1.1,
+    peak: 0.5,
+    make(out, random) {
+      for (const [at, level] of [[0, 0.8], [0.16, 1]] as const) {
+        strike(out, at, level, [[330, 0.8, 0.03], [1890, 0.5, 0.05], [3270, 0.3, 0.035], [5100, 0.15, 0.02]]);
+        hiss(out, random, { at, seconds: 0.015, level: (p) => level * fade(3)(p), hz: () => 3000 });
+      }
+      [1318.5, 1568, 2093].forEach((hz, i) => strike(out, 0.36 + i * 0.07, 0.35, bell(hz, 0.16)));
+      hall(out, 0.2);
+    },
+  },
+  /** A bag goes into the bin, and the lid follows. */
+  trash: {
+    seconds: 0.72,
+    peak: 0.48,
+    takes: 2,
+    make(out, random) {
+      const catches = rough(random, 16);
+      hiss(out, random, { at: 0, seconds: 0.24, level: (p) => 0.7 * catches(p) * swell(p), hz: between(3600, 2200), q: 0.7 });
+      strike(out, 0.24, 0.9, [[92, 1, 0.05], [180, 0.6, 0.03]]);
+      strike(out, 0.4, 0.55, [[410, 1, 0.07], [873, 0.7, 0.06], [1510, 0.5, 0.045], [2660, 0.3, 0.03]]);
+      hiss(out, random, { at: 0.4, seconds: 0.03, level: (p) => 0.6 * fade(3)(p), hz: () => 2600 });
+    },
+  },
+  /** Rats. */
+  squeak: {
+    seconds: 0.46,
+    peak: 0.28,
+    takes: 2,
+    make(out, random) {
+      for (const at of [0, 0.13, 0.29]) {
+        const hz = 2350 * (0.9 + random() * 0.25);
+        glide(out, { at, seconds: 0.08, level: swell, hz: (p) => hz * (1 + 0.28 * Math.sin(Math.PI * p)) });
+      }
+    },
+  },
+  /** The roller door of a shop. */
+  shutter: {
+    seconds: 0.95,
+    peak: 0.45,
+    make(out, random) {
+      for (let i = 0; i < 15; i++) {
+        const at = 0.7 * (i / 15) ** 0.85;
+        const pitch = 0.9 + random() * 0.2;
+        strike(out, at, 0.35 + random() * 0.25, [[310 * pitch, 1, 0.02], [1240 * pitch, 0.6, 0.018], [2780 * pitch, 0.4, 0.012]]);
+      }
+      hiss(out, random, { at: 0, seconds: 0.72, level: (p) => 0.35 * swell(p), hz: between(1100, 1900), q: 0.6 });
+      strike(out, 0.74, 1, [[84, 1, 0.07], [170, 0.7, 0.045], [620, 0.3, 0.03]]);
+    },
+  },
+  /** A chef shows what they can do. */
+  power: {
+    seconds: 1,
+    peak: 0.44,
+    make(out, random) {
+      hiss(out, random, { at: 0, seconds: 0.3, level: (p) => 0.5 * p ** 1.5 * Math.min(1, (1 - p) / 0.1), hz: between(900, 6000), q: 1.6 });
+      glide(out, { at: 0, seconds: 0.28, level: (p) => 0.4 * swell(p), hz: between(260, 780) });
+      strike(out, 0.27, 0.8, bell(1046.5, 0.2));
+      strike(out, 0.27, 0.6, bell(1568, 0.16));
+      hall(out, 0.3);
+    },
+  },
+  /** An attack bounces off. */
+  shield: {
+    seconds: 0.95,
+    peak: 0.45,
+    make(out, random) {
+      strike(out, 0, 1, [[523, 0.8, 0.14], [1187, 1, 0.16], [1926, 0.7, 0.11], [3110, 0.45, 0.07], [4630, 0.25, 0.04]]);
+      hiss(out, random, { at: 0, seconds: 0.03, level: (p) => 1.2 * fade(3)(p), hz: () => 4200 });
+      hall(out, 0.25);
+    },
+  },
+  /** The bell on the counter: the dish can be served. */
+  served: {
+    seconds: 1.2,
+    peak: 0.42,
+    make(out) {
+      strike(out, 0, 0.8, bell(1864.7, 0.24));
+      strike(out, 0.15, 1, bell(1864.7, 0.32));
+      hall(out, 0.2);
+    },
+  },
+  /** A chef joins your restaurant. */
+  welcome: {
+    seconds: 1.3,
+    peak: 0.46,
+    make(out) {
+      [523.3, 659.3, 784, 1046.5].forEach((hz, i) => strike(out, i * 0.085, 0.7 + i * 0.1, bell(hz, 0.16 + i * 0.05)));
+      hall(out, 0.3);
     },
   },
   tick: {

@@ -12,14 +12,16 @@ import {
   RECIPE_KINDS,
   RESTAURANTS,
   UPGRADES,
+  DAILY_INCOME,
   type Action,
+  type Chef,
   type Cuisine,
   type GameState,
   type Ingredient,
   type PowerUse,
 } from "../../src/restaurant";
 import { restaurantGame as game } from "../../src/restaurant/module";
-import { bundle, inventory, newGame } from "./helpers";
+import { bundle, expectError, inventory, newGame, optionsOf } from "./helpers";
 
 /** Something that a player might try; most of it is not allowed. */
 function randomAction(state: GameState, player: number, rng: Rng): Action {
@@ -147,7 +149,7 @@ describe("whole games", () => {
     }
     expect([...seen.card, "block"].sort()).toEqual([...ACTION_CARDS].sort());
     expect(seen.power.size).toBe(6);
-    expect(seen.choice.size).toBe(7);
+    expect(seen.choice.size).toBe(8);
     expect(seen.action.size).toBe(19);
   });
 
@@ -201,10 +203,63 @@ describe("whole games", () => {
   });
 });
 
+describe("choosing a chef", () => {
+  const choose = (state: GameState, player: number, chef: Chef) =>
+    game.apply(state, player, { type: "choose", id: state.players[player]!.choices[0]!.id, answer: { type: "chef", chef } }, seededRng(1));
+
+  test("everyone gets two different chefs, even at a full table", () => {
+    const state = game.create({}, 6, seededRng(1));
+    expect(state).toMatchObject({ phase: "chefs", day: 0 });
+    const options = state.players.map((_, i) => optionsOf(state, i));
+    expect(options.every((chefs) => chefs.length === 2)).toBe(true);
+    expect(options.flat().sort()).toEqual([...CHEF_IDS].sort());
+  });
+
+  test("the first day starts once everyone has a chef, and not before", () => {
+    let state = game.create({}, 3, seededRng(1));
+    const picks = state.players.map((_, i) => optionsOf(state, i)[1]!);
+    expectError("invalidChoice", () => choose(state, 0, optionsOf(state, 1)[0]!));
+    expectError("chooseFirst", () => game.apply(state, 0, { type: "go", place: "meat", want: 0 }, seededRng(1)));
+    state = choose(state, 0, picks[0]!);
+    expectError("wrongPhase", () => game.apply(state, 0, { type: "go", place: "meat", want: 0 }, seededRng(1)));
+    expect(state.players.map((_, i) => game.mustAct(state, i))).toEqual([false, true, true]);
+    state = choose(choose(state, 2, picks[2]!), 1, picks[1]!);
+    expect(state).toMatchObject({ phase: "plan", day: 1 });
+    expect(state.players.map(({ chef }) => chef)).toEqual(picks);
+    expect(state.players.every(({ money }) => money === DAILY_INCOME)).toBe(true);
+  });
+
+  test("the others only see it when everyone has chosen", () => {
+    let state = game.create({}, 2, seededRng(1));
+    const [mine, theirs] = [optionsOf(state, 0)[0]!, optionsOf(state, 1)[0]!];
+    state = choose(state, 0, mine);
+    expect(game.viewFor(state, 0).players[0]!.chef).toBe(mine);
+    const view = game.viewFor(state, 1);
+    expect(view.players[0]).toMatchObject({ chef: null, choosing: false });
+    expect(JSON.stringify(view)).not.toContain(mine);
+    state = choose(state, 1, theirs);
+    expect(game.viewFor(state, 1).players.map(({ chef }) => chef)).toEqual([mine, theirs]);
+    expect(state.log.slice(0, 2)).toMatchObject([
+      { type: "chef", player: 0, chef: mine },
+      { type: "chef", player: 1, chef: theirs },
+    ]);
+  });
+
+  test("good bots take a chef whose power works by itself", () => {
+    const state = newGame(2);
+    state.phase = "chefs";
+    state.players[0]!.choices = [{ type: "chef", id: 1, options: ["swap", "butcher"] }];
+    for (let seed = 0; seed < 20; seed++) {
+      const action = game.chooseBotAction(game.viewFor(state, 0), "hard", seededRng(seed));
+      expect(action).toMatchObject({ answer: { type: "chef", chef: "butcher" } });
+    }
+  });
+});
+
 describe("what players can see", () => {
   test("no secrets of others, and nothing about what comes next", () => {
     const rng = seededRng(2);
-    let state = game.create({}, 3, rng);
+    let state = newGame(3);
     state.players[1]!.cards = ["critic", "block"];
     state = game.apply(state, 1, { type: "go", place: "meat", want: 0 }, rng);
     const view = game.viewFor(state, 0);

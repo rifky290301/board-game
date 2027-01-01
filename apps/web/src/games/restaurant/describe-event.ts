@@ -9,6 +9,8 @@ export function describeEvent(event: LogEntry, seats: SeatView[], t: Dictionary)
   const nameOf = (player: number) => seats[player]?.name ?? "?";
   const name = nameOf(event.player);
   switch (event.type) {
+    case "chef":
+      return log.chef(name, CHEFS[event.chef]);
     case "power":
       return log.power(name, CHEFS[event.power]);
     case "card":

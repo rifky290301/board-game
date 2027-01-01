@@ -190,6 +190,10 @@ export function choose(state: GameState, player: number, id: number, answer: Ans
   };
 
   switch (answer.type) {
+    case "chef":
+      if (!as("chef").options.includes(answer.chef)) throw invalid();
+      me.chef = answer.chef;
+      break;
     case "block":
       answerBlock(state, player, as("block"), answer.play, rng);
       break;

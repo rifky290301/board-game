@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { GameModule } from "../core/game";
 import { chooseBotAction } from "./bot";
 import { ACTION_CARDS, DISH_CARDS } from "./data/cards";
+import { CHEF_IDS } from "./data/chefs";
 import { INGREDIENTS, MARKETS } from "./data/ingredients";
 import { RECIPE_KINDS } from "./data/recipes";
 import { UPGRADES } from "./data/restaurants";
@@ -9,8 +10,10 @@ import { applyAction, createGame, mustAct, viewFor } from "./engine/game";
 import { MAX_PLAYERS, MIN_PLAYERS } from "./engine/table";
 import type { Action, Answer, Choice, GameState, GameView } from "./types";
 
-/** On the first day, everyone still has to read about their restaurant, chef and recipes. */
-const MIN_FIRST_PLAN_SECONDS = 90;
+/** Before the first day, everyone still has to read about their restaurant and two chefs. */
+const MIN_CHEFS_SECONDS = 60;
+/** And on the first day about the markets. */
+const MIN_FIRST_PLAN_SECONDS = 60;
 /** For the phases in which most chefs only watch. */
 const MAX_SIDE_SECONDS = 20;
 const BID_SECONDS = 10;
@@ -57,6 +60,7 @@ const bundle = z.object({
 });
 
 const answer = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("chef"), chef: z.enum(CHEF_IDS) }),
   z.object({ type: z.literal("block"), play: z.boolean() }),
   z.object({ type: z.literal("discard"), ingredient }),
   z.object({ type: z.literal("raid"), ingredients: z.array(ingredient).max(2) }),
@@ -114,6 +118,8 @@ function totalBids({ auctions }: GameState): number {
 /** The first answer that is legal. */
 function simpleAnswer({ players, markets }: GameState, player: number, choice: Choice): Answer {
   switch (choice.type) {
+    case "chef":
+      return { type: "chef", chef: choice.options[0]! };
     case "block":
       return { type: "block", play: false };
     case "discard":
@@ -160,6 +166,7 @@ export const restaurantGame: GameModule<RestaurantTypes> = {
 
   clockSeconds({ phase, day }, turnSeconds) {
     if (turnSeconds === 0) return 0;
+    if (phase === "chefs") return Math.max(turnSeconds, MIN_CHEFS_SECONDS);
     if (phase === "plan" && day === 1) return Math.max(turnSeconds, MIN_FIRST_PLAN_SECONDS);
     return phase === "powers" || phase === "auction" ? Math.min(turnSeconds, MAX_SIDE_SECONDS) : turnSeconds;
   },

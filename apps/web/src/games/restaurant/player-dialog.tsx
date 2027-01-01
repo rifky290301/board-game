@@ -50,7 +50,11 @@ export function PlayerDialog({
         </DialogHeader>
         <div className="-m-1 grid min-h-0 gap-4 overflow-y-auto p-1 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <ChefCard chef={player.chef} />
+            {player.chef ? (
+              <ChefCard chef={player.chef} />
+            ) : (
+              <p className="text-[13px] text-muted-foreground">{r.intro.none}</p>
+            )}
             <RestaurantCard player={player} />
             <p className="text-[13px] text-muted-foreground">
               {r.player.cooked(player.cooked.basic, player.cooked.gourmet)}

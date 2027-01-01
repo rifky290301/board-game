@@ -20,8 +20,8 @@ interface Person {
   readonly timeLeftMs: number | null;
 }
 
-/** A started game. Nobody has a power or a card that could get in the way. */
-function start(options: { people: number; bots?: number; turnSeconds?: number }, ...changes: Partial<PlayerState>[]) {
+/** A room in which everyone is about to choose a chef. */
+function open(options: { people: number; bots?: number; turnSeconds?: number }) {
   room = new Room("TESTS", GAMES.restaurant, {}, PACE);
   const people = Array.from({ length: options.people }, (_, i): Person => {
     let last: { game: unknown; timeLeftMs: number | null };
@@ -43,11 +43,26 @@ function start(options: { people: number; bots?: number; turnSeconds?: number },
   for (let i = 0; i < (options.bots ?? 0); i++) room.addBot("medium");
   room.setTurnSeconds(options.turnSeconds ?? 60);
   room.start();
+  return people;
+}
+
+/** A game on its first day. Nobody has a power or a card that could get in the way. */
+function start(options: Parameters<typeof open>[0], ...changes: Partial<PlayerState>[]) {
+  const people = open(options);
+  for (const bot of room.game!.players.slice(people.length)) Object.assign(bot, { chef: "toll", choices: [] });
+  for (const person of people) person.act(chefAnswer(person));
   room.game!.players.forEach((player, i) => {
     const plain = { chef: "blackMarket", cuisine: "papua", cards: [], pantry: [], money: 1000 };
     Object.assign(player, structuredClone({ ...plain, ...changes[i] }));
   });
   return people;
+}
+
+/** Takes the first of the two chefs. */
+function chefAnswer({ view }: Person): Action {
+  const { choice } = view.you;
+  if (choice?.type !== "chef") throw new Error("There is no chef to choose");
+  return { type: "choose", id: choice.id, answer: { type: "chef", chef: choice.options[0]! } };
 }
 
 const go = (place: "meat" | "supplier", want: number | null = null): Action => ({ type: "go", place, want });
@@ -73,16 +88,38 @@ function shopWithBots(bots: number): Person {
 }
 const seconds = (n: number) => jest.advanceTimersByTime(n * 1000);
 
+test("everyone chooses a chef at the same time, and has time to read about them", () => {
+  const [a, b] = open({ people: 2, bots: 3, turnSeconds: 30 });
+  expect(a!.view.phase).toBe("chefs");
+  expect(a!.timeLeftMs).toBe(60_000);
+  seconds(20);
+  // The bots have chosen, which the others can see, but not whom.
+  expect(a!.view.players.map(({ choosing }) => choosing)).toEqual([true, true, false, false, false]);
+  expect(a!.view.players.every(({ chef }) => chef === null)).toBe(true);
+  b!.act(chefAnswer(b!));
+  expect(a!.view.phase).toBe("chefs");
+  a!.act(chefAnswer(a!));
+  expect(a!.view).toMatchObject({ phase: "plan", day: 1 });
+  expect(new Set(a!.view.players.map(({ chef }) => chef)).size).toBe(5);
+});
+
+test("who does not choose a chef in time gets one", () => {
+  const [a] = open({ people: 2 });
+  seconds(70);
+  expect(a!.view).toMatchObject({ phase: "plan", day: 1 });
+  expect(a!.view.players.every(({ chef }) => chef !== null)).toBe(true);
+});
+
 test("everyone plans at the same time, and the first day leaves time to read", () => {
-  const [a, b] = start({ people: 2 });
-  expect(a!.timeLeftMs).toBe(90_000);
+  const [a, b] = start({ people: 2, turnSeconds: 30 });
+  expect(a!.timeLeftMs).toBe(60_000);
   b!.act(go("meat", 1));
   expect(a!.view.players[1]!).toMatchObject({ planned: true, today: { place: null } });
   expect(JSON.stringify(a!.view)).not.toContain('"want":1');
   a!.act(go("supplier"));
   expect(a!.view).toMatchObject({ phase: "shop" });
   expect(a!.view.players[1]!.today).toMatchObject({ place: "meat", want: 1 });
-  expect(a!.timeLeftMs).toBe(60_000);
+  expect(a!.timeLeftMs).toBe(30_000);
   // A click for a phase that is over comes too late.
   expect(() => room.act(a!.seat, 1, go("meat"))).toThrow("turnPassed");
 });

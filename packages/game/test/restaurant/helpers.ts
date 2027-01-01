@@ -27,6 +27,12 @@ export const act = (state: GameState, player: number, action: Action) =>
 export const answer = (state: GameState, player: number, reply: Answer) =>
   act(state, player, { type: "choose", id: state.players[player]!.choices[0]?.id ?? 0, answer: reply });
 
+/** The chefs that this player can still choose from. */
+export function optionsOf(state: GameState, player: number): Chef[] {
+  const [choice] = state.players[player]!.choices;
+  return choice?.type === "chef" ? choice.options : [];
+}
+
 export function expectError(code: RuleErrorCode, run: () => unknown) {
   try {
     run();
@@ -43,7 +49,8 @@ const QUIET: Chef[] = ["blackMarket", "giveGarbage", "requisition", "shelfAnywhe
 
 /** A game in the planning phase, where nobody has anything that could get in the way of a test. */
 export function newGame(playerCount = 2, ...changes: Partial<PlayerState>[]): GameState {
-  const state = createGame({ playerCount, rng });
+  let state = createGame({ playerCount, rng });
+  for (let i = 0; i < playerCount; i++) state = answer(state, i, { type: "chef", chef: optionsOf(state, i)[0]! });
   state.players.forEach((player, i) => {
     const plain = { chef: QUIET[i], cuisine: "papua", cards: [], pantry: [], money: 1000 };
     Object.assign(player, structuredClone({ ...plain, ...changes[i] }));

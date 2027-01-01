@@ -20,9 +20,9 @@ import {
   sellCoffee,
   usePower,
 } from "./shop";
-import { log } from "./state";
+import { addChoice, log } from "./state";
 import { aim } from "./strikes";
-import { couldCook, incomeOf, MAX_PLAYERS, MIN_PLAYERS, powerTargets, WINNING_POINTS } from "./table";
+import { CHEF_OPTIONS, couldCook, incomeOf, MAX_PLAYERS, MIN_PLAYERS, powerTargets, WINNING_POINTS } from "./table";
 
 export function createGame({ playerCount, rng }: { playerCount: number; rng: Rng }): GameState {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
@@ -49,7 +49,7 @@ export function createGame({ playerCount, rng }: { playerCount: number; rng: Rng
 
   const players = Array.from({ length: playerCount }, (_, i): PlayerState => ({
     cuisine: cuisines[i]!,
-    chef: chefs[i]!,
+    chef: null,
     money: 0,
     points: 0,
     garbage: 0,
@@ -67,9 +67,9 @@ export function createGame({ playerCount, rng }: { playerCount: number; rng: Rng
   }));
 
   const state: GameState = {
-    phase: "plan",
+    phase: "chefs",
     day: 0,
-    turn: 0,
+    turn: 1,
     players,
     markets,
     recipes,
@@ -83,7 +83,8 @@ export function createGame({ playerCount, rng }: { playerCount: number; rng: Rng
     results: null,
   };
   for (const market of MARKETS) fillDisplay(state, market, rng);
-  startDay(state);
+  // The chefs that nobody chooses stay out of this game.
+  for (const me of players) addChoice(state, me, { type: "chef", options: chefs.splice(0, CHEF_OPTIONS) });
   return state;
 }
 
@@ -235,6 +236,10 @@ function advance(state: GameState, rng: Rng) {
     if (state.players.some((_, i) => mustAct(state, i))) return;
 
     switch (state.phase) {
+      case "chefs":
+        state.players.forEach(({ chef }, player) => log(state, { type: "chef", player, chef: chef! }));
+        startDay(state);
+        break;
       case "plan":
         for (const me of state.players) {
           if (me.plan) Object.assign(me.today, me.plan);
@@ -276,6 +281,9 @@ export function mustAct(state: GameState, player: number): boolean {
   const { plan, choices, today, cards, ...me } = state.players[player]!;
   if (choices.length > 0) return true;
   switch (state.phase) {
+    case "chefs":
+    case "finished":
+      return false;
     case "plan":
       return !plan && !today.roadblocked;
     case "powers":
@@ -290,8 +298,6 @@ export function mustAct(state: GameState, player: number): boolean {
       return !today.ready || state.offers.some(({ to }) => to === player);
     case "cook":
       return !today.ready && couldCook({ ...me, today }, cards.includes("vegan"));
-    case "finished":
-      return false;
   }
 }
 
@@ -389,8 +395,9 @@ export function viewFor(state: GameState, player: number): GameView {
     offers: state.offers.filter(({ from, to }) => to === null || to === player || from === player),
     log: state.log,
     results: state.results,
-    players: state.players.map(({ plan, cards, choices, ...rest }) => ({
+    players: state.players.map(({ plan, cards, choices, ...rest }, i) => ({
       ...rest,
+      chef: state.phase === "chefs" && i !== player ? null : rest.chef,
       cardCount: cards.length,
       planned: plan !== null,
       choosing: choices.length > 0,

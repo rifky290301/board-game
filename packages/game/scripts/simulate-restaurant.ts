@@ -46,7 +46,7 @@ for (let g = 0; g < games; g++) {
     total.dishes += gourmet + basic;
     count(scores.level, seats[player]!, rank === 1, points);
     count(scores.restaurant, cuisine, rank === 1, points);
-    count(scores.chef, chef, rank === 1, points);
+    count(scores.chef, chef!, rank === 1, points);
   }
 }
 

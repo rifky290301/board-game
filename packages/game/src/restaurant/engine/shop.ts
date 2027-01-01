@@ -197,5 +197,5 @@ export function usePower(state: GameState, player: number, use: PowerUse, rng: R
 function startPower(state: GameState, player: number) {
   const me = state.players[player]!;
   me.today.powerUsed = true;
-  log(state, { type: "power", player, power: me.chef });
+  log(state, { type: "power", player, power: me.chef! });
 }

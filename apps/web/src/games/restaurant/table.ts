@@ -56,6 +56,9 @@ export function isAwaited(view: GameView, index: number): boolean {
   const { ready, roadblocked } = player.today;
   if (player.choosing) return true;
   switch (view.phase) {
+    case "chefs":
+    case "finished":
+      return false;
     case "plan":
       return !player.planned && !roadblocked;
     case "powers":
@@ -68,8 +71,6 @@ export function isAwaited(view: GameView, index: number): boolean {
       return !ready || view.offers.some(({ to }) => to === index);
     case "cook":
       return !ready && couldCook(player, index === view.you.index && view.you.cards.includes("vegan"));
-    case "finished":
-      return false;
   }
 }
 

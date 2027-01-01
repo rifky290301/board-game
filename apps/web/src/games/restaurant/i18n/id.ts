@@ -157,6 +157,7 @@ const cards: Record<ActionCard, [name: string, text: string]> = {
 };
 
 const phases: Record<Phase, string> = {
+  chefs: "Pilih chefmu",
   plan: "Pilih tujuan",
   powers: "Jurus chef",
   auction: "Lelang",
@@ -299,6 +300,7 @@ export const restaurantId = {
   },
 
   status: {
+    chefsHint: "Salah satu dari dua chef ini akan memimpin dapurmu.",
     planHint: "Ketuk bahan atau nama tempat.",
     planned: (place: string) => `Tujuanmu: ${place}.`,
     roadblocked: "Jalanmu ditutup. Hari ini kamu tidak bisa belanja.",
@@ -486,9 +488,12 @@ export const restaurantId = {
 
   intro: {
     title: "Selamat datang, Juragan!",
-    body: "Ini restoran dan chef-mu. Yang pertama mencapai 20 poin menang.",
-    start: "Lihat pasar",
-    chef: "Chef-mu",
+    body: (restaurant: string) =>
+      `Pilih chef yang akan memimpin ${restaurant}. Yang pertama mencapai 20 poin menang.`,
+    pick: "Pilih salah satu chef",
+    choose: (chef: string) => `Pilih ${chef}`,
+    everyone: "Chef semua pemain",
+    none: "Belum memilih chef.",
   },
 
   player: {
@@ -512,6 +517,7 @@ export const restaurantId = {
   },
 
   log: {
+    chef: (name: string, chef: string) => `${name} memilih ${chef}`,
     day: (n: number) => `Hari ${n} dimulai`,
     power: (name: string, chef: string) => `${name} memakai jurus ${chef}`,
     card: (name: string, card: string) => `${name} memainkan ${card}`,
@@ -577,6 +583,7 @@ export const restaurantId = {
     barter:
       "Bahan, uang, sampah, resep, peningkatan, dan kartu aksi bisa ditukar. Tawarkan ke satu chef atau ke semua orang. Bot belum bisa barter.",
     chefsTitle: "Semua chef",
+    chefs: "Di awal permainan, setiap pemain memilih satu dari dua chef. Pilihannya baru terlihat setelah semua orang memilih.",
     endTitle: "Akhir permainan",
     end: "Hari saat seseorang mencapai 20 poin diselesaikan dulu. Poin terbanyak menang. Kalau sama, menu istimewa terbanyak menentukan, lalu uang terbanyak.",
   },

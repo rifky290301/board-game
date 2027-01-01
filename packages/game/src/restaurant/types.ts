@@ -8,6 +8,9 @@ import type { Upgrade } from "./data/restaurants";
 export type Place = Market | "supplier";
 
 /**
+ * Before the first day there is one phase of its own:
+ * - chefs: everyone secretly chooses one of two chefs
+ *
  * A day goes through these phases, and everyone acts at the same time in all of them.
  * - plan: everyone secretly chooses where to go
  * - powers: some chefs can still move themselves or others
@@ -15,7 +18,7 @@ export type Place = Market | "supplier";
  * - shop: buying and bartering
  * - cook: cooking, and the bonuses that come with it
  */
-export type Phase = "plan" | "powers" | "auction" | "shop" | "cook" | "finished";
+export type Phase = "chefs" | "plan" | "powers" | "auction" | "shop" | "cook" | "finished";
 
 export interface Plan {
   place: Place;
@@ -77,6 +80,7 @@ export interface Offer {
 }
 
 export type Answer =
+  | { type: "chef"; chef: Chef }
   | { type: "block"; play: boolean }
   | { type: "discard"; ingredient: Ingredient }
   | { type: "raid"; ingredients: Ingredient[] }
@@ -137,6 +141,7 @@ export type Strike =
 
 /** A decision that a player must make before anything else. */
 export type Choice =
+  | { type: "chef"; options: Chef[] }
   | {
       type: "block";
       by: number;
@@ -180,7 +185,8 @@ export interface Today {
 export interface PublicPlayer {
   /** Also says which restaurant it is. */
   cuisine: Cuisine;
-  chef: Chef;
+  /** null until it is chosen, and for the others until everyone has chosen. */
+  chef: Chef | null;
   money: number;
   points: number;
   garbage: number;
@@ -221,6 +227,7 @@ export interface Rats {
 }
 
 export type LogEvent =
+  | { type: "chef"; player: number; chef: Chef }
   | { type: "day"; day: number }
   | { type: "power"; player: number; power: Chef }
   | { type: "card"; player: number; card: ActionCard }

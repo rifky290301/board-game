@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 import { savedMuted } from "@/lib/storage";
 import { RATE, render, SOUND_NAMES, type SoundName } from "./synth";
 
+export type { SoundName };
+
 export interface Cue {
   sound: SoundName;
   /** Seconds from now. */

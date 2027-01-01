@@ -47,6 +47,9 @@ export function StatusBar({
     if (view.auctions.some(({ high }) => high?.player === index)) detail = s.auctionLead;
   } else {
     switch (view.phase) {
+      case "chefs":
+        detail = s.chefsHint;
+        break;
       case "plan":
         detail = s.planHint;
         break;
@@ -85,7 +88,7 @@ export function StatusBar({
         yours ? "bg-primary text-primary-foreground" : "bg-card",
       )}
     >
-      {view.phase !== "finished" && (
+      {view.phase !== "finished" && view.phase !== "chefs" && (
         <span
           className={cn(
             "shrink-0 rounded-md px-2 py-1 text-center text-[13px] leading-none font-extrabold tabular-nums",
