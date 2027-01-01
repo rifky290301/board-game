@@ -8,7 +8,6 @@ import {
   UPGRADES,
   type Upgrade,
 } from "@kj/game/restaurant";
-import { CheckIcon } from "lucide-react";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -16,6 +15,7 @@ import { IngredientArt } from "./art/ingredients";
 import { SupplyArt, type Supply } from "./art/supplies";
 import { tinted } from "./palette";
 import { Frame, tileButton, type StallProps } from "./stall";
+import { Tag } from "./tag";
 
 /** The books have the colours of the recipes that they are for. */
 const COLORS: Record<Upgrade | "card" | "dump" | "coffee", string> = {
@@ -45,28 +45,22 @@ function GoodArt({ item, className }: { item: Good["key"]; className?: string })
   return <SupplyArt item={item === "dump" ? "bin" : item} className={className} />;
 }
 
-/** A price tag, with the hole for its string. */
-function Tag({ good, active }: { good: Good; active: boolean }) {
+function PriceTag({ good, active }: { good: Good; active: boolean }) {
   const r = useI18n().t.restaurant;
   const owned = good.state === "owned";
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-l-full rounded-r-md py-0.5 pr-2 pl-1.5 text-xs leading-tight font-extrabold tabular-nums",
+    <Tag
+      check={owned}
+      className={
         owned
           ? "bg-done text-white"
           : active && good.state === "ready"
             ? "bg-primary text-primary-foreground"
-            : "bg-card",
-      )}
+            : "bg-card"
+      }
     >
-      {owned ? (
-        <CheckIcon className="size-3" strokeWidth={4} aria-hidden />
-      ) : (
-        <span className="size-1.5 rounded-full bg-current opacity-45" aria-hidden />
-      )}
       {owned ? r.shop.owned : good.price}
-    </span>
+    </Tag>
   );
 }
 
@@ -89,7 +83,7 @@ function GoodCard({ good, active }: { good: Good; active: boolean }) {
     >
       <span
         className="grid place-items-center self-stretch rounded-md p-1 @5xl/table:py-2.5 @min-[11rem]/good:row-span-3 @min-[11rem]/good:px-0.5"
-        style={{ background: `color-mix(in oklab, ${color} calc(var(--tint) * 1.6), var(--card))` }}
+        style={{ background: tinted(color, 1.6) }}
       >
         <GoodArt item={key} className={cn("size-9 @5xl/table:size-18 @min-[11rem]/good:size-9.5", idle && "opacity-45 grayscale-60")} />
       </span>
@@ -98,7 +92,7 @@ function GoodCard({ good, active }: { good: Good; active: boolean }) {
         {text}
       </span>
       <span className="col-span-full flex flex-wrap items-center gap-x-1.5 gap-y-0.5 self-end @min-[11rem]/good:col-span-1">
-        <Tag good={good} active={active} />
+        <PriceTag good={good} active={active} />
         {active && state === "short" && missing !== undefined && (
           <span className="text-[11px] leading-tight font-semibold text-muted-foreground">
             {r.shop.short(r.money(missing))}

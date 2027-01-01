@@ -34,6 +34,7 @@ import { Pantry } from "./pantry";
 import { PlayerDialog } from "./player-dialog";
 import { Players } from "./players";
 import { PowerDialog, PowerPrompt } from "./power";
+import { KIND_COLORS, tinted } from "./palette";
 import { RecipeCard, RecipeStrip } from "./recipe-card";
 import { Results } from "./results";
 import { RulesDialog } from "./rules-dialog";
@@ -218,7 +219,8 @@ export function GameScreen({
               type="button"
               aria-label={`${r.screen.recipes}: ${recipe.name}`}
               onClick={() => setSheet("recipes")}
-              className="min-w-0 rounded-lg bg-card p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+              className="min-w-0 rounded-lg p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+              style={{ background: tinted(KIND_COLORS[kind]) }}
             >
               <RecipeStrip recipe={recipe} ready={ready} />
             </button>

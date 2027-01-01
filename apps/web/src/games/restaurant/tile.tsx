@@ -6,20 +6,17 @@ import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { IngredientArt } from "./art/ingredients";
-import { ingredientTint } from "./palette";
+import { ingredientTint, KIND_COLORS } from "./palette";
 
-const KIND_LOOK = {
-  basic: { Icon: SoupIcon, color: "#0e7c86" },
-  gourmet: { Icon: StarIcon, color: "#a86a00" },
-} as const;
+const KIND_ICONS = { basic: SoupIcon, gourmet: StarIcon } as const;
 
 /** The same small sign on a recipe and on everything that it needs. */
 export function KindMark({ kind, className }: { kind: RecipeKind; className?: string }) {
-  const { Icon, color } = KIND_LOOK[kind];
+  const Icon = KIND_ICONS[kind];
   return (
     <span
       className={cn("grid size-5 shrink-0 place-items-center rounded-full text-white", className)}
-      style={{ background: color }}
+      style={{ background: KIND_COLORS[kind] }}
       aria-hidden
     >
       <Icon className="size-[62%]" strokeWidth={2.75} />

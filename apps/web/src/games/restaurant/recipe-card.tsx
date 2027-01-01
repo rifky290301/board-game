@@ -5,9 +5,37 @@ import { CheckIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { DishArt } from "./art/dishes";
 import { IngredientArt } from "./art/ingredients";
-import { ingredientTint } from "./palette";
+import { ingredientTint, KIND_COLORS, tinted } from "./palette";
+import { Tag } from "./tag";
 import { KindMark } from "./tile";
+
+/** The dish in front of the colour of its kind. */
+export function DishPicture({
+  recipe,
+  faded = false,
+  className,
+  children,
+}: {
+  recipe: Recipe;
+  faded?: boolean;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <span
+      className={cn("relative grid shrink-0 place-items-center rounded-lg", className)}
+      style={{ background: tinted(KIND_COLORS[recipe.kind], 1.9) }}
+    >
+      <DishArt
+        dish={recipe.id}
+        className={cn("size-full transition-[opacity,filter] motion-reduce:transition-none", faded && "opacity-50 grayscale-50")}
+      />
+      {children}
+    </span>
+  );
+}
 
 /** A recipe with everything that it needs. Without `ready` it is somebody else's. */
 export function RecipeCard({
@@ -15,45 +43,44 @@ export function RecipeCard({
   ready,
   home,
   className,
-  children,
 }: {
   recipe: Recipe;
   ready?: boolean[];
   /** The region of the restaurant that would cook it. */
   home: Cuisine;
   className?: string;
-  children?: ReactNode;
 }) {
   const { t } = useI18n();
   const r = t.restaurant;
+  const color = KIND_COLORS[recipe.kind];
   return (
-    <article className={cn("flex flex-col gap-2 rounded-xl border bg-card p-2.5", className)}>
-      <header className="flex items-start gap-2">
-        <KindMark kind={recipe.kind} className="mt-0.5 size-6" />
-        <div className="min-w-0 flex-1 leading-tight">
-          <h3 className="text-[15px] font-extrabold">{recipe.name}</h3>
+    <article className={cn("flex flex-col gap-2 rounded-xl p-2", className)} style={{ background: tinted(color) }}>
+      <header className="flex gap-2.5">
+        <DishPicture recipe={recipe} className="h-18 w-24 self-center p-1">
+          <KindMark kind={recipe.kind} className="absolute top-1 left-1" />
+        </DishPicture>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 leading-tight">
+          <h3 className="text-[15px] leading-[1.15] font-extrabold">{recipe.name}</h3>
           <p className="text-xs text-muted-foreground">
             {r.kinds[recipe.kind]}, {r.cuisines[recipe.cuisine]}
+          </p>
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <Tag color={color}>{r.points(recipe.points)}</Tag>
             {recipe.cuisine === home && (
-              <b className="text-done dark:text-[#7fd39a]" title={r.own}>
-                {" "}
+              <span className="rounded-md bg-done px-1.5 py-0.5 text-xs leading-tight font-extrabold text-white" title={r.own}>
                 +1
-              </b>
+              </span>
             )}
+            <span
+              className="flex items-center gap-0.5 text-xs font-semibold text-muted-foreground"
+              title={r.cook.leaves(recipe.garbage)}
+            >
+              <Trash2Icon className="size-3.5" aria-hidden />
+              {recipe.garbage}
+              <span className="sr-only"> {r.screen.garbage}</span>
+            </span>
           </p>
         </div>
-        <p className="shrink-0 text-right leading-none">
-          <span className="text-2xl font-extrabold tabular-nums">{recipe.points}</span>
-          <span className="sr-only"> {r.screen.points}</span>
-          <span
-            className="mt-0.5 flex items-center justify-end gap-0.5 text-xs text-muted-foreground"
-            title={r.cook.leaves(recipe.garbage)}
-          >
-            <Trash2Icon className="size-3" aria-hidden />
-            {recipe.garbage}
-            <span className="sr-only"> {r.screen.garbage}</span>
-          </span>
-        </p>
       </header>
       <ul className="grid grid-cols-6 gap-1">
         {recipe.ingredients.map((item, i) => {
@@ -88,37 +115,41 @@ export function RecipeCard({
           );
         })}
       </ul>
-      {children}
     </article>
+  );
+}
+
+/** The ingredients without their names, where there is little room. */
+export function Needs({ recipe, ready }: { recipe: Recipe; ready: boolean[] }) {
+  const { screen, ingredients } = useI18n().t.restaurant;
+  return (
+    <span className="grid grid-cols-6 gap-0.5">
+      {recipe.ingredients.map((item, i) => (
+        <span
+          key={item}
+          className={cn("rounded border border-transparent p-px", !ready[i] && "border-dashed border-input")}
+          style={ready[i] ? { background: ingredientTint(item) } : undefined}
+        >
+          <IngredientArt item={item} className={cn("w-full", !ready[i] && "opacity-45 grayscale-60")} />
+          <span className="sr-only">{ready[i] ? screen.have(ingredients[item]) : screen.lack(ingredients[item])}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 
 /** Only the pictures, for the bottom of a phone. */
 export function RecipeStrip({ recipe, ready }: { recipe: Recipe; ready: boolean[] }) {
-  const { t } = useI18n();
   return (
     <span className="flex min-w-0 flex-col gap-1">
       <span className="flex items-center gap-1.5 text-left">
-        <KindMark kind={recipe.kind} className="size-4.5" />
-        <span className="min-w-0 flex-1 truncate text-[13px] leading-none font-bold">{recipe.name}</span>
-        <span className="text-sm leading-none font-extrabold tabular-nums">{recipe.points}</span>
+        <DishPicture recipe={recipe} className="h-7.5 w-10">
+          <KindMark kind={recipe.kind} className="absolute -top-1 -left-1 size-4" />
+        </DishPicture>
+        <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-[1.1] font-bold">{recipe.name}</span>
+        <span className="text-base leading-none font-extrabold tabular-nums">{recipe.points}</span>
       </span>
-      <span className="grid grid-cols-6 gap-0.5">
-        {recipe.ingredients.map((item, i) => (
-          <span
-            key={item}
-            className={cn("rounded border border-transparent p-px", !ready[i] && "border-dashed border-input")}
-            style={ready[i] ? { background: ingredientTint(item) } : undefined}
-          >
-            <IngredientArt item={item} className={cn("w-full", !ready[i] && "opacity-45 grayscale-60")} />
-            <span className="sr-only">
-              {ready[i]
-                ? t.restaurant.screen.have(t.restaurant.ingredients[item])
-                : t.restaurant.screen.lack(t.restaurant.ingredients[item])}
-            </span>
-          </span>
-        ))}
-      </span>
+      <Needs recipe={recipe} ready={ready} />
     </span>
   );
 }

@@ -24,9 +24,11 @@ import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { IngredientPicker, pickable, TargetPicker } from "./choices";
-import { RecipeStrip } from "./recipe-card";
+import { KIND_COLORS } from "./palette";
+import { DishPicture, Needs } from "./recipe-card";
 import type { Order } from "./table";
-import { Tile } from "./tile";
+import { Tag } from "./tag";
+import { KindMark, Tile } from "./tile";
 
 /** Your dishes, each with a button to cook it. */
 export function CookPanel({
@@ -51,8 +53,15 @@ export function CookPanel({
         const possible = bestUse(me, recipe, vegan).missing.length === 0;
         const done = cooked.includes(kind);
         return (
-          <article key={recipe.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2.5">
-            <RecipeStrip recipe={recipe} ready={ready} />
+          <article key={recipe.id} className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-card p-2">
+            <DishPicture recipe={recipe} faded={!possible && !done} className="h-18 p-1 tall:h-22">
+              <KindMark kind={kind} className="absolute top-1 left-1" />
+              <Tag color={KIND_COLORS[kind]} className="absolute top-1 right-1">
+                {r.points(recipe.points)}
+              </Tag>
+            </DishPicture>
+            <h3 className="text-sm leading-tight font-extrabold">{recipe.name}</h3>
+            <Needs recipe={recipe} ready={ready} />
             <div className="mt-auto flex flex-col gap-1.5">
               <p className="text-[13px] text-muted-foreground">
                 {done
@@ -196,6 +205,7 @@ export function CookDialog({
         <DialogHeader>
           <DialogTitle className="pr-8 text-lg font-extrabold">{c.title(recipe.name)}</DialogTitle>
           <DialogDescription>{c.use}</DialogDescription>
+          <DishPicture recipe={recipe} className="h-28 p-1.5 [@media(max-height:42rem)]:hidden" />
         </DialogHeader>
         <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto p-1">
           <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
