@@ -24,7 +24,7 @@ export const en: Dictionary = {
     roomFull: "This room is full.",
     gameAlreadyStarted: "The game in this room has already started.",
     notHost: "Only the host can do that.",
-    notEnoughPlayers: "You need at least 2 players.",
+    notEnoughPlayers: "There are not enough players to start.",
     turnPassed: "Too late, the game has moved on.",
   },
   closed: {

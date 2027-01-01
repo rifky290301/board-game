@@ -16,7 +16,7 @@ const errors: Record<ErrorCode, string> = {
   roomFull: "Room ini sudah penuh.",
   gameAlreadyStarted: "Permainan di room ini sudah dimulai.",
   notHost: "Hanya pembuat room yang bisa melakukan itu.",
-  notEnoughPlayers: "Butuh minimal 2 pemain.",
+  notEnoughPlayers: "Pemainnya belum cukup untuk mulai.",
   turnPassed: "Terlambat, permainannya sudah berlanjut.",
 };
 
