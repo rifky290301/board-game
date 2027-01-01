@@ -1,3 +1,5 @@
+import type { RuleErrorCode as BatikErrorCode } from "./batik/engine/game";
+import { batikGame, type BatikTypes } from "./batik/module";
 import type { GameModule } from "./core/game";
 import type { RuleErrorCode as IslandErrorCode } from "./island/game";
 import { islandGame, type IslandTypes } from "./island/module";
@@ -11,6 +13,7 @@ export interface Games {
   train: TrainTypes;
   restaurant: RestaurantTypes;
   island: IslandTypes;
+  batik: BatikTypes;
 }
 
 export type GameId = keyof Games;
@@ -18,11 +21,12 @@ export type SettingsOf<Id extends GameId> = Games[Id]["settings"];
 export type ActionOf<Id extends GameId> = Games[Id]["action"];
 export type ViewOf<Id extends GameId> = Games[Id]["view"];
 /** Why a game can refuse an action. */
-export type GameErrorCode = TrainErrorCode | RestaurantErrorCode | IslandErrorCode;
+export type GameErrorCode = TrainErrorCode | RestaurantErrorCode | IslandErrorCode | BatikErrorCode;
 
 export const GAMES: { readonly [Id in GameId]: GameModule<Games[Id]> } = {
   train: trainGame,
   restaurant: restaurantGame,
   island: islandGame,
+  batik: batikGame,
 };
 export const GAME_IDS = Object.keys(GAMES) as GameId[];

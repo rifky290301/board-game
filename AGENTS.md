@@ -12,6 +12,7 @@ This repository holds several games in one app, and different agents may work on
 | `train`      | Keliling Nusantara |
 | `restaurant` | Juragan Resto      |
 | `island`     | Juragan Pulau      |
+| `batik`      | Batik Nusantara    |
 
 ## Files that belong to one game
 

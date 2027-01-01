@@ -2,6 +2,7 @@ import type { GameId, SettingsOf } from "@kj/game";
 import { DEFAULT_MAP_ID } from "@kj/game/train";
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/lib/i18n/id";
+import { Showcase as BatikShowcase } from "./batik/setup";
 import { Showcase as IslandShowcase } from "./island/setup";
 import { Showcase as RestaurantShowcase } from "./restaurant/setup";
 import { ExtraRules, MapChoice, Showcase as TrainShowcase } from "./train/setup";
@@ -15,6 +16,7 @@ export const SETUP_SETTINGS: SetupSettings = {
   train: { mapId: DEFAULT_MAP_ID, tunnels: false, stations: false },
   restaurant: {},
   island: {},
+  batik: {},
 };
 
 interface Props {
@@ -32,6 +34,8 @@ export function gameWith(gameId: GameId, settings: SetupSettings) {
       return { gameId, settings: settings.restaurant };
     case "island":
       return { gameId, settings: settings.island };
+    case "batik":
+      return { gameId, settings: settings.batik };
   }
 }
 
@@ -43,6 +47,8 @@ export function taglineOf(gameId: GameId, settings: SetupSettings, t: Dictionary
       return t.restaurant.tagline;
     case "island":
       return t.island.tagline;
+    case "batik":
+      return t.batik.tagline;
   }
 }
 
@@ -66,5 +72,7 @@ export function SetupShowcase({ gameId, settings }: Omit<Props, "onChange">): Re
       return <RestaurantShowcase />;
     case "island":
       return <IslandShowcase />;
+    case "batik":
+      return <BatikShowcase />;
   }
 }

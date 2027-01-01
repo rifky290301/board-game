@@ -11,7 +11,8 @@
     "lint": "bun run --filter @kj/web lint",
     "simulate": "bun packages/game/scripts/simulate-train.ts",
     "simulate:restaurant": "bun packages/game/scripts/simulate-restaurant.ts",
-    "simulate:island": "bun packages/game/scripts/simulate-island.ts"
+    "simulate:island": "bun packages/game/scripts/simulate-island.ts",
+    "simulate:batik": "bun packages/game/scripts/simulate-batik.ts"
   },
   "trustedDependencies": ["sharp", "unrs-resolver"]
 }

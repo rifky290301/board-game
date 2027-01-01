@@ -1,4 +1,5 @@
 import type { BotLevel, ClosedReason, ErrorCode, GameId } from "@kj/game";
+import { batikId, batikErrors } from "@/games/batik/i18n/id";
 import { islandErrors, islandId } from "@/games/island/i18n/id";
 import { restaurantErrors, restaurantId } from "@/games/restaurant/i18n/id";
 import { trainErrors, trainId } from "@/games/train/i18n/id";
@@ -9,6 +10,7 @@ const errors: Record<ErrorCode, string> = {
   ...trainErrors,
   ...restaurantErrors,
   ...islandErrors,
+  ...batikErrors,
   badMessage: "Permintaan tidak dikenali. Coba muat ulang halaman.",
   rateLimited: "Terlalu cepat. Tunggu sebentar lalu coba lagi.",
   serverFull: "Server sedang penuh. Coba lagi beberapa menit lagi.",
@@ -36,6 +38,7 @@ export const id = {
     train: { name: "Keliling Nusantara", about: "Bangun jalur kereta, selesaikan tiketmu, dan tutup jalan temanmu.", clock: "Waktu per giliran" },
     restaurant: { name: "Juragan Resto", about: "Rebut bahan di pasar, barter dengan teman, lalu masak menu daerahmu.", clock: "Waktu per tahap" },
     island: { name: "Juragan Pulau", about: "Buka kampung, panen hasil bumi, dan berdagang di pulau baru.", clock: "Waktu per giliran" },
+    batik: { name: "Batik Nusantara", about: "Ambil potongan batik dari nampan, lalu jahit kain yang paling indah.", clock: "Waktu per giliran" },
   } satisfies Record<GameId, { name: string; about: string; clock: string }>,
   botLevels,
   errors,
@@ -133,6 +136,7 @@ export const id = {
   train: trainId,
   restaurant: restaurantId,
   island: islandId,
+  batik: batikId,
 };
 
 export type Dictionary = typeof id;

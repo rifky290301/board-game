@@ -1,9 +1,11 @@
 import type { GameId, RoomView, SettingsOf } from "@kj/game";
+import * as batik from "@kj/game/batik";
 import * as island from "@kj/game/island";
 import * as restaurant from "@kj/game/restaurant";
 import * as train from "@kj/game/train";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { RulesDialog as BatikRules } from "./batik/rules-dialog";
 import { RulesDialog as IslandRules } from "./island/rules-dialog";
 import { RulesDialog as RestaurantRules } from "./restaurant/rules-dialog";
 import { CardMapContext } from "./train/card-scene";
@@ -19,12 +21,14 @@ export const PLAYER_LIMITS: Record<GameId, { min: number; max: number }> = {
   train: { min: train.MIN_PLAYERS, max: train.MAX_PLAYERS },
   restaurant: { min: restaurant.MIN_PLAYERS, max: restaurant.MAX_PLAYERS },
   island: { min: island.MIN_PLAYERS, max: island.MAX_PLAYERS },
+  batik: { min: batik.MIN_PLAYERS, max: batik.MAX_PLAYERS },
 };
 
 // A room only plays one of them, so nobody has to download the others.
 const TrainScreen = dynamic(() => import("./train/game-screen").then((m) => m.GameScreen));
 const RestaurantScreen = dynamic(() => import("./restaurant/game-screen").then((m) => m.GameScreen));
 const IslandScreen = dynamic(() => import("./island/game-screen").then((m) => m.GameScreen));
+const BatikScreen = dynamic(() => import("./batik/game-screen").then((m) => m.GameScreen));
 
 /** The game itself, once it has started. */
 export function GameScreen({ room, onLeave }: { room: RoomView; onLeave: () => void }): ReactNode {
@@ -41,6 +45,8 @@ export function GameScreen({ room, onLeave }: { room: RoomView; onLeave: () => v
       return room.game && <RestaurantScreen room={room} game={room.game} onLeave={onLeave} />;
     case "island":
       return room.game && <IslandScreen room={room} game={room.game} onLeave={onLeave} />;
+    case "batik":
+      return room.game && <BatikScreen room={room} game={room.game} onLeave={onLeave} />;
   }
 }
 
@@ -64,6 +70,7 @@ export function GameSettings({
       );
     case "restaurant":
     case "island":
+    case "batik":
       // These only have the settings that every game has.
       return children;
   }
@@ -78,5 +85,7 @@ export function GameRules({ gameId, compact }: { gameId: GameId; compact?: boole
       return <RestaurantRules compact={compact} />;
     case "island":
       return <IslandRules compact={compact} />;
+    case "batik":
+      return <BatikRules compact={compact} />;
   }
 }

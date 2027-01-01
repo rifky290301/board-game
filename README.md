@@ -5,6 +5,7 @@ Kumpulan board game online:
 - **Keliling Nusantara** (2 sampai 5 orang): membangun jalur kereta di peta Jakarta, Jawa Barat, Jawa Tengah, Jawa Timur, Bali, atau Banten.
 - **Juragan Resto** (2 sampai 6 orang): mengelola rumah makan daerah, dengan belanja, lelang, barter, dan memasak.
 - **Juragan Pulau** (3 sampai 4 orang, masih dibuat): membuka kampung di pulau baru, memanen hasil bumi, dan berdagang.
+- **Batik Nusantara** (2 sampai 4 orang, masih dibuat): mengambil potongan batik dari nampan dan menjahitnya menjadi kain.
 
 Main bersama teman lewat kode room, atau lawan bot dengan tiga tingkat kesulitan. Tampilan tersedia dalam bahasa Indonesia dan Inggris, untuk desktop dan HP.
 
@@ -27,6 +28,7 @@ Buka alamat yang ditampilkan Next.js (biasanya http://localhost:3000). Server ga
 | `bun run simulate 200 easy,medium,hard` | Adu bot untuk memeriksa keseimbangan. Tambahkan `tunnels` atau `stations` di akhir untuk aturan tambahan, dan `jabar`, `jateng`, `jatim`, `bali`, atau `banten` untuk peta lain. |
 | `bun run simulate:restaurant 200 easy,medium,hard` | Sama, untuk game restoran. Hasilnya juga menunjukkan seberapa sering tiap restoran dan chef menang. |
 | `bun run simulate:island 200 easy,medium,hard` | Sama, untuk Juragan Pulau. |
+| `bun run simulate:batik 200 easy,medium,hard` | Sama, untuk Batik Nusantara. |
 
 Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
@@ -38,7 +40,7 @@ Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 | `apps/server`   | Server WebSocket Bun: room, timer, dan bot pengganti.                      |
 | `apps/web`      | Tampilan Next.js, Tailwind, dan shadcn/ui.                                 |
 
-Bagian umum tidak tahu aturan game mana pun, dan tiap game punya foldernya sendiri: `train` untuk Keliling Nusantara, `restaurant` untuk Juragan Resto, dan `island` untuk Juragan Pulau.
+Bagian umum tidak tahu aturan game mana pun, dan tiap game punya foldernya sendiri: `train` untuk Keliling Nusantara, `restaurant` untuk Juragan Resto, `island` untuk Juragan Pulau, dan `batik` untuk Batik Nusantara.
 
 | Bagian   | Umum                                                             | Khusus tiap game            |
 | -------- | ---------------------------------------------------------------- | --------------------------- |
