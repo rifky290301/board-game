@@ -18,7 +18,7 @@ export const SETUP_SETTINGS: SetupSettings = {
   restaurant: {},
   island: { map: "crescent" },
   batik: {},
-  jengges: { target: 500, take: 4 },
+  jengges: { target: 500, hand: 7, take: 4 },
 };
 
 interface Props {
