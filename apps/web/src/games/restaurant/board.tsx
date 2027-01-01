@@ -5,7 +5,7 @@ import { MARKETS, type GameView, type Market } from "@kj/game/restaurant";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { MysteryGoods, Stall, type Planning } from "./stall";
+import { MysteryGoods, Stall, type Planning, type StallLayout } from "./stall";
 import { SupplierSign, SupplierStall } from "./supplier";
 import type { Order } from "./table";
 
@@ -23,8 +23,11 @@ const SITES: Record<Market, string> = {
   meat: "order-8 col-span-3 @2xl:col-[3/5] @2xl:row-start-3",
 };
 
-/** The markets on the left and right, which are narrow and high. */
-const SIDES: readonly Market[] = ["prepared", "mystery"];
+/**
+ * The markets on the left and right are narrow and high. Special ingredients need room for
+ * what they do, so those are in a list; the others have pictures as large as anywhere else.
+ */
+const LAYOUTS: Partial<Record<Market, StallLayout>> = { prepared: "square", mystery: "list" };
 
 /**
  * The markets around the edge and the supplier in the middle, as on the table.
@@ -82,7 +85,7 @@ export function Board({
         <Stall
           key={market}
           market={market}
-          side={SIDES.includes(market)}
+          layout={LAYOUTS[market]}
           orders={orders}
           view={view}
           seats={seats}

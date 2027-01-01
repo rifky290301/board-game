@@ -117,20 +117,26 @@ export function Frame({
 export const tileButton =
   "flex min-w-0 rounded-lg outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring enabled:hover:shadow-[0_0_0_2px_var(--input)] enabled:active:translate-y-px aria-pressed:ring-3 aria-pressed:ring-primary";
 
+/**
+ * How the ingredients are laid out on a wide board: all beside each other, two by two, or
+ * one below the other. On a narrow board the last two are the same.
+ */
+export type StallLayout = "line" | "square" | "list";
+
 /** A market: what is on display, and the stockroom behind it. */
 export function Stall({
   market,
   orders,
-  side,
+  layout = "line",
   ...props
 }: StallProps & {
   market: Market;
   orders: Order[];
-  /** On the left or right of the board, where it is narrow and high: one ingredient below the other. */
-  side: boolean;
+  layout?: StallLayout;
 }) {
   const { t } = useI18n();
   const r = t.restaurant;
+  const list = layout === "list";
   const { view, seats, planning } = props;
   const { index } = view.you;
   const me = view.players[index]!;
@@ -152,7 +158,8 @@ export function Stall({
       <ul
         className={cn(
           "grid flex-1 gap-1 px-1.5 pt-0.5 pb-1.5 @2xl:gap-1.5 @2xl:px-2 @2xl:pb-2",
-          side ? "grid-cols-2 @2xl:grid-cols-1" : "grid-cols-3 @2xl:grid-cols-5",
+          layout === "line" ? "grid-cols-3 @2xl:grid-cols-5" : "grid-cols-2",
+          list && "@2xl:grid-cols-1",
         )}
       >
         {display.map((item, slot) => {
@@ -162,7 +169,7 @@ export function Stall({
                 key={slot}
                 className={cn(
                   "grid min-h-15 place-items-center rounded-lg border-2 border-dashed text-[11px] font-semibold text-muted-foreground",
-                  side ? "@2xl:min-h-11" : "@2xl:tall:min-h-20",
+                  list ? "@2xl:min-h-11" : "@2xl:tall:min-h-20",
                 )}
               >
                 {r.shop.sold}
@@ -178,10 +185,10 @@ export function Stall({
             <Tile
               item={item}
               marks={marks}
-              row={side}
+              row={list}
               className={cn(
                 "h-full justify-center @max-2xl:px-0 @max-2xl:text-[10px] @max-2xl:tracking-tight",
-                side && "@2xl:justify-start",
+                list && "@2xl:justify-start",
               )}
             >
               {effect && (
@@ -238,10 +245,10 @@ export function Stall({
             </li>
           );
         })}
-        {/* On a narrow board it fills what is left of the last row. */}
-        <li className={"col-span-2 flex min-w-0 @2xl:col-span-1"}>
+        {/* It fills what is left of the last row. */}
+        <li className={cn("col-span-2 flex min-w-0", layout !== "square" && "@2xl:col-span-1")}>
           <Stockroom
-            row={side}
+            layout={layout}
             count={shelfCount}
             price={shelfPrice === price ? null : r.money(shelfPrice)}
             label={r.shop.buyShelf(r.places[market], r.money(shelfPrice))}
@@ -298,7 +305,7 @@ function Stockroom({
   label,
   onBuy,
   disabled,
-  row,
+  layout,
 }: {
   count: number;
   /** Only when it differs from the price of the display. */
@@ -307,23 +314,27 @@ function Stockroom({
   /** null while you cannot buy here. */
   onBuy: (() => void) | null;
   disabled: boolean;
-  /** The words beside the picture instead of below it. */
-  row: boolean;
+  layout: StallLayout;
 }) {
   const { t } = useI18n();
+  /** The words beside the picture instead of below it. */
+  const row = layout !== "line";
+  const list = layout === "list";
   const s = t.restaurant.screen;
   const face = (
     <span
       className={cn(
         "flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-input px-0.5 py-1 text-center",
-        row && "flex-row gap-1.5 @2xl:justify-start @2xl:gap-2 @2xl:px-1.5",
+        row && "flex-row gap-1.5 @2xl:gap-2",
+        list && "@2xl:justify-start @2xl:px-1.5",
       )}
     >
       <PackageIcon
         className={cn(
           "size-[45%] max-h-8 min-h-5 text-muted-foreground",
-          // On a wide board as wide as the pictures above it.
-          row && "size-5 shrink-0 @2xl:h-6 @2xl:w-9 @2xl:tall:w-11",
+          row && "size-5 shrink-0 @2xl:size-6",
+          // As wide as the pictures above it.
+          list && "@2xl:w-9 @2xl:tall:w-11",
         )}
         strokeWidth={1.75}
         aria-hidden
