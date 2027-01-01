@@ -1,16 +1,13 @@
 import { isJoker, rankOf, suitOf, type Card, type Combo } from "@kj/game/jengges";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Figure, type Person } from "./art/figures";
+import { Court, isCourt, Jester, JesterHead, type JesterColor } from "./art/courts";
 import { INK, RED, SuitSign, suitColor } from "./art/suits";
 
 const LETTERS: Record<number, string> = { 1: "A", 11: "J", 12: "Q", 13: "K" };
 export const rankText = (card: Card) => LETTERS[rankOf(card)] ?? String(rankOf(card));
 /** The first joker is red, the second one black. */
-const jokerColor = (card: Card) => (card % 2 === 0 ? RED : INK);
-
-const PEOPLE: Record<number, Person> = { 11: "watchman", 12: "stallKeeper", 13: "villageHead" };
-const ACCENTS = { heart: "#c3272f", diamond: "#d9822b", spade: "#2f4b8f", club: "#2f7d6b" } as const;
+const jokerColor = (card: Card): JesterColor => (card % 2 === 0 ? "red" : "black");
 
 /** Where the signs of a number card go, as [column, row] from 0 to 1. */
 const LEFT = 0;
@@ -53,7 +50,16 @@ function SuitFace({ card }: { card: Card }) {
   const suit = suitOf(card);
   const rank = rankOf(card);
   const pips = PIPS[rank];
-  const person = PEOPLE[rank];
+  if (isCourt(rank)) {
+    const index = <CourtIndex card={card} />;
+    return (
+      <>
+        <Court rank={rank} suit={suit} />
+        {index}
+        <g transform="rotate(180 30 42)">{index}</g>
+      </>
+    );
+  }
   return (
     <>
       <text x={10} y={18.5} textAnchor="middle" fontSize={rank === 10 ? 16 : 19} fontWeight={800} letterSpacing={rank === 10 ? -1.5 : 0} fill={suitColor(suit)}>
@@ -64,12 +70,19 @@ function SuitFace({ card }: { card: Card }) {
         <SuitSign key={`${column} ${row}`} suit={suit} x={25 + column * 23} y={16 + row * 52} size={12.5} flipped={row > 0.5} />
       ))}
       {rank === 1 && <SuitSign suit={suit} x={34} y={50} size={34} />}
-      {person && (
-        <g transform="translate(14.5 33)">
-          <Figure person={person} accent={ACCENTS[suit]} />
-          <path d="M-14.5 50h60" stroke="#b9ab8c" strokeWidth={0.5} />
-        </g>
-      )}
+    </>
+  );
+}
+
+/** Narrower than on the other cards, to leave room for the picture. */
+function CourtIndex({ card }: { card: Card }) {
+  const suit = suitOf(card);
+  return (
+    <>
+      <text x={8.8} y={17} textAnchor="middle" fontSize={17.5} fontWeight={800} fill={suitColor(suit)}>
+        {rankText(card)}
+      </text>
+      <SuitSign suit={suit} x={8.8} y={24.6} size={10} />
     </>
   );
 }
@@ -78,16 +91,14 @@ function JokerFace({ card }: { card: Card }) {
   const color = jokerColor(card);
   return (
     <>
-      <text fontSize={9.5} fontWeight={800} fill={color} letterSpacing={0.3}>
+      <Jester color={color} />
+      <text fontSize={9.5} fontWeight={800} fill={color === "red" ? RED : INK}>
         {[..."JOKER"].map((letter, i) => (
-          <tspan key={i} x={8.5} y={14 + i * 9.5} textAnchor="middle">
+          <tspan key={i} x={7} y={12 + i * 9} textAnchor="middle">
             {letter}
           </tspan>
         ))}
       </text>
-      <g transform="translate(14.5 33)">
-        <Figure person="thief" accent={color === RED ? "#a8323a" : "#3b4a86"} />
-      </g>
     </>
   );
 }
@@ -117,8 +128,8 @@ export function MiniCard({ card, className }: { card: Card; className?: string }
     <svg viewBox="0 0 30 40" aria-hidden className={cn("block aspect-3/4 w-(--mini) shrink-0 rounded-[13%] shadow-[0_1px_2px_#0004]", className)}>
       <rect width={30} height={40} rx={4} fill="#fffdf6" />
       {joker ? (
-        <g transform="translate(-1.5 5) scale(0.75)">
-          <Figure person="thief" accent={jokerColor(card) === RED ? "#a8323a" : "#3b4a86"} />
+        <g transform="translate(15 20) scale(0.68) translate(-36 -25)">
+          <JesterHead color={jokerColor(card)} />
         </g>
       ) : (
         <>

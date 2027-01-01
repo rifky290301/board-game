@@ -26,12 +26,9 @@ const cardName = (card: Card) =>
 export const jenggesId = {
   tagline: "Susun urutan dan kartu kembar, lalu tutup ronde dengan kartu terakhirmu.",
   cardName,
-  people: {
-    title: "Yang ikut ronda",
-    watchman: { card: "J", name: "Peronda" },
-    stallKeeper: { card: "Q", name: "Mbok warung" },
-    villageHead: { card: "K", name: "Pak lurah" },
-    thief: { card: "Joker", name: "Maling" },
+  showcase: {
+    title: "Nilai kartu",
+    points: (points: number) => `${points} poin`,
   },
 
   settings: {

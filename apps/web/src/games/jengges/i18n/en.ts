@@ -27,12 +27,9 @@ const cardName = (card: Card) =>
 export const jenggesEn: JenggesDictionary = {
   tagline: "Collect runs and sets, then close the round with your last card.",
   cardName,
-  people: {
-    title: "On the night watch",
-    watchman: { card: "J", name: "Watchman" },
-    stallKeeper: { card: "Q", name: "Coffee lady" },
-    villageHead: { card: "K", name: "Village head" },
-    thief: { card: "Joker", name: "Thief" },
+  showcase: {
+    title: "What cards are worth",
+    points: (points) => `${points} points`,
   },
 
   settings: {
