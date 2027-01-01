@@ -1,6 +1,7 @@
-import { COSTS, covers, total } from "./goods";
+import { canPay } from "./cards";
+import { COSTS, total } from "./goods";
 import { PATHS, SPOTS, TILES } from "./map";
-import type { Goods, Piece, Resource, Table } from "./types";
+import { BONUSES, type Bonus, type Goods, type Piece, type Resource, type Table } from "./types";
 
 /** How many of each everyone can build. */
 export const PIECE_LIMITS: Record<Piece, number> = { road: 14, village: 5, town: 4 };
@@ -19,7 +20,11 @@ export function countPieces({ buildings, roads }: Table, player: number): Record
 
 export function pointsOf(table: Table, player: number): number {
   const { village, town } = countPieces(table, player);
-  return village + 2 * town;
+  return village + 2 * town + bonusesOf(table, player).length;
+}
+
+export function bonusesOf({ bonuses }: Table, player: number): Bonus[] {
+  return BONUSES.filter((bonus) => bonuses[bonus] === player);
 }
 
 /** Villages need some space: no two of them lie next to each other. */
@@ -57,8 +62,8 @@ export function placesFor(table: Table, player: number, piece: Piece): number[] 
   return places.flatMap(({ id }) => (placeError(table, player, piece, id) ? [] : [id]));
 }
 
-export function canAfford(hand: Goods, piece: Piece): boolean {
-  return covers(hand, COSTS[piece]);
+export function canAfford(hand: Goods, piece: Piece, helping = false): boolean {
+  return canPay(hand, COSTS[piece], helping);
 }
 
 /** Where the first villages can go. */
@@ -67,7 +72,8 @@ export function openSpots(table: Table): number[] {
 }
 
 /** How many of this a player pays for one of something else. */
-export function marketRate({ land, buildings }: Table, player: number, resource: Resource): number {
+export function marketRate({ land, buildings, wind, current }: Table, player: number, resource: Resource): number {
+  if (wind && current === player) return SPECIAL_RATE;
   const own = land.harbours.filter(({ path }) =>
     PATHS[path]!.spots.some((spot) => buildings[spot]?.player === player),
   );

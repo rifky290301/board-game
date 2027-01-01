@@ -32,7 +32,16 @@ for (let g = 0; g < games; g++) {
     slowest = Math.max(slowest, performance.now() - started);
     state = game.apply(state, player, action, rng);
     for (const event of state.log.filter(({ seq }) => seq > seen)) {
-      const key = event.type === "build" ? event.piece : event.type;
+      const key =
+        event.type === "build"
+          ? event.piece
+          : event.type === "buyCard"
+            ? `buy-${event.card}`
+            : event.type === "playCard"
+              ? `play-${event.card}`
+              : event.type === "bonus"
+                ? `${event.bonus}-bonus`
+                : event.type;
       events.set(key, (events.get(key) ?? 0) + 1);
     }
     seen = state.log.at(-1)?.seq ?? seen;

@@ -4,7 +4,7 @@ import { COSTS, goods, missing, plus } from "../goods";
 import { PATHS, SPOTS } from "../map";
 import { countPieces, marketRate, PIECE_LIMITS, placesFor, spotError } from "../rules";
 import { RESOURCES, type GameView, type Goods, type Piece, type Table } from "../types";
-import { harvestAt, ownedResources, spotWorth } from "./places";
+import { harvestAt, ownedResources, spotWorth, winsHarbourBonus } from "./places";
 
 /** A way to the next point. */
 export interface Plan {
@@ -54,19 +54,23 @@ export function makePlans(view: GameView, level: BotLevel, rng: Rng): Plan[] {
     score: (gain * (1 + (rng() - 0.5) * NOISE[level])) / (4 + wait(price)),
   });
 
+  /** The point for a village, and maybe another one for its harbour. */
+  const villageGain = (spot: number) =>
+    1 + HARVEST * spotWorth(view, spot, owned) + (level !== "easy" && winsHarbourBonus(view, index, spot) ? 1 : 0);
+
   const plans: Plan[] = [];
   for (const spot of placesFor(view, index, "town")) {
     const more = harvestAt(view, spot).reduce((sum, { chance }) => sum + chance, 0);
     plans.push(plan("town", spot, COSTS.town, 1 + HARVEST * more));
   }
   for (const spot of placesFor(view, index, "village")) {
-    plans.push(plan("village", spot, COSTS.village, 1 + HARVEST * spotWorth(view, spot, owned)));
+    plans.push(plan("village", spot, COSTS.village, villageGain(spot)));
   }
   const pieces = countPieces(view, index);
   if (pieces.village < PIECE_LIMITS.village) {
     for (const { spot, roads } of reachable(view, index, PIECE_LIMITS.road - pieces.road)) {
       const price = roads.reduce((sum) => plus(sum, COSTS.road), COSTS.village);
-      plans.push(plan("road", roads[0]!, price, 1 + HARVEST * spotWorth(view, spot, owned)));
+      plans.push(plan("road", roads[0]!, price, villageGain(spot)));
     }
   }
   return plans.sort((a, b) => b.score - a.score);

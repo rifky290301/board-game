@@ -4,7 +4,7 @@ import { applyAction, createGame, mustAct, viewFor } from "../../src/island/game
 import { goods, total } from "../../src/island/goods";
 import { PATHS, SPOTS, TILES } from "../../src/island/map";
 import { islandGame } from "../../src/island/module";
-import { marketRate, openSpots, pointsOf } from "../../src/island/rules";
+import { bonusesOf, marketRate, openSpots, pointsOf } from "../../src/island/rules";
 import { WINNING_POINTS, type Action, type GameState } from "../../src/island/types";
 import { dice, INLAND, tradingGame, village } from "./helpers";
 
@@ -26,7 +26,8 @@ describe("the first villages", () => {
     const around = [0, 1, 2, 3].map((i) => (state.first + i) % 4);
     expect(order).toEqual([...around, ...around.toReversed()]);
     expect(state).toMatchObject({ phase: "roll", current: state.first });
-    expect([0, 1, 2, 3].map((player) => pointsOf(state, player))).toEqual([2, 2, 2, 2]);
+    // Two harbours bring a bonus point right away.
+    expect([0, 1, 2, 3].map((player) => pointsOf(state, player) - bonusesOf(state, player).length)).toEqual([2, 2, 2, 2]);
   });
 
   test("need space, and a road that starts there", () => {
@@ -135,12 +136,12 @@ describe("building", () => {
 
   test("ends the game when someone has enough points", () => {
     const state = tradingGame([rich, {}, {}]);
-    const spots: number[] = [];
-    while (spots.length < WINNING_POINTS / 2) {
-      spots.push(openSpots(state)[0]!);
-      village(state, 0, spots.at(-1)!, spots.length < WINNING_POINTS / 2);
-    }
-    const after = act(state, 0, { type: "build", piece: "town", at: spots.at(-1)! });
+    // Inland, where no harbour brings a bonus.
+    const inland = () => openSpots(state).find((spot) => SPOTS[spot]!.tiles.length === 3)!;
+    while (pointsOf(state, 0) < WINNING_POINTS - 1) village(state, 0, inland(), pointsOf(state, 0) < WINNING_POINTS - 2);
+    const at = inland();
+    state.roads[SPOTS[at]!.paths[0]!] = 0;
+    const after = act(state, 0, { type: "build", piece: "village", at });
     expect(after.phase).toBe("finished");
     expect(after.results!.map(({ player, rank, points }) => [player, rank, points])).toEqual([
       [0, 1, WINNING_POINTS],

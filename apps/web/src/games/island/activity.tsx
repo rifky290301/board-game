@@ -1,29 +1,31 @@
 import type { SeatView } from "@kj/game";
-import { total, type GameEvent, type GameView } from "@kj/game/island";
+import { total, type GameEvent, type GameView, type Goods } from "@kj/game/island";
 import { HandshakeIcon, XIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/id";
 import { playerColor } from "@/lib/palette";
 import { cn } from "@/lib/utils";
+import { CardArt, Medal } from "./art/cards";
 import { GoodsArt } from "./art/goods";
 import { BoarsArt, PieceArt } from "./art/pieces";
 import { Die } from "./dice";
 
 export function describeEvent(event: GameEvent, seats: SeatView[], t: Dictionary): string {
-  const { log, list, resources, pieces } = t.island;
+  const { log, list, resources, pieces, cards, bonuses } = t.island;
   const nameOf = (player: number) => seats[player]?.name ?? "?";
   const name = nameOf(event.player);
+  const everyone = (harvest: Goods[]) =>
+    harvest.flatMap((goods, i) => (total(goods) > 0 ? [`${nameOf(i)} ${list(goods)}`] : [])).join("; ");
   switch (event.type) {
     case "settle":
       return log.settle(name);
-    case "roll": {
-      const harvest = event.harvest.flatMap((goods, i) => (total(goods) > 0 ? [`${nameOf(i)} ${list(goods)}`] : []));
-      return log.roll(name, event.dice[0] + event.dice[1], harvest.join("; "));
-    }
+    case "roll":
+      return log.roll(name, event.dice[0] + event.dice[1], everyone(event.harvest));
     case "drop":
       return log.drop(name, total(event.goods));
     case "boars":
       if (event.victim === null) return log.boars(name);
+      if (event.guarded) return log.guarded(name, nameOf(event.victim));
       return log.raid(name, nameOf(event.victim), event.resource && resources[event.resource]);
     case "build":
       return log.build(name, pieces[event.piece]);
@@ -33,6 +35,12 @@ export function describeEvent(event: GameEvent, seats: SeatView[], t: Dictionary
       return log.deal(name, nameOf(event.partner), list(event.give), list(event.take));
     case "noDeal":
       return log.noDeal(name);
+    case "buyCard":
+      return log.buyCard(name, cards[event.card].name);
+    case "playCard":
+      return log.playCard(name, cards[event.card].name, event.harvest && everyone(event.harvest));
+    case "bonus":
+      return log.bonus(name, bonuses[event.bonus].name, event.from === null ? null : nameOf(event.from));
   }
 }
 
@@ -64,6 +72,11 @@ function EventArt({ event, color }: { event: GameEvent; color: string }) {
       return <HandshakeIcon className="size-4.5" />;
     case "noDeal":
       return <XIcon className="size-4 opacity-60" />;
+    case "buyCard":
+    case "playCard":
+      return <CardArt card={event.card} className="size-full rounded-md" />;
+    case "bonus":
+      return <Medal bonus={event.bonus} className="size-6.5" />;
   }
 }
 

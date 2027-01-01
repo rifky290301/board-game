@@ -1,6 +1,6 @@
 "use client";
 
-import { goods, total, type GameView } from "@kj/game/island";
+import { goods, safeGoods, total, type GameView } from "@kj/game/island";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,7 +20,7 @@ export function DropDialog({ view }: { view: GameView }) {
       <DialogContent showCloseButton={false} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-extrabold">{r.title}</DialogTitle>
-          <DialogDescription className="text-foreground">{r.body(total(hand), view.toDrop[index]!)}</DialogDescription>
+          <DialogDescription className="text-foreground">{r.body(total(hand), safeGoods(view, index), view.toDrop[index]!)}</DialogDescription>
         </DialogHeader>
         <GoodsPicker
           label={r.title}

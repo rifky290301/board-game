@@ -1,9 +1,10 @@
 import type { RoomView } from "@kj/game";
-import { countPieces, pointsOf, SAFE_GOODS, WINNING_POINTS, type GameView, type Piece } from "@kj/game/island";
+import { bonusesOf, countPieces, pointsOf, safeGoods, WINNING_POINTS, type GameView, type Piece } from "@kj/game/island";
 import { PlayerBadge } from "@/components/player-badge";
 import { useI18n } from "@/lib/i18n";
 import { playerColor, playerLine } from "@/lib/palette";
 import { cn } from "@/lib/utils";
+import { CardArt, Medal } from "./art/cards";
 import { PieceArt } from "./art/pieces";
 
 const COUNTED: readonly Piece[] = ["village", "town", "road"];
@@ -21,6 +22,7 @@ export function isAwaited(view: GameView, player: number): boolean {
 export function Players({ room, view }: { room: RoomView<"island">; view: GameView }) {
   const { t } = useI18n();
   const r = t.island;
+  const anyExtras = room.seats.some((_, index) => bonusesOf(view, index).length + view.placed[index]!.length > 0);
   return (
     <ul className="relative flex gap-1.5 lg:flex-col lg:gap-2" aria-label={t.game.players}>
       {room.seats.map((seat, index) => {
@@ -45,6 +47,7 @@ export function Players({ room, view }: { room: RoomView<"island">; view: GameVi
             <span className="flex items-center gap-1.5 lg:pr-10">
               <PlayerBadge {...seat} className="size-5 text-[11px] lg:size-7 lg:text-sm" />
               <span className="min-w-0 flex-1 truncate text-sm font-bold">{seat.name}</span>
+              <Extras view={view} player={index} className="hidden lg:flex" />
             </span>
             {/* A pennant that hangs from the edge of the card. Phones have no room for it. */}
             <span
@@ -76,8 +79,9 @@ export function Players({ room, view }: { room: RoomView<"island">; view: GameVi
                   </svg>
                 ))}
               </span>
-              <GoodsCount count={view.handSizes[index]!} />
+              <GoodsCount count={view.handSizes[index]!} safe={safeGoods(view, index)} />
             </span>
+            {anyExtras && <Extras view={view} player={index} className="flex h-5 lg:hidden" />}
 
             {/* Low screens need this room for the activity below. */}
             <span className="hidden items-center gap-3 lg:tall:flex">
@@ -97,6 +101,28 @@ export function Players({ room, view }: { room: RoomView<"island">; view: GameVi
   );
 }
 
+/** The bonus points of a player, and the cards that work for them. */
+function Extras({ view, player, className }: { view: GameView; player: number; className: string }) {
+  const { t } = useI18n();
+  const r = t.island;
+  return (
+    <span className={cn("shrink-0 items-center gap-0.5", className)}>
+      {bonusesOf(view, player).map((bonus) => (
+        <span key={bonus} title={r.bonuses[bonus].name}>
+          <Medal bonus={bonus} />
+          <span className="sr-only">{r.bonuses[bonus].name}</span>
+        </span>
+      ))}
+      {view.placed[player]!.map((card) => (
+        <span key={card} title={r.cards[card].name}>
+          <CardArt card={card} className="size-5 rounded border border-[#fff6e0]" />
+          <span className="sr-only">{r.cards[card].name}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function Points({ points }: { points: number }) {
   const { t } = useI18n();
   return (
@@ -108,9 +134,9 @@ function Points({ points }: { points: number }) {
 }
 
 /** A few cards from behind. They turn orange when a 7 would cost the player half of them. */
-function GoodsCount({ count }: { count: number }) {
+function GoodsCount({ count, safe }: { count: number; safe: number }) {
   const { t } = useI18n();
-  const atRisk = count > SAFE_GOODS;
+  const atRisk = count > safe;
   const label = atRisk ? t.island.goodsAtRisk(count) : t.island.goodsCount(count);
   return (
     <span

@@ -1,5 +1,6 @@
 import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
+import { BONUS_FROM, harboursOf } from "../cards";
 import { chances } from "../land";
 import { PATHS, SPOTS } from "../map";
 import { openSpots, spotError } from "../rules";
@@ -11,6 +12,8 @@ const NOISE: Record<BotLevel, number> = { easy: 9, medium: 2.5, hard: 0 };
 const VARIETY = 1.6;
 const SPECIAL_HARBOUR = 0.25;
 const HARBOUR = 1;
+/** What a bonus point is worth when choosing the first villages. */
+const EARLY_BONUS: Record<BotLevel, number> = { easy: 0, medium: 1.5, hard: 3 };
 
 export function tileWorth({ land }: Table, tile: number): number {
   return chances(land.numbers[tile]!);
@@ -36,6 +39,14 @@ export function spotWorth(table: Table, spot: number, owned: ReadonlySet<Resourc
   return worth + SPECIAL_HARBOUR * (1 + own.reduce((sum, { chance }) => sum + chance, 0));
 }
 
+/** Whether a village here brings the bonus for harbours to this player. */
+export function winsHarbourBonus(table: Table, player: number, spot: number): boolean {
+  const holder = table.bonuses.harbour;
+  if (holder === player || !table.land.harbours.some(({ path }) => PATHS[path]!.spots.includes(spot))) return false;
+  const count = harboursOf(table, player) + 1;
+  return count >= BONUS_FROM && (holder === null || count > harboursOf(table, holder));
+}
+
 export function ownedResources(table: Table, player: number): Set<Resource> {
   const spots = SPOTS.filter(({ id }) => table.buildings[id]?.player === player);
   return new Set(spots.flatMap(({ id }) => harvestAt(table, id).map(({ resource }) => resource)));
@@ -44,7 +55,8 @@ export function ownedResources(table: Table, player: number): Set<Resource> {
 export function chooseSettlement(view: GameView, level: BotLevel, rng: Rng): { spot: number; path: number } {
   const owned = ownedResources(view, view.you.index);
   const noise = () => rng() * NOISE[level];
-  const spot = best(openSpots(view), (id) => spotWorth(view, id, owned) + noise());
+  const bonus = (id: number) => (winsHarbourBonus(view, view.you.index, id) ? EARLY_BONUS[level] : 0);
+  const spot = best(openSpots(view), (id) => spotWorth(view, id, owned) + bonus(id) + noise());
   const known = new Set([...owned, ...harvestAt(view, spot).map(({ resource }) => resource)]);
   const path = best(SPOTS[spot]!.paths, (id) => {
     const end = PATHS[id]!.spots.find((each) => each !== spot)!;

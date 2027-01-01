@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useI18n } from "@/lib/i18n";
 import { playerColor } from "@/lib/palette";
 import { cn } from "@/lib/utils";
+import { Medal } from "./art/cards";
 import { PieceArt } from "./art/pieces";
 
 export function Results({
@@ -37,7 +38,7 @@ export function Results({
           <DialogDescription className="sr-only">{t.game.finished}</DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-2">
-          {results.map(({ player, rank, points, villages, towns, roads }) => {
+          {results.map(({ player, rank, points, villages, towns, roads, bonuses }) => {
             const seat = room.seats[player]!;
             const built = [
               ["village", villages],
@@ -55,12 +56,18 @@ export function Results({
                     <span className="sr-only"> {t.game.points}</span>
                   </span>
                 </div>
-                <ul className="mt-1 flex gap-4 pl-7.5">
+                <ul className="mt-1 flex flex-wrap gap-x-4 pl-7.5">
                   {built.map(([piece, count]) => (
                     <li key={piece} className="flex items-center gap-1 text-sm font-bold" title={r.pieces[piece]}>
                       <PieceArt piece={piece} color={playerColor(seat.color)} className="size-7" />
                       {count}
                       <span className="sr-only"> {r.pieces[piece]}</span>
+                    </li>
+                  ))}
+                  {bonuses.map((bonus) => (
+                    <li key={bonus} className="flex items-center gap-1.5 text-sm font-bold">
+                      <Medal bonus={bonus} className="size-6" />
+                      {r.bonuses[bonus].name}
                     </li>
                   ))}
                 </ul>

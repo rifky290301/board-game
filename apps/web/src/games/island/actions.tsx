@@ -1,4 +1,4 @@
-import { COSTS, PIECES, RESOURCES, type Goods, type Piece } from "@kj/game/island";
+import { COSTS, PIECES, plus, RESOURCES, suggestHelp, type Goods, type Piece } from "@kj/game/island";
 import { ArrowLeftRightIcon, FlagIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useI18n } from "@/lib/i18n";
@@ -11,6 +11,7 @@ import { Die } from "./dice";
 export function Actions({
   color,
   hand,
+  helping,
   buildable,
   building,
   canTrade,
@@ -24,6 +25,8 @@ export function Actions({
 }: {
   color: string;
   hand: Goods;
+  /** Whether the neighbours pay for a part of the next building. */
+  helping: boolean;
   /** What the player can pay for and has a place for. */
   buildable: readonly Piece[];
   /** What the player is choosing a place for. */
@@ -55,7 +58,7 @@ export function Actions({
         >
           <PieceArt piece={piece} color={color} className="min-h-0 w-full flex-1 group-disabled:opacity-45 group-disabled:grayscale" />
           <span className="text-xs leading-tight font-bold xl:text-sm">{r.pieces[piece]}</span>
-          <Price piece={piece} hand={hand} />
+          <Price piece={piece} hand={helping ? plus(hand, suggestHelp(hand, COSTS[piece])) : hand} />
         </ActionCard>
       ))}
       <ActionCard disabled={!canTrade} onClick={onTrade} className="border-[#fff6e0] bg-[#fff6e0] pb-1.5 text-[#4b2f1a] disabled:brightness-75 disabled:saturate-50">

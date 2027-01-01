@@ -5,7 +5,7 @@ import { applyAction, createGame, mustAct, viewFor } from "./game";
 import { goods, total } from "./goods";
 import { PATHS, SPOTS, TILES } from "./map";
 import { openSpots, victimsAt } from "./rules";
-import { MAX_PLAYERS, MIN_PLAYERS, PIECES, RESOURCES, type Action, type GameState, type GameView } from "./types";
+import { CARDS, MAX_PLAYERS, MIN_PLAYERS, PIECES, RESOURCES, type Action, type GameState, type GameView } from "./types";
 
 /** Everyone first has to get to know the island. */
 const MIN_SETTLE_SECONDS = 60;
@@ -27,7 +27,9 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("roll") }),
   z.object({ type: z.literal("drop"), goods: bundle }),
   z.object({ type: z.literal("moveBoars"), tile: indexOf(TILES), victim: player.nullable() }),
-  z.object({ type: z.literal("build"), piece: z.enum(PIECES), at: indexOf(PATHS) }),
+  z.object({ type: z.literal("build"), piece: z.enum(PIECES), at: indexOf(PATHS), help: bundle.optional() }),
+  z.object({ type: z.literal("buyCard"), card: z.enum(CARDS) }),
+  z.object({ type: z.literal("playCard"), card: z.enum(CARDS), tile: indexOf(TILES).nullable() }),
   z.object({ type: z.literal("market"), give: resource, take: resource }),
   z.object({ type: z.literal("propose"), give: bundle, take: bundle }),
   z.object({ type: z.literal("answer"), dealId: id, agree: z.boolean() }),

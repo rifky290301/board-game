@@ -19,6 +19,14 @@ export const islandErrors: Record<RuleErrorCode, string> = {
   dealOpen: "Finish your offer first.",
   dealGone: "That offer is already closed.",
   noDealsLeft: "You have made enough offers this turn.",
+  wrongHelp: "The neighbours cannot pay for that.",
+  cardNotOpen: "That card is no longer for sale.",
+  cardOwned: "That card is already working for you.",
+  cardsFull: "You already hold 2 cards.",
+  cardNotYours: "You do not have that card.",
+  cardPlayed: "You have already played a card this turn.",
+  boarsHome: "The boars are already at the volcano.",
+  noRainThere: "It cannot rain on that tile.",
 };
 
 const resources: IslandDictionary["resources"] = {
@@ -38,6 +46,18 @@ export const islandEn: IslandDictionary = {
     village: "1 point. Built at the end of your roads, and never right next to another village.",
     town: "2 points. Replaces one of your villages, and harvests twice as much.",
   },
+  cards: {
+    eastWind: { name: "East Wind", text: "All your trades at the market are 2:1 until your turn ends." },
+    teamwork: { name: "Many Hands", text: "The neighbours pay for 2 goods of your next building this turn." },
+    boarTamer: { name: "Boar Tamer", text: "The wild boars go home to the volcano. Nothing is taken from anyone." },
+    rains: { name: "Rainy Season", text: "One tile next to your villages yields right away, for everyone who lives there." },
+    nightWatch: { name: "Night Watch", text: "Stands guard at once. The next theft from you fails." },
+    barn: { name: "Rice Barn", text: "Built at once. From now on, up to 12 of your goods are safe when a 7 comes up." },
+  },
+  bonuses: {
+    harbour: { name: "Harbour Master", text: "For the first player who lives at 2 harbours." },
+    market: { name: "Market Master", text: "For the first player with 2 accepted offers. At most one per turn counts." },
+  },
   list: (goods) =>
     RESOURCES.filter((resource) => goods[resource] > 0)
       .map((resource) => `${goods[resource]} ${resources[resource]}`)
@@ -54,6 +74,7 @@ export const islandEn: IslandDictionary = {
   noHarvest: "No harvest for you",
   endTurn: "End turn",
   chooseVictim: "Who loses something?",
+  watched: "Night watch",
 
   map: {
     label: "Map of the island",
@@ -71,10 +92,37 @@ export const islandEn: IslandDictionary = {
     roll: "Roll the dice to harvest.",
     rolling: "The dice are rolling…",
     trade: "Build, trade, or end your turn.",
+    helping: "The neighbours are ready to help. Choose what to build.",
+    wind: "The east wind blows. All your trades at the market are 2:1.",
+    rains: "Choose the tile where it will rain.",
     build: (piece) => `Choose a place for the ${piece.toLowerCase()}.`,
     boars: "A 7! Drive the wild boars to another tile.",
     waitDrop: "A 7! Waiting for everyone who has too many goods.",
     waitAnswers: "Waiting for the others to answer.",
+  },
+
+  hall: {
+    title: "Village Hall",
+    held: (name) => `Your card: ${name}`,
+    hint: "Hold up to 2 cards, and play 1 per turn.",
+    wait: "You buy and play cards in your own turn, after rolling the dice.",
+    forSale: "For sale",
+    buy: "Buy",
+    yours: "Your cards",
+    none: "No cards yet.",
+    play: "Play",
+    working: "At work",
+    owned: "You already have it.",
+    full: "You already hold 2 cards.",
+    played: "You have already played a card this turn.",
+    boarsHome: "The boars are already at the volcano.",
+    noRain: "It cannot rain on any of your tiles.",
+  },
+
+  help: {
+    title: "Paid by the neighbours",
+    paid: (name) => `${name}: paid by the neighbours`,
+    choose: (name) => `Let the neighbours pay for ${name}`,
   },
 
   trade: {
@@ -104,7 +152,7 @@ export const islandEn: IslandDictionary = {
 
   drop: {
     title: "Wild boars in your barn!",
-    body: (have, drop) => `You have ${have} goods, more than 8. Choose ${drop} to lose.`,
+    body: (have, safe, drop) => `You have ${have} goods, more than ${safe}. Choose ${drop} to lose.`,
     left: (n) => `Choose ${n} more`,
     confirm: "Let them go",
   },
@@ -115,10 +163,14 @@ export const islandEn: IslandDictionary = {
     drop: (name, n) => `${name} lost ${n} goods.`,
     boars: (name) => `${name} drove the boars to another tile.`,
     raid: (name, victim, what) => `${name} drove the boars away and took ${what ?? "something"} from ${victim}.`,
+    guarded: (name, victim) => `${name} drove the boars away, but the night watch of ${victim} stopped the thief.`,
     build: (name, piece) => `${name} built a ${piece.toLowerCase()}.`,
     market: (name, give, take) => `${name} traded ${give} for ${take} at the market.`,
     deal: (name, partner, give, take) => `${name} gave ${give} to ${partner} and got ${take}.`,
     noDeal: (name) => `Nothing came of ${name}'s offer.`,
+    buyCard: (name, card) => `${name} bought ${card}.`,
+    playCard: (name, card, harvest) => `${name} played ${card}.${harvest ? ` Harvest: ${harvest}.` : ""}`,
+    bonus: (name, bonus, from) => `${name} is now ${bonus}${from ? `, instead of ${from}` : ""}. 1 point!`,
   },
 
   results: {
@@ -128,8 +180,12 @@ export const islandEn: IslandDictionary = {
   },
 
   rules: {
-    intro: "Build villages and towns on a new island. Whoever has 8 points first rules the island.",
+    intro: "Build villages and towns on a new island. Whoever has 9 points first rules the island.",
     buildTitle: "Building",
+    cardsTitle: "Cards from the Village Hall",
+    cardsIntro: "Three cards are always for sale at the Village Hall. Hold up to 2, and play 1 per turn. The Night Watch and the Rice Barn work by themselves from the start, so they do not count.",
+    bonusTitle: "Bonus points",
+    bonusIntro: "Each is worth 1 point, and moves on when another player gets further.",
     sections: [
       ["The start", "Everyone founds two villages, each with one road. The order goes around the table and then back. The second village brings one of everything that the tiles around it yield."],
       ["Your turn", "Roll two dice. Every tile with that number yields goods for whoever lives at its corners: 1 for a village, 2 for a town. After that you can build and trade as much as you can afford. The volcano yields nothing."],

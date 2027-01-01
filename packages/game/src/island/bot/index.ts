@@ -1,9 +1,11 @@
 import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
+import { BONUS_FROM, suggestHelp } from "../cards";
 import { covers, goods, minus, missing, total } from "../goods";
 import { TILES } from "../map";
 import { canAfford, marketRate, pointsOf, victimsAt } from "../rules";
 import { DEALS_PER_TURN, RESOURCES, WINNING_POINTS, type Action, type GameView, type Goods, type Resource } from "../types";
+import { chooseCard } from "./cards";
 import { incomeOf, makePlans, type Plan } from "./plan";
 import { chooseSettlement, tileWorth } from "./places";
 
@@ -43,6 +45,16 @@ function bestPlan(view: GameView, level: BotLevel, rng: Rng): Plan | undefined {
   return makePlans(view, level, rng)[0];
 }
 
+/** The points of a player, also counting what a deal with them would bring right now. */
+function pointsWithDeal(view: GameView, player: number): number {
+  const { bonuses, dealsMade, dealCounted, current } = view;
+  const holder = bonuses.market;
+  const made = dealsMade[player]! + 1;
+  const wins =
+    player === current && !dealCounted && holder !== player && made >= BONUS_FROM && (holder === null || made > dealsMade[holder]!);
+  return pointsOf(view, player) + (wins ? 1 : 0);
+}
+
 function chooseDrop(view: GameView, level: BotLevel, rng: Rng): Goods {
   const { index, hand } = view.you;
   const price = bestPlan(view, level, rng)?.price ?? goods();
@@ -60,7 +72,7 @@ function chooseDrop(view: GameView, level: BotLevel, rng: Rng): Goods {
 }
 
 function chooseRaid(view: GameView, level: BotLevel, rng: Rng): Action {
-  const { you, buildings, handSizes, boars } = view;
+  const { you, buildings, handSizes, boars, placed } = view;
   const threat = handSizes.map((_, player) => (player === you.index ? 0 : 1 + pointsOf(view, player)));
   let best = { tile: -1, victim: null as number | null, score: -Infinity };
   for (const { id, spots } of TILES) {
@@ -73,14 +85,16 @@ function chooseRaid(view: GameView, level: BotLevel, rng: Rng): Action {
       score += building.player === you.index ? -8 * loss : loss * threat[building.player]!;
     }
     const victims = victimsAt(view, id, you.index, handSizes).sort((a, b) => threat[b]! - threat[a]!);
-    if (victims.length > 0) score += 5;
-    if (score > best.score) best = { tile: id, victim: victims[0] ?? null, score };
+    const victim = victims.find((player) => !placed[player]!.includes("nightWatch")) ?? victims[0] ?? null;
+    if (victim !== null && !placed[victim]!.includes("nightWatch")) score += 5;
+    if (score > best.score) best = { tile: id, victim, score };
   }
   return { type: "moveBoars", tile: best.tile, victim: best.victim };
 }
 
 function chooseTrade(view: GameView, level: BotLevel, rng: Rng): Action {
   const { hand } = view.you;
+  const priceOf = (step: Goods) => (view.helping ? minus(step, suggestHelp(hand, step)) : step);
   if (level === "easy" && rng() < DOZE) return { type: "endTurn" };
   const plans = makePlans(view, level, rng);
   const [plan] = plans;
@@ -89,11 +103,12 @@ function chooseTrade(view: GameView, level: BotLevel, rng: Rng): Action {
   const short = total(missing(hand, plan.price));
   // Something else is fine as long as it does not delay the best plan.
   const next = plans.find(
-    (each) => canAfford(hand, each.piece) && (each === plan || total(missing(minus(hand, each.step), plan.price)) === short),
+    (each) => canAfford(hand, each.piece, view.helping) &&
+      (each === plan || total(missing(minus(hand, priceOf(each.step)), plan.price)) === short),
   );
   if (next) return { type: "build", piece: next.piece, at: next.at };
 
-  return atMarket(view, plan) ?? propose(view, plan, level, rng) ?? { type: "endTurn" };
+  return chooseCard(view, level, plan, rng) ?? atMarket(view, { ...plan, step: priceOf(plan.step) }) ?? propose(view, plan, level, rng) ?? { type: "endTurn" };
 }
 
 /** Goods that this plan has no use for. */
@@ -144,7 +159,7 @@ function propose(view: GameView, { step, price }: Plan, level: BotLevel, rng: Rn
 function isGoodDeal(view: GameView, level: BotLevel, rng: Rng): boolean {
   const { you, deal, current } = view;
   const { give: gain, take: loss } = deal!;
-  if (!covers(you.hand, loss) || pointsOf(view, current) >= TOO_CLOSE[level]) return false;
+  if (!covers(you.hand, loss) || pointsWithDeal(view, current) >= TOO_CLOSE[level]) return false;
   const price = bestPlan(view, level, rng)?.price ?? goods();
   const after = minus(you.hand, loss);
   for (const resource of RESOURCES) after[resource] += gain[resource];

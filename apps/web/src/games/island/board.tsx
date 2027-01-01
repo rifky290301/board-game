@@ -53,6 +53,8 @@ export function Board({
   const colorOf = (player: number) => playerColor(seats[player]!.color);
   const rolled = view.dice && view.dice[0] + view.dice[1];
   const herd = TILE_POINTS[view.boars]!;
+  const last = view.log.at(-1);
+  const rained = last?.type === "playCard" ? last.tile : null;
   const pick = (id: number) => {
     if (!panZoom.wasDragged()) targets?.onPick(id);
   };
@@ -77,6 +79,19 @@ export function Board({
                   className="animate-glow"
                 />
               ),
+          )}
+          {rained !== null && (
+            <path
+              key={`rain-${last!.seq}`}
+              d={TILE_SHAPE}
+              transform={`translate(${TILE_POINTS[rained]!.x} ${TILE_POINTS[rained]!.y}) scale(.93)`}
+              fill="#4c8fd6"
+              fillOpacity={0.3}
+              stroke="#bfe0ff"
+              strokeWidth={9}
+              strokeLinejoin="round"
+              className="animate-glow"
+            />
           )}
           {view.roads.map(
             (owner, id) => owner !== null && <RoadArt key={id} line={pathLine(id, ROAD_GAP)} color={colorOf(owner)} />,
