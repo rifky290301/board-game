@@ -1,11 +1,13 @@
 "use client";
 
 import { CLOSING_FACTOR, valueOf, type Action, type Card, type GameView, type TakeOption } from "@kj/game/jengges";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { groupHand, newCards } from "./moves";
 import { CardFace, MiniCards, MiniCombos } from "./playing-card";
+import { handOf } from "./use-discard-flight";
 
 /** Your own side of the mat: what you have shown, your hand, and what you can do with it. */
 export function MyPlace({
@@ -16,6 +18,7 @@ export function MyPlace({
   taking,
   onSelect,
   onAct,
+  onDiscard,
   onCancel,
 }: {
   game: GameView;
@@ -29,10 +32,13 @@ export function MyPlace({
   /** null when it is not your turn. */
   onSelect: ((card: Card) => void) | null;
   onAct: (action: Action) => void;
+  /** Gets the place of the card, for the way to the pile. */
+  onDiscard: (card: Card, from: DOMRect) => void;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
   const s = t.jengges.screen;
+  const hand = useRef<HTMLUListElement>(null);
   const { shown } = game.players[game.you.index]!;
   const fresh = newCards(game);
   const only = selected.length === 1 ? selected[0]! : null;
@@ -59,7 +65,10 @@ export function MyPlace({
               <Button
                 variant={closing.includes(only) ? "secondary" : "default"}
                 className="h-11 px-5 font-bold shadow-sm"
-                onClick={() => onAct({ type: "discard", card: only })}
+                onClick={() => {
+                  const card = hand.current!.querySelector("[aria-pressed=true]")!;
+                  onDiscard(only, card.getBoundingClientRect());
+                }}
               >
                 {s.discard}
               </Button>
@@ -76,7 +85,7 @@ export function MyPlace({
         )}
       </div>
 
-      <ul aria-label={s.yourHand} className="flex flex-wrap items-end justify-center gap-x-4 gap-y-3">
+      <ul ref={hand} {...handOf(game.you.index)} aria-label={s.yourHand} className="flex flex-wrap items-end justify-center gap-x-4 gap-y-3">
         {groupHand(game.you.hand).map(({ combination, cards }) => (
           <li key={combination ? cards.join() : "left"} className="flex flex-col items-center gap-1">
             <ul aria-label={combination ? s.combination : undefined} className="flex flex-wrap justify-center gap-1">

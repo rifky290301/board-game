@@ -1,6 +1,7 @@
 import type { GameView } from "@kj/game/jengges";
 import type { Cue } from "@/lib/sound";
 import { isYourTurn } from "./moves";
+import { FLIGHT_MS, OWN_FLIGHT_MS } from "./use-discard-flight";
 
 /** What rivals do stays in the background. */
 const RIVAL_VOLUME = 0.35;
@@ -35,6 +36,8 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
         cues.push({ sound: "paper", at, volume });
         break;
       case "discard":
+        // When the card lands on the pile.
+        at += (event.player === after.you.index ? OWN_FLIGHT_MS : FLIGHT_MS) / 1000 - 0.15;
         cues.push({ sound: "flip", at, volume });
         at += 0.1;
         break;

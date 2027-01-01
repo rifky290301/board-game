@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { playerLine } from "@/lib/palette";
 import { plain } from "./moves";
 import { CardBack, MiniCombos } from "./playing-card";
+import { handOf } from "./use-discard-flight";
 
 /** More backs than this would only take room. The number next to them is always right. */
 const BACKS = 5;
@@ -39,7 +40,7 @@ export function Rivals({ room, game }: { room: RoomView<"jengges">; game: GameVi
                 <span className="sr-only"> {t.game.points}</span>
               </span>
               <span role="img" aria-label={t.jengges.screen.handCount(handCount)} className="flex items-center gap-1 [--face:0.95rem]">
-                <span className="flex -space-x-2">
+                <span {...handOf(player)} className="flex -space-x-2">
                   {Array.from({ length: Math.min(handCount, BACKS) }, (_, i) => (
                     <CardBack key={i} />
                   ))}
