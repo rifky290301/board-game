@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { seededRng } from "../../src/core/rng";
-import { CARD_COUNT, takeOptions } from "../../src/jengges";
+import { CARD_COUNT, HAND_SIZES, takeOptions } from "../../src/jengges";
 import { createGame, mustAct, viewFor } from "../../src/jengges/engine/game";
 import { seatIn } from "../../src/jengges/engine/moves";
 import { jenggesGame } from "../../src/jengges/module";
@@ -9,19 +9,21 @@ import { act, allCards, card, cards, expectError, gameWith, rng } from "./helper
 const LOOSE = "2c 5d 8s 10h";
 
 describe("dealing", () => {
-  test("everyone gets four cards and the discards start empty", () => {
+  test("everyone gets as many cards as the room wants and the discards start empty", () => {
     for (const playerCount of [2, 3, 4]) {
-      const state = createGame({ playerCount, target: 500, take: 4, rng });
-      expect(state.players.map(({ hand }) => hand.length)).toEqual(Array(playerCount).fill(4));
-      expect(state).toMatchObject({ pile: [], takeLimit: playerCount, phase: "playing", drawn: false });
-      expect(new Set(allCards(state)).size).toBe(CARD_COUNT);
+      for (const handSize of HAND_SIZES) {
+        const state = createGame({ playerCount, target: 500, handSize, take: 4, rng });
+        expect(state.players.map(({ hand }) => hand.length)).toEqual(Array(playerCount).fill(handSize));
+        expect(state).toMatchObject({ pile: [], takeLimit: playerCount, phase: "playing", drawn: false });
+        expect(new Set(allCards(state)).size).toBe(CARD_COUNT);
+      }
     }
-    expect(() => createGame({ playerCount: 5, target: 500, take: 4, rng })).toThrow();
+    expect(() => createGame({ playerCount: 5, target: 500, handSize: 7, take: 4, rng })).toThrow();
   });
 
   test("settings have defaults and refuse anything else", () => {
-    expect(jenggesGame.settings.safeParse({})).toMatchObject({ data: { target: 500, take: 4 } });
-    for (const wrong of [{ target: 300 }, { take: 0 }, { take: 5 }]) {
+    expect(jenggesGame.settings.safeParse({})).toMatchObject({ data: { target: 500, hand: 7, take: 4 } });
+    for (const wrong of [{ target: 300 }, { take: 0 }, { take: 5 }, { hand: 3 }, { hand: 11 }]) {
       expect(jenggesGame.settings.safeParse(wrong).success).toBe(false);
     }
   });
@@ -211,7 +213,9 @@ test("bots of every level play whole games without an illegal move or a lost car
   const random = seededRng(3);
   for (const level of ["easy", "medium", "hard"] as const) {
     for (const playerCount of [2, 4]) {
-      let state = jenggesGame.create({ target: 250, take: 4 }, playerCount, random);
+      // With ten cards, hard bots think for too long to test it here.
+      const hand = level === "hard" ? 7 : 10;
+      let state = jenggesGame.create({ target: 250, hand, take: 4 }, playerCount, random);
       for (let moves = 0; state.phase !== "finished"; moves++) {
         expect(moves).toBeLessThan(5000);
         const player = state.players.findIndex((_, i) => jenggesGame.mustAct(state, i));
@@ -228,8 +232,10 @@ test("bots of every level play whole games without an illegal move or a lost car
 
 test("simple moves are always possible", () => {
   const random = seededRng(5);
-  let state = jenggesGame.create({ target: 250, take: 4 }, 3, random);
+  let state = jenggesGame.create({ target: 250, hand: 5, take: 4 }, 3, random);
   for (let moves = 0; moves < 400 && state.phase !== "finished"; moves++) {
+    // Every round deals the same number of cards.
+    if (state.log.at(-1)!.type === "round") expect(state.players.map(({ hand }) => hand.length)).toEqual([5, 5, 5]);
     const player = state.players.findIndex((_, i) => jenggesGame.mustAct(state, i));
     state = jenggesGame.apply(state, player, jenggesGame.fallbackActions(state, player)[0]!, random);
   }

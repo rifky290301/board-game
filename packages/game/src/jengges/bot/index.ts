@@ -22,6 +22,8 @@ const SKILLS: Record<BotLevel, Skill> = {
 
 /** How many draws are imagined before a hard bot decides between the piles. */
 const SAMPLES = 10;
+/** How many discards a hard bot thinks through, of the ones that look best at first sight. */
+const SHORTLIST = 3;
 /** What giving the others a card that fits on their table costs. */
 const GIFT_COST = 14;
 const JOKER_GIFT_COST = 40;
@@ -106,13 +108,26 @@ class Mind {
   /** The best card to get rid of, and what the other cards are worth then. */
   bestDiscard({ hand, shown }: Hand): { card: Card; value: number } {
     const closing = new Arranger(hand, shown).closers();
-    const options = hand.map((card) => {
+    const options = this.shortlist({ hand, shown }, closing).map((card) => {
       const rest = hand.filter((each) => each !== card);
       let value = this.worth({ hand: rest, shown }) - this.giftCost(card) + this.misjudged();
       if (closing.includes(card)) value += CLOSING_FACTOR * valueOf(card);
       return { card, value };
     });
     return highest(options, ({ value }) => value);
+  }
+
+  /** Looking ahead takes long with many cards, so only some of them are worth it. */
+  private shortlist({ hand, shown }: Hand, closing: readonly Card[]): readonly Card[] {
+    if (!this.skill.ahead || hand.length <= SHORTLIST) return hand;
+    const arranger = new Arranger(hand, shown);
+    const glance = new Map(
+      hand.map((card) => {
+        const bonus = closing.includes(card) ? CLOSING_FACTOR * valueOf(card) : 0;
+        return [card, arranger.score(card) + this.promise(hand.filter((each) => each !== card)) - this.giftCost(card) + bonus];
+      }),
+    );
+    return hand.toSorted((a, b) => glance.get(b)! - glance.get(a)!).slice(0, SHORTLIST);
   }
 
   /** What to expect from the closed pile. */

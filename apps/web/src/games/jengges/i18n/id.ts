@@ -32,6 +32,10 @@ export const jenggesId = {
   },
 
   settings: {
+    hand: "Kartu awal",
+    handHint: "Kartu yang dibagikan ke setiap pemain di awal ronde.",
+    handLarge: "Dengan 4 pemain, tumpukan sering habis sebelum ada yang nutup.",
+    handValue: (count: number) => `${count} kartu`,
     target: "Target poin",
     targetHint: (rounds: number) => `Kira-kira ${rounds} ronde untuk 4 pemain.`,
     take: "Ambil buangan",
@@ -107,6 +111,8 @@ export const jenggesId = {
 
   rules: {
     intro: "Remi khas Jombang. Kumpulkan poin dari kombinasi dan dari kartu penutup, sampai ada yang mencapai target.",
+    dealTitle: "Awal ronde",
+    deal: "Setiap pemain mendapat 7 kartu. Jumlah ini, target poin, dan batas mengambil buangan bisa diubah pembuat room.",
     combosTitle: "Kombinasi",
     run: "Urutan: minimal 3 kartu berurutan dengan lambang yang sama. As boleh di bawah 2 atau di atas K.",
     set: "Kembar: minimal 3 kartu yang sama, hanya untuk J, Q, K, dan As.",
@@ -114,13 +120,13 @@ export const jenggesId = {
     turnTitle: "Giliranmu",
     turn: "Ambil satu kartu dari tumpukan, lalu buang satu.",
     takeTitle: "Mengambil buangan",
-    take: "Kamu juga boleh mengambil beberapa buangan teratas sekaligus, sesuai batas di room. Kartu terbawah yang kamu ambil harus langsung jadi kombinasi dengan kartu di tanganmu, dan kombinasi itu dibuka di meja. Sisanya masuk ke tangan, jadi kartumu bisa lebih dari 4.",
+    take: "Kamu juga boleh mengambil beberapa buangan teratas sekaligus, sesuai batas di room. Kartu terbawah yang kamu ambil harus langsung jadi kombinasi dengan kartu di tanganmu, dan kombinasi itu dibuka di meja. Sisanya masuk ke tangan, jadi kartumu bisa bertambah.",
     takeSet: "Untuk kartu kembar, kamu harus sudah membuka satu urutan.",
     hiddenTitle: "Kombinasi tersembunyi",
     hidden: "Kombinasi yang seluruhnya dari tumpukan tidak harus ditunjukkan. Nilainya tetap dihitung saat ronde selesai. Kombinasimu yang sudah terbuka di meja boleh kamu tambah.",
     closeTitle: "Nutup",
     close: "Setelah mengambil kartu, kalau semua kartumu sudah jadi kombinasi kecuali satu, pakai kartu itu untuk menutup ronde. Kartu penutup bernilai 10 kali lipat.",
-    closeExample: "J hati menutup ronde: 100 poin, ditambah 18 dari urutannya.",
+    closeExample: "J hati menutup ronde: 100 poin, ditambah 48 dari kombinasinya.",
     pointsTitle: "Poin",
     points: "Saat ada yang nutup, kombinasi semua orang menambah poin dan kartu sisanya mengurangi.",
     values: [

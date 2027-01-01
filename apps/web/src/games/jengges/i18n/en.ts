@@ -33,6 +33,10 @@ export const jenggesEn: JenggesDictionary = {
   },
 
   settings: {
+    hand: "Starting cards",
+    handHint: "How many cards everyone is dealt at the start of a round.",
+    handLarge: "With 4 players, the pile often runs out before anyone closes.",
+    handValue: (count) => `${count} cards`,
     target: "Target",
     targetHint: (rounds) => `About ${rounds} rounds with 4 players.`,
     take: "Taking discards",
@@ -108,6 +112,8 @@ export const jenggesEn: JenggesDictionary = {
 
   rules: {
     intro: "A rummy from Jombang in East Java. Earn points with combinations and with your closing card, until someone reaches the target.",
+    dealTitle: "The start of a round",
+    deal: "Everyone is dealt 7 cards. The room creator can change this number, the target and the limit for taking discards.",
     combosTitle: "Combinations",
     run: "Run: at least 3 cards of one suit in a row. The ace goes below the 2 or above the K.",
     set: "Set: at least 3 equal cards, only for J, Q, K and ace.",
@@ -115,13 +121,13 @@ export const jenggesEn: JenggesDictionary = {
     turnTitle: "Your turn",
     turn: "Draw a card from the pile, then discard one.",
     takeTitle: "Taking discards",
-    take: "You can also take several of the top discards at once, up to the limit of the room. The deepest card you take has to make a combination with your hand right away, and that combination goes on the table. The other cards go to your hand, so you can end up with more than 4.",
+    take: "You can also take several of the top discards at once, up to the limit of the room. The deepest card you take has to make a combination with your hand right away, and that combination goes on the table. The other cards go to your hand, so you can end up with more of them.",
     takeSet: "For a set, you need to have shown a run first.",
     hiddenTitle: "Hidden combinations",
     hidden: "A combination that comes only from the pile can stay hidden. It still counts at the end of the round. You can add cards to the combinations you have shown.",
     closeTitle: "Closing",
     close: "After drawing, when all your cards but one are in combinations, use that card to close the round. The closing card counts ten times.",
-    closeExample: "The J of hearts closes the round: 100 points, and 18 for the run.",
+    closeExample: "The J of hearts closes the round: 100 points, and 48 for the combinations.",
     pointsTitle: "Points",
     points: "When someone closes, everyone gains points for their combinations and loses points for the other cards.",
     values: [

@@ -1,16 +1,17 @@
 /**
  * Plays bots of Jengges against each other to check balance.
- *   bun run simulate:jengges [games] [levels, e.g. easy,medium,hard] [target] [discards taken at once]
+ *   bun run simulate:jengges [games] [levels, e.g. easy,medium,hard] [target] [discards taken at once] [cards at the start]
  */
 import type { BotLevel } from "../src/core/game";
 import { seededRng } from "../src/core/rng";
 import { jenggesGame as game } from "../src/jengges/module";
-import type { Target, TakeLimit } from "../src/jengges/types";
+import type { HandSize, Target, TakeLimit } from "../src/jengges/types";
 
 const games = Number(process.argv[2] ?? 200);
 const levels = (process.argv[3] ?? "easy,medium,hard").split(",") as BotLevel[];
 const target = Number(process.argv[4] ?? 500) as Target;
 const take = Number(process.argv[5] ?? 4) as TakeLimit;
+const hand = Number(process.argv[6] ?? 7) as HandSize;
 const rng = seededRng(7);
 const stats = levels.map(() => ({ wins: 0, total: 0, closes: 0, bonus: 0, plus: 0, minus: 0, thinking: 0, moves: 0, slowest: 0 }));
 const total = { rounds: 0, turns: 0, empty: 0, starterCloses: 0, taken: [0, 0, 0, 0, 0] };
@@ -18,7 +19,7 @@ const total = { rounds: 0, turns: 0, empty: 0, starterCloses: 0, taken: [0, 0, 0
 for (let g = 0; g < games; g++) {
   // Rotate seats so that turn order does not favour one level.
   const seats = levels.map((_, i) => (i + g) % levels.length);
-  let state = game.create({ target, take }, levels.length, rng);
+  let state = game.create({ target, hand, take }, levels.length, rng);
   while (state.phase !== "finished") {
     const player = state.players.findIndex((_, i) => game.mustAct(state, i));
     const s = stats[seats[player]!]!;
@@ -59,7 +60,7 @@ for (let g = 0; g < games; g++) {
 }
 
 const per = (value: number, count: number, digits = 1) => (value / count).toFixed(digits);
-console.log(`${games} games to ${target}, ${per(total.rounds, games)} rounds each, ${per(total.turns, total.rounds * levels.length)} turns per player and round`);
+console.log(`${games} games to ${target} with ${hand} cards, ${per(total.rounds, games)} rounds each, ${per(total.turns, total.rounds * levels.length)} turns per player and round`);
 console.log(`the closed pile runs out in ${per(100 * total.empty, total.rounds)}% of the rounds, whoever starts closes ${per(100 * total.starterCloses, total.rounds)}%`);
 console.log(`cards come from the closed pile ${total.taken[0]} times, and 1, 2, 3 or 4 discards are taken ${total.taken.slice(1).join(", ")} times`);
 console.table(

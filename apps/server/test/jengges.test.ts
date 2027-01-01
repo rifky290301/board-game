@@ -36,6 +36,7 @@ test("takes up to four players, and the settings of the room count", () => {
   for (let i = 0; i < 4; i++) room.addBot("easy");
   expect(() => room.addBot("easy")).toThrow("roomFull");
   expect(() => room.setSettings({ take: 9 })).toThrow("badMessage");
+  expect(() => room.setSettings({ hand: 11 })).toThrow("badMessage");
 });
 
 test("the others see that someone draws, but not which card", () => {
@@ -45,7 +46,7 @@ test("the others see that someone draws, but not which card", () => {
   expect(() => other.act({ type: "draw" })).toThrow("notYourTurn");
   me.act({ type: "draw" });
   const drawn = me.view().you.hand.at(-1)!;
-  expect(other.view().players[current]!.handCount).toBe(5);
+  expect(other.view().players[current]!.handCount).toBe(8);
   expect(other.view().log.at(-1)).toEqual({ type: "draw", player: current, seq: 2 });
   me.act({ type: "discard", card: drawn });
   expect(other.view()).toMatchObject({ current: 1 - current, pile: [drawn] });

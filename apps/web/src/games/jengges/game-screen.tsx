@@ -11,6 +11,7 @@ import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { useScene } from "@/lib/scene";
 import { sounds } from "@/lib/sound";
+import { cn } from "@/lib/utils";
 import { Activity } from "./activity";
 import { PostScene } from "./art/post";
 import { MyPlace } from "./hand";
@@ -29,6 +30,8 @@ import { useGameSounds } from "./use-game-sounds";
 const RESULTS_DELAY_MS = 3500;
 /** More ways than this only differ in which card a joker replaces. */
 const MAX_OPTIONS = 6;
+/** From this many cards on, they are a little smaller on large screens, so that the hand stays in sight. */
+const LARGE_HAND = 9;
 const NO_CARDS: Card[] = [];
 
 /** What the player has chosen in this turn, before it is sent. */
@@ -141,7 +144,12 @@ export function GameScreen({
       {/* The mat of woven pandan leaves, with the village behind it. */}
       <div className="flex min-h-0 flex-col overflow-y-auto bg-[#dcb878] bg-[repeating-linear-gradient(45deg,#0000_0_7px,#8a5a2012_7px_14px),repeating-linear-gradient(-45deg,#0000_0_7px,#fff5d61f_7px_14px)] text-[#2d1d0c] lg:col-start-2 dark:bg-[#3d2e1d] dark:text-[#f3e6cd]">
         <PostScene night={scene === "night"} className="h-16 w-full shrink-0 sm:h-24 [@media(min-height:920px)]:lg:h-40" />
-        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-between gap-3 px-2 py-3 [--face:clamp(3rem,13.5vw,4.4rem)] sm:px-4 tall:lg:[--face:5.2rem]">
+        <div
+          className={cn(
+            "mx-auto flex w-full max-w-4xl flex-1 flex-col justify-between gap-3 px-2 py-3 [--face:clamp(3rem,13.5vw,4.4rem)] sm:px-4",
+            game.handSize < LARGE_HAND && "tall:lg:[--face:5.2rem]",
+          )}
+        >
           {game.outcome ? (
             <RoundSummary room={room} game={game} outcome={game.outcome} />
           ) : (

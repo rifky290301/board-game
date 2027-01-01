@@ -5,7 +5,9 @@ export type { RuleErrorCode } from "./engine/game";
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
-export const HAND_SIZE = 4;
+/** How many cards everyone gets at the start of a round. */
+export const HAND_SIZES = [4, 5, 6, 7, 8, 9, 10] as const;
+export const DEFAULT_HAND_SIZE = 7;
 /** Points that end the game. */
 export const TARGETS = [250, 500, 1000] as const;
 /** How many of the top discards can be taken at once. Never more than there are players. */
@@ -14,6 +16,7 @@ export const TAKE_LIMITS = [1, 2, 3, 4] as const;
 export const CLOSING_FACTOR = 10;
 
 export type Target = (typeof TARGETS)[number];
+export type HandSize = (typeof HAND_SIZES)[number];
 export type TakeLimit = (typeof TAKE_LIMITS)[number];
 
 export type Action =
@@ -101,6 +104,7 @@ interface Table {
   drawn: boolean;
   turn: number;
   target: number;
+  handSize: number;
   takeLimit: number;
   /** The last one lies on top. */
   pile: Card[];

@@ -2,7 +2,6 @@ import { GameError } from "../../core/game";
 import { shuffle, type Rng } from "../../core/rng";
 import {
   CLOSING_FACTOR,
-  HAND_SIZE,
   MAX_PLAYERS,
   MIN_PLAYERS,
   type Action,
@@ -25,12 +24,14 @@ const LOG_LIMIT = 60;
 interface Options {
   playerCount: number;
   target: number;
+  /** How many cards everyone gets at the start of a round. */
+  handSize: number;
   /** How many discards can be taken at once, if there are that many players. */
   take: number;
   rng: Rng;
 }
 
-export function createGame({ playerCount, target, take, rng }: Options): GameState {
+export function createGame({ playerCount, target, handSize, take, rng }: Options): GameState {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     throw new Error(`Unsupported player count: ${playerCount}`);
   }
@@ -42,6 +43,7 @@ export function createGame({ playerCount, target, take, rng }: Options): GameSta
     drawn: false,
     turn: 1,
     target,
+    handSize,
     takeLimit: Math.min(take, playerCount),
     pile: [],
     stock: [],
@@ -156,7 +158,7 @@ function startRound(state: GameState, shuffler: number | null, rng: Rng) {
   state.ready = state.players.map(() => false);
   for (const player of state.players) {
     player.shown = [];
-    player.hand = state.stock.splice(-HAND_SIZE);
+    player.hand = state.stock.splice(-state.handSize);
   }
   log(state, { type: "round", round: state.round, starter: state.starter, shuffler });
 }

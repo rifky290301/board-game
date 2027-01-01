@@ -37,7 +37,7 @@ interface Setup {
 
 /** A game in which player 0 is to move, with these cards instead of the ones that were dealt. */
 export function gameWith({ hands, shown = [], pile = "", next = "", drawn = false, take = 4, target = 500 }: Setup): GameState {
-  const state = createGame({ playerCount: hands.length, target, take, rng });
+  const state = createGame({ playerCount: hands.length, target, handSize: 4, take, rng });
   const players = state.players.map((player, i) => ({
     ...player,
     hand: cards(hands[i]!),

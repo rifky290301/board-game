@@ -88,7 +88,7 @@ export function MyPlace({
       <ul ref={hand} {...handOf(game.you.index)} aria-label={s.yourHand} className="flex flex-wrap items-end justify-center gap-x-4 gap-y-3">
         {groupHand(game.you.hand).map(({ combination, cards }) => (
           <li key={combination ? cards.join() : "left"} className="flex flex-col items-center gap-1">
-            <ul aria-label={combination ? s.combination : undefined} className="flex flex-wrap justify-center gap-1">
+            <ul aria-label={combination ? s.combination : undefined} className="flex flex-wrap justify-center gap-x-1 gap-y-2.5">
               {cards.map((card) => {
                 const chosen = selected.includes(card);
                 return (

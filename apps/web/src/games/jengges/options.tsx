@@ -1,12 +1,22 @@
-import { TAKE_LIMITS, TARGETS, type JenggesSettings } from "@kj/game/jengges";
+import { HAND_SIZES, TAKE_LIMITS, TARGETS, type JenggesSettings } from "@kj/game/jengges";
 import { useId } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/lib/i18n";
 
-/** From simulations with four bots. */
-const ROUNDS: Record<JenggesSettings["target"], number> = { 250: 5, 500: 11, 1000: 26 };
+/** How many rounds a game takes, as ROUNDS[cards at the start][target]. From simulations with four bots. */
+const ROUNDS: Record<JenggesSettings["hand"], Record<JenggesSettings["target"], number>> = {
+  4: { 250: 4, 500: 11, 1000: 25 },
+  5: { 250: 4, 500: 8, 1000: 18 },
+  6: { 250: 4, 500: 8, 1000: 18 },
+  7: { 250: 3, 500: 7, 1000: 15 },
+  8: { 250: 3, 500: 6, 1000: 12 },
+  9: { 250: 3, 500: 6, 1000: 12 },
+  10: { 250: 3, 500: 6, 1000: 12 },
+};
+/** With this many cards, four players often run out of cards to draw. */
+const LARGE_HAND = 9;
 
-/** What the room creator chooses: how long the game is, and how greedy a turn can be. */
+/** What the room creator chooses: how many cards there are to start with, how long the game is, and how greedy a turn can be. */
 export function Options({
   settings,
   onChange,
@@ -18,9 +28,17 @@ export function Options({
   const s = useI18n().t.jengges.settings;
   return (
     <>
+      <Option<JenggesSettings["hand"]>
+        label={s.hand}
+        hint={settings.hand >= LARGE_HAND ? `${s.handHint} ${s.handLarge}` : s.handHint}
+        values={HAND_SIZES}
+        textOf={onChange ? String : s.handValue}
+        value={settings.hand}
+        onChange={onChange && ((hand) => onChange({ hand }))}
+      />
       <Option<JenggesSettings["target"]>
         label={s.target}
-        hint={s.targetHint(ROUNDS[settings.target])}
+        hint={s.targetHint(ROUNDS[settings.hand][settings.target])}
         values={TARGETS}
         textOf={String}
         value={settings.target}

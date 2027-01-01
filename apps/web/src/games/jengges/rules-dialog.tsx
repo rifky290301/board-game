@@ -17,6 +17,9 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
   const { rules } = useI18n().t.jengges;
   return (
     <RulesShell intro={rules.intro} compact={compact}>
+      <Section title={rules.dealTitle}>
+        <p>{rules.deal}</p>
+      </Section>
       <Section title={rules.combosTitle}>
         <Example cards={RUN}>{rules.run}</Example>
         <Example cards={SET}>{rules.set}</Example>
@@ -35,7 +38,8 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
       <Section title={rules.closeTitle}>
         <p>{rules.close}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-3 [--mini:1.9rem]">
-          <MiniCards cards={CLOSING_RUN} />
+          <MiniCards cards={CLOSING_RUN} className="flex-nowrap" />
+          <MiniCards cards={SET} className="flex-nowrap" />
           <MiniCards cards={[CLOSING_CARD]} className="rounded-md ring-3 ring-aura" />
           <p className="min-w-40 flex-1 leading-snug">{rules.closeExample}</p>
         </div>
