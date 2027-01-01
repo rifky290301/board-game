@@ -12,6 +12,8 @@ interface Look {
   body: ReactNode;
   /** On top of the head, with the face. */
   front: ReactNode;
+  /** In front of everything, held up into the portrait. */
+  prop?: ReactNode;
 }
 
 const shoulders = "M6 64Q7 51 22 48L32 52 42 48Q57 51 58 64Z";
@@ -33,7 +35,7 @@ function Line({ d, width = 1.6, color = INK }: { d: string; width?: number; colo
 }
 
 /** Everyone wears something that gives away what they do. */
-const LOOKS: Record<Chef, Look> = {
+export const LOOKS: Record<Chef, Look> = {
   // An angry look, a bun and a spatula to point at the door with.
   evict: {
     wall: "#f4c9a8",
@@ -64,11 +66,13 @@ const LOOKS: Record<Chef, Look> = {
         <Line d="M22.5 25.5 29 28.3M41.5 25.5 35 28.3" width={2.2} />
         <Line d="M27 40Q32 36 37 40" width={1.9} />
         <Line d="M31 27 31.6 24.5M33 27 32.4 24.5" width={0.9} color="#8a5230" />
-        <g transform="rotate(14 54 44)">
-          <rect x={52.8} y={40} width={2.6} height={24} rx={1.3} fill="#6b4426" />
-          <rect x={49.5} y={26} width={9.2} height={15} rx={2.5} fill="#b9c2cc" />
-          <path d="M52 29V38M54.1 29V38M56.2 29V38" stroke="#7d8894" strokeWidth={1} />
-        </g>
+      </g>
+    ),
+    prop: (
+      <g transform="rotate(14 54 44)">
+        <rect x={52.8} y={40} width={2.6} height={24} rx={1.3} fill="#6b4426" />
+        <rect x={49.5} y={26} width={9.2} height={15} rx={2.5} fill="#b9c2cc" />
+        <path d="M52 29V38M54.1 29V38M56.2 29V38" stroke="#7d8894" strokeWidth={1} />
       </g>
     ),
   },
@@ -313,12 +317,14 @@ const LOOKS: Record<Chef, Look> = {
         <Eyes />
         <Line d="M23.5 27 29 26M40.5 27 35 26" width={2} />
         <Line d="M27.5 38.5Q33 41 37 37" width={1.8} />
-        <g transform="rotate(-16 10 44)">
-          <rect x={8} y={41} width={3.4} height={17} rx={1.7} fill="#54331b" />
-          <path d="M3.5 24Q3.5 22.5 5 22.5H15.5V41H6.5Q3.5 40 3.5 36Z" fill="#c9d1d9" />
-          <path d="M3.5 24Q3.5 22.5 5 22.5H6.5V41Q3.5 40 3.5 36Z" fill="#f2f5f8" />
-          <circle cx={12.8} cy={25.5} r={1.2} fill="#f5b7a9" />
-        </g>
+      </g>
+    ),
+    prop: (
+      <g transform="rotate(-16 10 44)">
+        <rect x={8} y={41} width={3.4} height={17} rx={1.7} fill="#54331b" />
+        <path d="M3.5 24Q3.5 22.5 5 22.5H15.5V41H6.5Q3.5 40 3.5 36Z" fill="#c9d1d9" />
+        <path d="M3.5 24Q3.5 22.5 5 22.5H6.5V41Q3.5 40 3.5 36Z" fill="#f2f5f8" />
+        <circle cx={12.8} cy={25.5} r={1.2} fill="#f5b7a9" />
       </g>
     ),
   },
@@ -417,20 +423,14 @@ const LOOKS: Record<Chef, Look> = {
   },
 };
 
-/** Without the wall, the chef can stand in another picture. */
-export function ChefPortrait({
-  chef,
-  wall = true,
-  viewBox = "0 0 64 64",
-  ...position
-}: { chef: Chef; wall?: boolean } & SVGProps<SVGSVGElement>) {
-  const { wall: paint, skin, shade, back, body, front } = LOOKS[chef];
+/** The head of a chef, in the clothes that are given. */
+export function Dressed({ chef, children }: { chef: Chef; children: ReactNode }) {
+  const { skin, shade, back, front } = LOOKS[chef];
   return (
-    <svg viewBox={viewBox} aria-hidden {...position}>
-      {wall && <rect width={64} height={64} fill={paint} />}
+    <>
       {back}
       <path d="M26 38H38V49L32 54 26 49Z" fill={shade} />
-      {body}
+      {children}
       <g fill={skin}>
         <ellipse cx={19.3} cy={32} rx={2.5} ry={3.5} />
         <ellipse cx={44.7} cy={32} rx={2.5} ry={3.5} />
@@ -438,6 +438,23 @@ export function ChefPortrait({
       </g>
       <path d="M31.3 32 30.3 35.5Q32 36.8 33.7 35.5" fill="none" stroke={shade} strokeWidth={1.3} strokeLinecap="round" />
       {front}
+    </>
+  );
+}
+
+/** Without the wall, the chef can stand in another picture. */
+export function ChefPortrait({
+  chef,
+  wall = true,
+  viewBox = "0 0 64 64",
+  ...position
+}: { chef: Chef; wall?: boolean } & SVGProps<SVGSVGElement>) {
+  const { wall: paint, body, prop } = LOOKS[chef];
+  return (
+    <svg viewBox={viewBox} aria-hidden {...position}>
+      {wall && <rect width={64} height={64} fill={paint} />}
+      <Dressed chef={chef}>{body}</Dressed>
+      {prop}
     </svg>
   );
 }
