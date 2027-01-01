@@ -17,7 +17,7 @@ interface Props {
   onChange: (settings: TrainSettings) => void;
 }
 
-export function HomeMaps({ settings, onChange }: Props) {
+export function MapChoice({ settings, onChange }: Props) {
   const { t } = useI18n();
   return (
     <section className="flex flex-col gap-1.5">
@@ -28,7 +28,7 @@ export function HomeMaps({ settings, onChange }: Props) {
 }
 
 /** For a game against bots, which has no waiting room to choose these in. */
-export function HomeExtraRules({ settings, onChange }: Props) {
+export function ExtraRules({ settings, onChange }: Props) {
   const { t } = useI18n();
   const chosen = RULE_NAMES.filter((rule) => settings[EXTRA_RULES[rule]]);
   return (
@@ -71,7 +71,7 @@ export function HomeExtraRules({ settings, onChange }: Props) {
   );
 }
 
-export function HomeShowcase({ settings: { mapId } }: Pick<Props, "settings">) {
+export function Showcase({ settings: { mapId } }: Pick<Props, "settings">) {
   return (
     <div className="h-[26rem] lg:h-full">
       <Board

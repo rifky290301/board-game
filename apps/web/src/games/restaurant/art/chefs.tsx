@@ -1,5 +1,5 @@
 import type { Chef } from "@kj/game/restaurant";
-import type { ReactNode } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 const INK = "#2b1a12";
 
@@ -417,11 +417,16 @@ const LOOKS: Record<Chef, Look> = {
   },
 };
 
-export function ChefPortrait({ chef, className }: { chef: Chef; className?: string }) {
-  const { wall, skin, shade, back, body, front } = LOOKS[chef];
+/** Without the wall, the chef can stand in another picture. */
+export function ChefPortrait({
+  chef,
+  wall = true,
+  ...position
+}: { chef: Chef; wall?: boolean } & SVGProps<SVGSVGElement>) {
+  const { wall: paint, skin, shade, back, body, front } = LOOKS[chef];
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width={64} height={64} fill={wall} />
+    <svg viewBox="0 0 64 64" aria-hidden {...position}>
+      {wall && <rect width={64} height={64} fill={paint} />}
       {back}
       <path d="M26 38H38V49L32 54 26 49Z" fill={shade} />
       {body}

@@ -56,7 +56,7 @@ export function MapPicker({
 }
 
 /** Fills its box. The sea and the neighbours go on past the edges of the map. */
-export function MapThumbnail({ mapId }: { mapId: MapId }) {
+function MapThumbnail({ mapId }: { mapId: MapId }) {
   const { scene } = useScene();
   const map = getMap(mapId);
   return (

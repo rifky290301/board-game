@@ -18,7 +18,6 @@ function write(key: string, value: string) {
 const SESSIONS_KEY = "kj:sessions";
 const NAME_KEY = "kj:name";
 const MUTED_KEY = "kj:muted";
-const GAME_KEY = "kj:game";
 const MAX_SESSIONS = 5;
 
 function readSessions(): [code: string, token: string][] {
@@ -45,12 +44,6 @@ export const sessions = {
 export const savedName = {
   get: () => read(NAME_KEY) ?? "",
   set: (name: string) => write(NAME_KEY, name),
-};
-
-/** The game that was chosen last on the home page. */
-export const savedGame = {
-  get: () => read(GAME_KEY),
-  set: (gameId: string) => write(GAME_KEY, gameId),
 };
 
 export const savedMuted = {

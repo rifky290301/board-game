@@ -7,8 +7,8 @@ export const en: Dictionary = {
   metaDescription:
     "Online board games about Indonesia: build train routes in Keliling Nusantara, or run a restaurant in Juragan Resto. Play with friends using a room code, or against bots.",
   games: {
-    train: { name: "Keliling Nusantara", kind: "Build train routes", clock: "Time per turn" },
-    restaurant: { name: "Juragan Resto", kind: "Shop, barter, cook", clock: "Time per phase" },
+    train: { name: "Keliling Nusantara", about: "Build train routes, finish your tickets, and get in your friends' way.", clock: "Time per turn" },
+    restaurant: { name: "Juragan Resto", about: "Fight over ingredients, barter with friends, and cook dishes from your region.", clock: "Time per phase" },
   },
   botLevels: { easy: "Easy", medium: "Medium", hard: "Hard" },
   errors: {
@@ -45,15 +45,16 @@ export const en: Dictionary = {
   reconnecting: "Connection lost. Reconnecting…",
 
   home: {
-    pickGame: "Choose a game",
+    pickGame: "What do you want to play?",
+    allGames: "All games",
+    playerCount: (min, max) => `${min} to ${max} players`,
     yourName: "Your name",
     namePlaceholder: "For example: Rani",
     nameRequired: "Enter your name first.",
     withFriends: "Play with friends",
     withFriendsHint: (min, max) => `${min} to ${max} players, each on their own device.`,
     createRoom: "Create room",
-    or: "or join one",
-    codeLabel: "Room code",
+    haveCode: "Have a room code?",
     codePlaceholder: "Code",
     codeInvalid: "A room code has 5 letters or digits.",
     join: "Join",

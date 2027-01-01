@@ -29,7 +29,7 @@ export function RoomScreen({ code }: { code: string }) {
 
   const leave = () => {
     gameClient.leave();
-    router.push("/");
+    router.push(room ? `/games/${room.gameId}` : "/");
   };
 
   if (room?.code === code) {

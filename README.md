@@ -48,7 +48,7 @@ Untuk menambah game:
 
 1. Buat aturannya di `packages/game/src/<game>`, dengan `module.ts` yang memenuhi `GameModule` dari `core/game.ts`.
 2. Daftarkan di `packages/game/src/games.ts` dan di `exports` pada `packages/game/package.json`.
-3. Buat tampilan dan teksnya di `apps/web/src/games/<game>`. Pemeriksaan tipe lalu menunjukkan yang masih kurang di `apps/web/src/games/index.tsx` dan `home.tsx`.
+3. Buat tampilan dan teksnya di `apps/web/src/games/<game>`. Pemeriksaan tipe lalu menunjukkan yang masih kurang di `index.tsx`, `setup.tsx`, dan `covers.tsx` dalam folder `apps/web/src/games`, serta nama dan keterangannya di `lib/i18n`. Kartunya lalu muncul sendiri di halaman depan, dan halamannya ada di `/games/<game>`.
 
 Tentang Juragan Resto:
 

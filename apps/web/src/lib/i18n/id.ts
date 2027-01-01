@@ -31,9 +31,9 @@ export const id = {
   metaDescription:
     "Board game online bertema Indonesia: bangun jalur kereta di Keliling Nusantara, atau kelola rumah makan di Juragan Resto. Main bersama teman lewat kode room, atau lawan bot.",
   games: {
-    train: { name: "Keliling Nusantara", kind: "Bangun jalur kereta", clock: "Waktu per giliran" },
-    restaurant: { name: "Juragan Resto", kind: "Belanja, barter, masak", clock: "Waktu per tahap" },
-  } satisfies Record<GameId, { name: string; kind: string; clock: string }>,
+    train: { name: "Keliling Nusantara", about: "Bangun jalur kereta, selesaikan tiketmu, dan tutup jalan temanmu.", clock: "Waktu per giliran" },
+    restaurant: { name: "Juragan Resto", about: "Rebut bahan di pasar, barter dengan teman, lalu masak menu daerahmu.", clock: "Waktu per tahap" },
+  } satisfies Record<GameId, { name: string; about: string; clock: string }>,
   botLevels,
   errors,
   closed,
@@ -51,7 +51,9 @@ export const id = {
   reconnecting: "Koneksi terputus. Menyambungkan lagi…",
 
   home: {
-    pickGame: "Pilih permainan",
+    pickGame: "Mau main apa?",
+    allGames: "Semua permainan",
+    playerCount: (min: number, max: number) => `${min} sampai ${max} pemain`,
     yourName: "Namamu",
     namePlaceholder: "Contoh: Rani",
     nameRequired: "Isi namamu dulu.",
@@ -59,8 +61,7 @@ export const id = {
     withFriendsHint: (min: number, max: number) =>
       `${min} sampai ${max} pemain, masing-masing di perangkat sendiri.`,
     createRoom: "Buat room",
-    or: "atau gabung",
-    codeLabel: "Kode room",
+    haveCode: "Punya kode room?",
     codePlaceholder: "Kode",
     codeInvalid: "Kode room terdiri dari 5 huruf atau angka.",
     join: "Gabung",

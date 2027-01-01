@@ -1,5 +1,5 @@
 import type { Ingredient } from "@kj/game/restaurant";
-import type { ReactNode } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 /** Each on a field of 40 x 40, in flat shapes with one darker tone. */
 const ART: Record<Ingredient, ReactNode> = {
@@ -378,9 +378,9 @@ const ART: Record<Ingredient, ReactNode> = {
   ),
 };
 
-export function IngredientArt({ item, className }: { item: Ingredient; className?: string }) {
+export function IngredientArt({ item, ...position }: { item: Ingredient } & SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+    <svg viewBox="0 0 40 40" aria-hidden {...position}>
       {ART[item]}
     </svg>
   );
