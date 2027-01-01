@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Dictionary } from "@/lib/i18n/id";
 import { Showcase as BatikShowcase } from "./batik/setup";
 import { MapChoice as IslandMapChoice, Showcase as IslandShowcase } from "./island/setup";
-import { Showcase as JenggesShowcase } from "./jengges/setup";
+import { Options as JenggesOptions, Showcase as JenggesShowcase } from "./jengges/setup";
 import { Showcase as RestaurantShowcase } from "./restaurant/setup";
 import { ExtraRules, MapChoice, Showcase as TrainShowcase } from "./train/setup";
 
@@ -65,9 +65,15 @@ export function SetupOptions({ gameId, settings, onChange }: Props): ReactNode {
       return <MapChoice settings={settings.train} onChange={(train) => onChange({ ...settings, train })} />;
     case "island":
       return <IslandMapChoice settings={settings.island} onChange={(island) => onChange({ ...settings, island })} />;
+    case "jengges":
+      return (
+        <JenggesOptions
+          settings={settings.jengges}
+          onChange={(changes) => onChange({ ...settings, jengges: { ...settings.jengges, ...changes } })}
+        />
+      );
     case "restaurant":
     case "batik":
-    case "jengges":
       return null;
   }
 }

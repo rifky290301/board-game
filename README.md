@@ -6,7 +6,7 @@ Kumpulan board game online:
 - **Juragan Resto** (2 sampai 6 orang): mengelola rumah makan daerah, dengan belanja, lelang, barter, dan memasak.
 - **Juragan Pulau** (3 sampai 4 orang): membuka kampung di pulau baru, memanen hasil bumi, dan berdagang.
 - **Batik Nusantara** (2 sampai 4 orang): mengambil potongan batik dari nampan dan menjahitnya menjadi kain.
-- **Jengges** (2 sampai 4 orang, masih dibuat): permainan kartu remi dari daerah Jombang, dengan urutan, kartu kembar, dan kartu penutup.
+- **Jengges** (2 sampai 4 orang): permainan kartu remi dari daerah Jombang, dengan urutan, kartu kembar, dan kartu penutup.
 
 Main bersama teman lewat kode room, atau lawan bot dengan tiga tingkat kesulitan. Tampilan tersedia dalam bahasa Indonesia dan Inggris, untuk desktop dan HP.
 
