@@ -13,6 +13,7 @@ import {
   upgradePrice,
   UPGRADES,
   type GameView,
+  type Ingredient,
   type Market,
   type Place,
   type Plan,
@@ -64,8 +65,12 @@ function Frame({
   const visitors = view.players.flatMap(({ today }, i) => (today.place === place ? [seats[i]!] : []));
   const title = (
     <>
-      <span className="truncate font-extrabold">{name}</span>
-      {price && <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">{price}</span>}
+      <span className="leading-tight font-extrabold @max-2xl:text-[13px]">{name}</span>
+      {price && (
+        <span className="text-[11px] leading-tight font-semibold text-muted-foreground @2xl:text-[13px]">
+          {price}
+        </span>
+      )}
     </>
   );
   return (
@@ -73,7 +78,7 @@ function Frame({
       data-place={place}
       aria-label={name}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border-2 border-transparent bg-card transition-opacity",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-xl border-2 border-transparent bg-card transition-opacity",
         (chosen || active) && "border-primary",
         // Nothing to do here now, but still worth looking at for tomorrow.
         !planning && !active && view.phase === "shop" && "opacity-70",
@@ -82,28 +87,29 @@ function Frame({
       )}
     >
       <div
-        className="awning h-3.5 shrink-0"
+        className="awning h-3 shrink-0 @2xl:h-3.5"
         style={{ "--awning": color } as React.CSSProperties}
         aria-hidden
       />
-      <header className="flex min-h-9 items-center gap-2 px-2.5">
+      <header className="flex min-h-8 items-center gap-2 px-2 @2xl:px-2.5 tall:min-h-9">
         {choose ? (
           <button
             type="button"
             aria-pressed={chosen && planning?.plan?.want === null}
             aria-label={t.restaurant.plan.goHere(name)}
             onClick={() => choose({ place, want: null })}
-            className="-ml-1.5 flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4"
+            className="-ml-1.5 flex min-h-8 min-w-0 flex-1 flex-wrap tall:min-h-9 content-center items-baseline gap-x-2 rounded-md px-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4"
           >
             {title}
           </button>
         ) : (
-          <h2 className="flex min-w-0 flex-1 items-center gap-2">{title}</h2>
+          <h2 className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{title}</h2>
         )}
-        <span className="flex shrink-0 -space-x-1.5">
+        {/* A small stall has no room beside its name, so there the chefs stand on the awning. */}
+        <span className="flex shrink-0 -space-x-1.5 @max-2xl:absolute @max-2xl:top-0 @max-2xl:right-0.5">
           {visitors.map((seat) => (
             <span key={seat.id} title={seat.name}>
-              <PlayerBadge {...seat} className="size-6.5 text-xs ring-2 ring-card" />
+              <PlayerBadge {...seat} className="size-4.5 text-[10px] ring-2 ring-card @2xl:size-6.5 @2xl:text-xs" />
               <span className="sr-only">{seat.name}</span>
             </span>
           ))}
@@ -133,19 +139,26 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
   const shelfPrice = ingredientPrice(view, index, market, true);
   const choose = planning?.closed === market ? null : planning?.onChange;
   const plan = planning?.plan?.place === market ? planning.plan : null;
+  const small = display.length < 4;
   const free = shopping && !ratted;
   const blocker = blocked && view.players.findIndex(({ chef, today }, i) => i !== index && chef === "blockCounters" && today.place === market);
   const due = rats ? Math.min(me.money, 500 - rats.paid) : 0;
 
   return (
     <Frame place={market} price={r.money(price)} active={shopping} {...props}>
-      <ul className="grid auto-cols-fr grid-flow-col items-stretch gap-1.5 px-2 pt-1 pb-2">
+      <ul
+        className={cn(
+          "grid flex-1 gap-1 px-1.5 pt-0.5 pb-1.5 @2xl:gap-1.5 @2xl:px-2 @2xl:pb-2",
+          // The markets on the sides of the board are narrow, and have less to show.
+          small ? "grid-cols-2" : "grid-cols-3 @2xl:grid-cols-5",
+        )}
+      >
         {display.map((item, slot) => {
           if (!item) {
             return (
               <li
                 key={slot}
-                className="grid place-items-center rounded-lg border-2 border-dashed text-[11px] font-semibold text-muted-foreground"
+                className="grid min-h-15 place-items-center rounded-lg border-2 border-dashed text-[11px] font-semibold text-muted-foreground @2xl:tall:min-h-20"
               >
                 {r.shop.sold}
               </li>
@@ -154,20 +167,19 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
           const name = r.ingredients[item];
           const marks = wantedFor(orders, item);
           const holder = view.phase === "shop" ? heldFor(view, index, market, slot) : null;
-          const mine = me.today.place === market && me.today.want === slot;
-          const tile = (
-            <Tile item={item} marks={marks} className="h-full">
-              {mine && <span className="text-[10px] leading-tight font-bold">{r.shop.heldForYou}</span>}
-            </Tile>
-          );
-          const badge = holder !== null && (
-            <span className="absolute -right-1 -bottom-1" title={r.shop.heldFor(seats[holder]!.name)}>
-              <PlayerBadge {...seats[holder]!} className="size-5.5 text-[11px] ring-2 ring-card" />
-              <span className="sr-only">{r.shop.heldFor(seats[holder]!.name)}</span>
+          const mine = view.phase !== "cook" && me.today.place === market && me.today.want === slot;
+          const tile = <Tile item={item} marks={marks} className="h-full justify-center @max-2xl:px-0 @max-2xl:text-[10px] @max-2xl:tracking-tight" />;
+          // Like a chef that stands on the ingredient.
+          const standing = mine ? index : holder;
+          const held = mine ? r.shop.heldForYou : holder !== null && r.shop.heldFor(seats[holder]!.name);
+          const badge = standing !== null && held && (
+            <span className="pointer-events-none absolute -top-1 -right-1">
+              <PlayerBadge {...seats[standing]!} className="size-5.5 text-[11px] ring-2 ring-card" />
+              <span className="sr-only">{held}</span>
             </span>
           );
           return (
-            <li key={slot} className="relative flex min-w-0">
+            <li key={slot} className="relative flex min-w-0" title={held || undefined}>
               {choose ? (
                 <button
                   type="button"
@@ -185,7 +197,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
                   title={r.shop.buy(name, r.money(price))}
                   disabled={holder !== null || me.money < price}
                   onClick={() => gameClient.act({ type: "buy", market, slot })}
-                  className={cn(tileButton, "w-full disabled:opacity-50")}
+                  className={cn(tileButton, "w-full disabled:opacity-50", mine && "ring-3 ring-primary")}
                 >
                   {tile}
                 </button>
@@ -193,7 +205,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
                 <span
                   className={cn(
                     "flex w-full min-w-0 rounded-lg",
-                    plan?.want === slot && "ring-3 ring-primary",
+                    (mine || plan?.want === slot) && "ring-3 ring-primary",
                     shopping && "opacity-50",
                   )}
                 >
@@ -204,7 +216,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
             </li>
           );
         })}
-        <li className="flex min-w-0">
+        <li className={cn("flex min-w-0", !small && "col-span-2 @2xl:col-span-1")}>
           <Stockroom
             count={shelfCount}
             price={shelfPrice === price ? null : r.money(shelfPrice)}
@@ -215,16 +227,9 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
         </li>
       </ul>
       {market === "mystery" && (
-        <ul className="px-2.5 pb-2 text-xs leading-snug text-muted-foreground">
-          {[...new Set(display)].map(
-            (item) =>
-              item && (
-                <li key={item}>
-                  <b className="text-foreground">{r.capital(r.ingredients[item])}:</b> {r.effects[item]}
-                </li>
-              ),
-          )}
-        </ul>
+        <div className="hidden px-2.5 pb-2 @2xl:block">
+          <MysteryGoods display={display} />
+        </div>
       )}
       {shopping && typeof blocker === "number" && blocker >= 0 && (
         <Note>{r.shop.blocked(seats[blocker]!.name)}</Note>
@@ -244,6 +249,22 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
         </Note>
       )}
     </Frame>
+  );
+}
+
+/** What the special ingredients on display can do. */
+export function MysteryGoods({ display }: { display: (Ingredient | null)[] }) {
+  const r = useI18n().t.restaurant;
+  const items = [...new Set(display)].filter((item) => item !== null);
+  return (
+    <ul className="flex flex-col gap-0.5 text-[11.5px] leading-tight text-muted-foreground">
+      {items.length === 0 && <li>{r.shop.sold}</li>}
+      {items.map((item) => (
+        <li key={item}>
+          <b className="text-foreground">{r.capital(r.ingredients[item])}:</b> {r.effects[item]}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -301,6 +322,25 @@ const UPGRADE_ICONS: Record<(typeof UPGRADES)[number], LucideIcon> = {
   celebrity: StarIcon,
 };
 
+/** Only the name of the supplier and who is there, for the middle of a narrow board. */
+export function SupplierSign(props: StallProps) {
+  const { t } = useI18n();
+  const { view } = props;
+  const active = view.phase === "shop" && view.players[view.you.index]!.today.place === "supplier";
+  return (
+    <Frame place="supplier" active={active} {...props}>
+      <ul className="flex flex-1 flex-wrap content-center justify-center gap-x-3 gap-y-2.5 px-2 pb-2 text-muted-foreground">
+        {[BookOpenIcon, CookingPotIcon, MegaphoneIcon, LayersIcon, Trash2Icon].map((Icon, i) => (
+          <li key={i}>
+            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+          </li>
+        ))}
+      </ul>
+      <p className="px-2 pb-2 text-[11px] leading-tight text-muted-foreground">{t.restaurant.shop.supplierHint}</p>
+    </Frame>
+  );
+}
+
 /** Sells everything that is not food, and takes the garbage. */
 export function SupplierStall(props: StallProps) {
   const { t } = useI18n();
@@ -355,7 +395,7 @@ export function SupplierStall(props: StallProps) {
   ];
   return (
     <Frame place="supplier" active={active} {...props}>
-      <ul className="grid grid-cols-2 gap-1.5 px-2 pt-1 pb-2 xl:grid-cols-4">
+      <ul className="grid flex-1 grid-cols-2 gap-1.5 px-2 pt-1 pb-2 @lg:grid-cols-4 @2xl:grid-cols-2 @5xl:grid-cols-4">
         {goods.map(({ key, Icon, name, text, price, disabled, buy }) => {
           const face = (
             <span

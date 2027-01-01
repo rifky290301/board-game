@@ -52,15 +52,15 @@ export function Tile({
   return (
     <span
       className={cn(
-        "relative flex w-full min-w-0 flex-col items-center rounded-lg px-0.5 pt-1 pb-1.5 text-center",
+        "relative flex w-full min-w-0 flex-col items-center rounded-lg px-0.5 pt-1 pb-1.5 text-center text-[11px]",
         className,
       )}
       style={{ background: ingredientTint(item) }}
       title={caption ? t.restaurant.effects[item] : name}
     >
-      <IngredientArt item={item} className={cn("size-auto w-[calc(100%-0.25rem)] max-w-16", faded && "opacity-35 grayscale")} />
+      <IngredientArt item={item} className={cn("size-auto w-[calc(100%-0.25rem)] max-w-(--art,4rem)", faded && "opacity-35 grayscale")} />
       {caption ? (
-        <span className="w-full text-[11px] leading-[1.1] font-semibold break-words hyphens-auto">{name}</span>
+        <span className="w-full leading-[1.1] font-semibold break-words hyphens-auto">{name}</span>
       ) : (
         <span className="sr-only">{name}</span>
       )}

@@ -328,6 +328,7 @@ export const restaurantEn: RestaurantDictionary = {
     ratsYou: "Your rats guard this market.",
     payRats: (amount, paid) => `Chase the rats away: pay ${amount} (${paid} of Rp500k so far)`,
     owned: "Owned",
+    supplierHint: "Upgrades, action cards, and a garbage bin.",
     card: "Action card",
     cardText: "One random card.",
     dump: "Dump 1 garbage",

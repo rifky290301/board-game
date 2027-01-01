@@ -95,7 +95,7 @@ export function Barter({
         offers.length === 0 && <p className="text-[13px] text-muted-foreground">{r.barter.hint}</p>
       )}
       {offers.length > 0 && (
-        <ul className="grid gap-2 xl:grid-cols-2">
+        <ul className="grid gap-2 @5xl:grid-cols-2">
           {offers.map((offer) => (
             <OfferRow key={offer.id} offer={offer} view={view} seats={seats} />
           ))}
@@ -137,9 +137,9 @@ function OfferRow({ offer, view, seats }: { offer: Offer; view: GameView; seats:
   const possible = own || (canGive(me, offer.take) && canGive(maker, { ...offer.give, cards: [] }));
   return (
     <li className={cn("flex flex-col gap-2 rounded-lg border p-2", forYou && "border-2 border-primary")}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <PlayerBadge {...seats[offer.from]!} className="size-6 text-xs" />
-        <p className="min-w-0 flex-1 truncate font-bold">
+        <p className="min-w-0 flex-[1_1_8rem] leading-tight font-bold wrap-break-word">
           {own
             ? r.barter.yours(offer.to === null ? r.everyone.toLowerCase() : seats[offer.to]!.name)
             : r.barter.from(seats[offer.from]!.name)}

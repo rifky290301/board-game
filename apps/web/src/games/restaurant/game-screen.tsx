@@ -4,7 +4,6 @@ import type { RoomView } from "@kj/game";
 import {
   cardPrice,
   CHEFS,
-  MARKETS,
   powerTargets,
   type ActionCard,
   type GameView,
@@ -24,6 +23,7 @@ import { CardLine } from "./action-card";
 import { Activity } from "./activity";
 import { ChefPortrait } from "./art/chefs";
 import { Auctions } from "./auction-panel";
+import { Board } from "./board";
 import { Barter, OfferDialog, type OfferDraft } from "./barter";
 import { CardDialog } from "./card-dialog";
 import { ChoiceDialog } from "./choice-dialog";
@@ -37,7 +37,7 @@ import { PowerDialog, PowerPrompt } from "./power";
 import { RecipeCard, RecipeStrip } from "./recipe-card";
 import { Results } from "./results";
 import { RulesDialog } from "./rules-dialog";
-import { Stall, SupplierStall, type Planning } from "./stall";
+import type { Planning } from "./stall";
 import { StatusBar } from "./status-bar";
 import { canUsePower, isAwaited, isAway, ordersOf, type Order } from "./table";
 import { useGameSounds } from "./use-game-sounds";
@@ -101,7 +101,12 @@ export function GameScreen({
 
   // Every phase starts with what it asks for, wherever you were looking before.
   const table = useRef<HTMLDivElement>(null);
-  useEffect(() => void table.current?.scrollTo({ top: 0 }), [view.phase]);
+  const { place } = me.today;
+  useEffect(() => {
+    table.current?.scrollTo({ top: 0 });
+    if (view.phase !== "shop" || !place) return;
+    table.current?.querySelector(`[data-place="${place}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [view.phase, place]);
 
   const menu = (
     <GameMenu rules={<RulesDialog compact />} finished={view.results !== null} onLeave={onLeave} />
@@ -178,48 +183,25 @@ export function GameScreen({
         </Panel>
       </aside>
 
-      <div ref={table} className="min-h-0 overflow-y-auto p-2 lg:col-start-2 lg:row-start-2 lg:p-3">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2.5">
-          <ClosedNotice view={view} seats={seats} />
-          {view.day === 1 && view.phase === "plan" && choosing && (
-            <p className="px-1 text-[13px] text-pretty text-muted-foreground">{r.plan.wantHint}</p>
-          )}
-          {mustDecide && <PowerPrompt view={view} seats={seats} />}
-          {view.phase === "auction" && <Auctions view={view} seats={seats} />}
-          {view.phase === "cook" && <CookPanel view={view} orders={orders} onCook={setCooking} />}
-          <div className="grid gap-2.5 xl:grid-cols-2">
-            {/* In a single column, the market where you are comes first and bartering right after it. */}
-            {shopping && (
-              <Barter
-                view={view}
-                seats={seats}
-                orders={orders}
-                onOffer={setOffer}
-                className="order-2 xl:order-first xl:col-span-2"
-              />
-            )}
-            {MARKETS.map((market) => (
-              <Stall
-                key={market}
-                market={market}
-                orders={orders}
-                view={view}
-                seats={seats}
-                planning={planning}
-                className={cn("xl:order-none", stallOrder(shopping, me.today.place === market))}
-              />
-            ))}
-            <SupplierStall
-              view={view}
-              seats={seats}
-              planning={planning}
-              className={cn(
-                "xl:order-none xl:col-span-2",
-                stallOrder(shopping, me.today.place === "supplier"),
+      <div ref={table} className="@container min-h-0 overflow-y-auto p-1.5 lg:col-start-2 lg:row-start-2 lg:p-2.5">
+        <Board
+          view={view}
+          seats={seats}
+          orders={orders}
+          planning={planning}
+          news={
+            <>
+              <ClosedNotice view={view} seats={seats} />
+              {view.day === 1 && view.phase === "plan" && choosing && (
+                <p className="rounded-xl bg-card px-3 py-2 text-[13px] text-pretty">{r.plan.wantHint}</p>
               )}
-            />
-          </div>
-        </div>
+              {mustDecide && <PowerPrompt view={view} seats={seats} />}
+              {view.phase === "auction" && <Auctions view={view} seats={seats} />}
+              {view.phase === "cook" && <CookPanel view={view} orders={orders} onCook={setCooking} />}
+            </>
+          }
+          barter={shopping && <Barter view={view} seats={seats} orders={orders} onOffer={setOffer} />}
+        />
       </div>
 
       <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto border-l bg-background p-3 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:flex">
@@ -228,7 +210,7 @@ export function GameScreen({
         <Panel title={r.screen.myPlace}>{myPlace}</Panel>
       </aside>
 
-      <section className="flex flex-col gap-1.5 border-t bg-background p-1.5 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:flex-row lg:items-center lg:gap-4 lg:p-3">
+      <section className="flex flex-col gap-1.5 border-t bg-background p-1.5 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:flex-row lg:items-center lg:gap-4 lg:px-3 lg:py-1.5 tall:lg:py-3">
         <div className="grid grid-cols-2 gap-1.5 lg:hidden">
           {orders.map(({ kind, recipe, ready }) => (
             <button
@@ -340,11 +322,6 @@ export function GameScreen({
   );
 }
 
-function stallOrder(shopping: boolean, here: boolean): string {
-  if (!shopping) return "";
-  return here ? "order-1" : "order-3";
-}
-
 /** Uses the power of your chef, or says why that is not possible now. */
 function PowerButton({ view, enabled, onUse }: { view: GameView; enabled: boolean; onUse: () => void }) {
   const { t } = useI18n();
@@ -416,7 +393,7 @@ function PrimaryAction({
     <Button
       variant={quiet ? "outline" : "default"}
       className={cn(
-        "h-12 min-w-0 flex-1 px-3 text-[15px] leading-tight font-bold whitespace-normal lg:h-14 lg:text-base",
+        "h-12 min-w-0 flex-1 px-3 text-[15px] leading-tight font-bold whitespace-normal tall:lg:h-14 lg:text-base",
         quiet && "bg-card",
       )}
       disabled={!act}

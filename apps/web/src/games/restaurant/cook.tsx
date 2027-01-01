@@ -24,7 +24,7 @@ import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { IngredientPicker, pickable, TargetPicker } from "./choices";
-import { RecipeCard } from "./recipe-card";
+import { RecipeStrip } from "./recipe-card";
 import type { Order } from "./table";
 import { Tile } from "./tile";
 
@@ -45,13 +45,14 @@ export function CookPanel({
   const full = cooked.length >= dishesPerDay(me);
   const vegan = view.you.cards.includes("vegan") && !cardPlayed;
   return (
-    <section className="grid gap-2.5 sm:grid-cols-2" aria-label={r.phases.cook}>
+    <section className="grid grid-cols-2 gap-2" aria-label={r.phases.cook}>
       {orders.map((order) => {
         const { kind, recipe, ready, missing } = order;
         const possible = bestUse(me, recipe, vegan).missing.length === 0;
         const done = cooked.includes(kind);
         return (
-          <RecipeCard key={recipe.id} recipe={recipe} ready={ready} home={me.cuisine}>
+          <article key={recipe.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2.5">
+            <RecipeStrip recipe={recipe} ready={ready} />
             <div className="mt-auto flex flex-col gap-1.5">
               <p className="text-[13px] text-muted-foreground">
                 {done
@@ -72,7 +73,7 @@ export function CookPanel({
                 </Button>
               )}
             </div>
-          </RecipeCard>
+          </article>
         );
       })}
     </section>

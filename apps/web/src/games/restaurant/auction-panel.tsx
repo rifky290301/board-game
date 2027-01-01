@@ -94,7 +94,7 @@ function AuctionCard({ auction, view, seats }: { auction: Auction; view: GameVie
                   onChange={setAmount}
                 />
                 <Button
-                  className="h-11 flex-1 px-4 font-bold max-sm:order-1 max-sm:basis-full"
+                  className="h-11 flex-1 px-4 font-bold order-1 basis-full @5xl:order-none @5xl:basis-auto"
                   onClick={() => gameClient.act({ type: "bid", money: amount, garbage: 0 })}
                 >
                   {r.auction.bid(r.money(amount))}
@@ -111,7 +111,7 @@ function AuctionCard({ auction, view, seats }: { auction: Auction; view: GameVie
             )}
             <Button
               variant="outline"
-              className="h-11 px-4 font-bold max-sm:flex-1"
+              className="h-11 flex-1 px-4 font-bold @5xl:flex-none"
               onClick={() => gameClient.act({ type: "fold" })}
             >
               {r.auction.fold}

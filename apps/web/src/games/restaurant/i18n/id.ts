@@ -362,6 +362,7 @@ export const restaurantId = {
     ratsYou: "Tikusmu menjaga pasar ini.",
     payRats: (amount: string, paid: string) => `Usir tikus: bayar ${amount} (terkumpul ${paid} dari Rp500 rb)`,
     owned: "Sudah punya",
+    supplierHint: "Alat, kartu aksi, dan buang sampah.",
     card: "Kartu aksi",
     cardText: "Satu kartu acak.",
     dump: "Buang 1 sampah",

@@ -23,7 +23,7 @@ export function Pantry({ pantry, orders }: { pantry: Ingredient[]; orders: Order
     >
       {grouped(pantry).map(({ item, count }) => (
         // A new number makes the tile come in again, so that you notice what you got.
-        <li key={`${item}-${count}`} className="flex w-15 shrink-0 animate-deal lg:w-18">
+        <li key={`${item}-${count}`} className="flex w-15 shrink-0 animate-deal tall:lg:w-18">
           <Tile item={item} count={count} marks={usedFor(orders, item)} />
           {count > 1 && <span className="sr-only">× {count}</span>}
         </li>

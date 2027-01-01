@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Laptops have wide but low screens, where a whole board only fits with smaller pictures. */
+@custom-variant tall (@media (min-height: 51rem));
 
 @theme inline {
   --font-sans: var(--font-jakarta);
@@ -26,6 +28,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sea: var(--sea);
+  --color-board: var(--board);
+  --color-road: var(--road);
+  --color-road-line: var(--road-line);
   --color-done: var(--done);
   --color-done-soft: var(--done-soft);
   --color-ticket-back: var(--ticket-back);
@@ -149,6 +154,11 @@
   --tint: 13%;
   --lift: 0%;
 
+/* The ground of the restaurant board, and the road around its middle. */
+  --board: #cfe3c4;
+  --road: #b9c3d2;
+  --road-line: #f4f7fb;
+
   --sea: #a6d7ea;
   --city: #f5f0e2;
   --tunnel: #5f6f88;
@@ -185,6 +195,10 @@
   --ticket-back-edge: #16223c;
   --tint: 26%;
   --lift: 38%;
+
+  --board: #1b3b38;
+  --road: #2f3f5f;
+  --road-line: #5f7399;
 }
 
 /* Panning gets all the speed there is. */
