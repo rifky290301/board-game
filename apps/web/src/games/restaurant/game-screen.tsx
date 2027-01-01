@@ -18,11 +18,13 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
+import { useScene } from "@/lib/scene";
 import { cn } from "@/lib/utils";
 import { CardLine } from "./action-card";
 import { Activity } from "./activity";
 import { ChefPortrait } from "./art/chefs";
 import { House } from "./art/houses";
+import { StreetScene } from "./art/street-scene";
 import { Auctions } from "./auction-panel";
 import { Board } from "./board";
 import { Barter, OfferDialog, type OfferDraft } from "./barter";
@@ -58,6 +60,7 @@ export function GameScreen({
   onLeave: () => void;
 }) {
   const { t } = useI18n();
+  const { scene } = useScene();
   const r = t.restaurant;
   const { seats } = room;
   const { index, choice } = view.you;
@@ -170,7 +173,7 @@ export function GameScreen({
     // Dialogs are in here too as far as React is concerned, wherever they are on the page.
     <main
       onClick={hearClick}
-      className="grid h-dvh grid-cols-[minmax(0,1fr)] overflow-x-clip grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[15.5rem_minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]"
+      className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[15.5rem_minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]"
     >
       <div className="border-b lg:col-start-2">
         <StatusBar
@@ -181,13 +184,26 @@ export function GameScreen({
         />
       </div>
 
-      <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:border-r lg:p-3">
-        <div className="hidden lg:block">
-          <p className="text-lg leading-tight font-extrabold tracking-tight">{t.games.restaurant.name}</p>
-          <div className="-mx-2 mt-1">{menu}</div>
+      <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:overflow-y-auto lg:border-r lg:p-3 lg:pb-1">
+        {/* The picture gives way when six players need the room. */}
+        <div className="hidden min-h-20 flex-col lg:flex">
+          <div className="relative -mx-3 -mt-3 h-24 min-h-12 tall:h-30">
+            <StreetScene chef={me.chef} night={scene === "night"} className="size-full" />
+            {/* The name hangs on two ropes. */}
+            <div className="absolute top-0 left-3 flex flex-col items-center">
+              <span className="flex h-3 w-24 justify-between tall:h-4" aria-hidden>
+                <span className="w-0.5 bg-[#7a4526]" />
+                <span className="w-0.5 bg-[#7a4526]" />
+              </span>
+              <p className="rounded-md border-2 border-[#5e3a20] bg-[#8a4f2b] px-3 py-1 text-lg leading-tight font-extrabold tracking-tight text-[#fff6e0] shadow-md">
+                {t.games.restaurant.name}
+              </p>
+            </div>
+          </div>
+          <div className="-mx-2 mt-1 shrink-0">{menu}</div>
         </div>
         <Players room={room} view={view} onLook={setLooking} />
-        <Panel title={t.game.activity} className="hidden min-h-0 flex-1 lg:flex">
+        <Panel title={t.game.activity} className="hidden min-h-0 flex-1 overflow-hidden lg:flex">
           <div className="min-h-0 overflow-y-auto">
             <Activity view={view} seats={seats} />
           </div>
@@ -224,7 +240,14 @@ export function GameScreen({
         <Panel title={r.screen.myPlace}>{myPlace}</Panel>
       </aside>
 
-      <section className="flex flex-col gap-1.5 border-t bg-background p-1.5 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:flex-row lg:items-center lg:gap-4 lg:px-3 lg:py-1.5 tall:lg:py-3">
+      {/* A wooden counter for the ingredients. */}
+      <section
+        className="flex flex-col gap-1.5 border-t-4 border-[#6b4324] p-1.5 [--wood:#a06d42] lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:flex-row lg:items-center lg:gap-4 lg:px-3 lg:py-1.5 tall:lg:py-3 dark:border-[#1d130d] dark:[--wood:#46311f]"
+        style={{
+          background:
+            "repeating-linear-gradient(0deg, color-mix(in oklab, var(--wood) 84%, #000) 0 2px, var(--wood) 2px 31px)",
+        }}
+      >
         <div className="grid grid-cols-2 gap-1.5 lg:hidden">
           {orders.map(({ kind, recipe, ready }) => (
             <button
@@ -440,6 +463,8 @@ function PrimaryAction({
       className={cn(
         "h-12 min-w-0 flex-1 px-3 text-[15px] leading-tight font-bold whitespace-normal tall:lg:h-14 lg:text-base",
         quiet && "bg-card",
+        // See-through would make it hard to read on the wood.
+        "disabled:bg-black/35 disabled:text-[#fff6e0]/85 disabled:opacity-100",
       )}
       disabled={!act}
       onClick={act ?? undefined}

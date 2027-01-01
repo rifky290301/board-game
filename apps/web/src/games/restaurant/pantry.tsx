@@ -11,7 +11,7 @@ export function Pantry({ pantry, orders }: { pantry: Ingredient[]; orders: Order
   const r = t.restaurant;
   if (pantry.length === 0) {
     return (
-      <p className="grid min-h-15 flex-1 place-items-center text-sm text-muted-foreground">
+      <p className="grid min-h-15 flex-1 place-items-center text-sm font-semibold text-[#fff6e0]">
         {r.screen.pantryEmpty}
       </p>
     );
@@ -24,7 +24,12 @@ export function Pantry({ pantry, orders }: { pantry: Ingredient[]; orders: Order
       {grouped(pantry).map(({ item, count }) => (
         // A new number makes the tile come in again, so that you notice what you got.
         <li key={`${item}-${count}`} className="flex w-15 shrink-0 animate-deal tall:lg:w-18">
-          <Tile item={item} count={count} marks={usedFor(orders, item)} />
+          <Tile
+            item={item}
+            count={count}
+            marks={usedFor(orders, item)}
+            className="shadow-[0_2px_5px_rgb(30_15_5/0.45)]"
+          />
           {count > 1 && <span className="sr-only">× {count}</span>}
         </li>
       ))}
