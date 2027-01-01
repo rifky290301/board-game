@@ -96,3 +96,15 @@ test("a bot drops its goods while people are still choosing", () => {
   people[0]!.act({ type: "drop", goods: goods({ teak: 5 }) });
   expect(room.game!.phase).toBe("boars");
 });
+
+test("a bot leaves time to see the dice before it goes on", () => {
+  start({ phase: "roll", current: 3 }, 1);
+  const last = () => room.game!.log.at(-1)?.type;
+  jest.advanceTimersByTime(800);
+  expect(last()).toBe("roll");
+  jest.advanceTimersByTime(2000);
+  expect(last()).toBe("roll");
+  const { turn, phase } = room.game!;
+  jest.advanceTimersByTime(1500);
+  expect([room.game!.turn, room.game!.phase, last()]).not.toEqual([turn, phase, "roll"]);
+});

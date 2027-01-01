@@ -25,6 +25,7 @@ import { Actions } from "./actions";
 import { Activity } from "./activity";
 import { Board, type Targets } from "./board";
 import { DealCard } from "./deal-card";
+import { DiceThrow } from "./dice-throw";
 import { DropDialog } from "./drop-dialog";
 import { Hand } from "./hand";
 import { Players } from "./players";
@@ -33,6 +34,7 @@ import { RulesDialog } from "./rules-dialog";
 import { StatusBar } from "./status-bar";
 import { TradeDialog } from "./trade-dialog";
 import { useGameSounds } from "./use-game-sounds";
+import { useRoll } from "./use-roll";
 
 /** The first half of a choice on the map. */
 type Draft =
@@ -42,7 +44,7 @@ type Draft =
 
 export function GameScreen({
   room,
-  game,
+  game: latest,
   onLeave,
 }: {
   room: RoomView<"island">;
@@ -51,6 +53,7 @@ export function GameScreen({
 }) {
   const { t } = useI18n();
   const r = t.island;
+  const { shown: game, roll, rolling } = useRoll(latest);
   // A choice belongs to one moment of the game, and ends by itself when that has passed.
   const moment = `${game.phase}:${game.turn}`;
   const [saved, setSaved] = useState<{ moment: string; draft: Draft } | null>(null);
@@ -61,7 +64,7 @@ export function GameScreen({
   const [resultsHidden, setResultsHidden] = useState(false);
 
   const { phase, you } = game;
-  useGameSounds(game, room.seats[you.index]!.autoplay);
+  useGameSounds(latest, room.seats[you.index]!.autoplay);
 
   const myTurn = phase !== "finished" && game.current === you.index;
   const trading = myTurn && phase === "trade" && !game.deal;
@@ -125,6 +128,7 @@ export function GameScreen({
   const choice = chooseTargets();
 
   const hint = () => {
+    if (rolling) return r.hints.rolling;
     if (choice) return choice.hint;
     if (phase === "drop") return game.toDrop[you.index]! > 0 ? null : r.hints.waitDrop;
     if (game.deal) return myTurn ? r.hints.waitAnswers : null;
@@ -142,7 +146,7 @@ export function GameScreen({
   return (
     <main className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto]">
       <div className="border-b lg:col-start-2">
-        <StatusBar room={room} hint={hint()} onOpenMenu={() => setMenuOpen(true)}>
+        <StatusBar room={room} game={game} hint={hint()} onOpenMenu={() => setMenuOpen(true)}>
           {draft && (
             <Button variant="secondary" className="h-9 px-3 font-bold" onClick={() => setDraft(null)}>
               {t.cancel}
@@ -174,6 +178,7 @@ export function GameScreen({
           targets={choice?.targets ?? null}
           chosenSpot={draft?.type === "settle" ? draft.spot : null}
         />
+        {roll && <DiceThrow key={roll.seq} roll={roll} you={you.index} rolling={rolling} />}
         <DealCard view={game} seats={room.seats} />
         {draft?.type === "boars" && victims.length > 0 && (
           <section className="absolute inset-x-2 bottom-2 z-10 mx-auto flex max-w-md animate-deal flex-col gap-2 rounded-xl border-2 border-primary bg-card p-3 shadow-lg">
@@ -204,7 +209,8 @@ export function GameScreen({
           buildable={buildable}
           building={building}
           canTrade={trading}
-          rolling={myTurn && phase === "roll"}
+          beforeRoll={myTurn && phase === "roll"}
+          canRoll={!rolling}
           canEnd={trading}
           onBuild={(piece) => setDraft(piece === building ? null : { type: "build", piece })}
           onTrade={() => {

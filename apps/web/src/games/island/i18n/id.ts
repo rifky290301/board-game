@@ -52,6 +52,8 @@ export const islandId = {
   buildLabel: (piece: string, price: string) => `${piece}: ${price}`,
   roll: "Lempar dadu",
   rolled: (n: number) => `Dadu ${n}`,
+  boarsCome: "Babi hutan datang!",
+  noHarvest: "Kamu tidak panen",
   endTurn: "Akhiri giliran",
   chooseVictim: "Siapa yang dirampas?",
 
@@ -69,6 +71,7 @@ export const islandId = {
     settle: "Pilih tempat untuk kampungmu. Makin panjang garis di papan angka, makin sering panen.",
     firstRoad: "Pilih arah jalan pertamanya.",
     roll: "Lempar dadu untuk panen.",
+    rolling: "Dadu sedang berguling…",
     trade: "Bangun, berdagang, atau akhiri giliran.",
     build: (piece: string) => `Pilih tempat untuk ${piece.toLowerCase()}.`,
     boars: "Angka 7! Giring kawanan babi hutan ke petak lain.",

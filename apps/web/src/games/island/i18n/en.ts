@@ -49,6 +49,8 @@ export const islandEn: IslandDictionary = {
   buildLabel: (piece, price) => `${piece}: ${price}`,
   roll: "Roll dice",
   rolled: (n) => `Rolled ${n}`,
+  boarsCome: "Wild boars arrive!",
+  noHarvest: "No harvest for you",
   endTurn: "End turn",
   chooseVictim: "Who loses something?",
 
@@ -66,6 +68,7 @@ export const islandEn: IslandDictionary = {
     settle: "Choose a place for your village. The longer the bar below a number, the more often it yields.",
     firstRoad: "Choose where its first road goes.",
     roll: "Roll the dice to harvest.",
+    rolling: "The dice are rolling…",
     trade: "Build, trade, or end your turn.",
     build: (piece) => `Choose a place for the ${piece.toLowerCase()}.`,
     boars: "A 7! Drive the wild boars to another tile.",

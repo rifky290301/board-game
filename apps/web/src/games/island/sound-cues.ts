@@ -1,7 +1,10 @@
 import { total, type GameEvent, type GameView } from "@kj/game/island";
 import type { Cue } from "@/lib/sound";
 import { isAwaited } from "./players";
+import { ROLL_MS } from "./use-roll";
 
+/** When the dice touch the ground, as parts of the whole roll. */
+const BOUNCES = [0.05, 0.12, 0.46, 0.52, 0.82, 0.88];
 /** What rivals do stays in the background. */
 const RIVAL_VOLUME = 0.35;
 
@@ -12,8 +15,12 @@ function cuesOf(event: GameEvent, you: number): Cue[] {
     case "settle":
       return [{ sound: "hammer", volume }];
     case "roll": {
-      const cues: Cue[] = [0, 0.09, 0.2].map((at) => ({ sound: "clack", at, volume: Math.max(volume, 0.6) }));
-      if (total(event.harvest[you]!) > 0) cues.push({ sound: "deal", at: 0.45 });
+      const cues: Cue[] = BOUNCES.map((part, i) => ({
+        sound: "clack",
+        at: (part * ROLL_MS) / 1000,
+        volume: Math.max(volume, 0.6) * (1 - i * 0.1),
+      }));
+      if (total(event.harvest[you]!) > 0) cues.push({ sound: "deal", at: ROLL_MS / 1000 });
       return cues;
     }
     case "drop":

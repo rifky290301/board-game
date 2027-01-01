@@ -97,5 +97,9 @@ export const islandGame: GameModule<IslandTypes> = {
   // A bot chooses places for someone who is late, but does not spend their goods.
   timeUpAction: (state, player) =>
     state.phase === "roll" || state.phase === "trade" ? simpleAction(state, player) : null,
-  botPace: ({ phase, deal }) => (phase === "roll" || deal ? 0.7 : 1),
+  botPace({ phase, deal, log }) {
+    // The dice roll for a second on the screen, and people want to read what they bring.
+    if (log.at(-1)?.type === "roll") return 2.4;
+    return phase === "roll" || deal ? 0.7 : 1;
+  },
 };

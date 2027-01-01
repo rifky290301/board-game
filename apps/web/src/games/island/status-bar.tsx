@@ -1,6 +1,7 @@
 "use client";
 
 import type { RoomView } from "@kj/game";
+import type { GameView } from "@kj/game/island";
 import { MenuIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Countdown } from "@/components/game/countdown";
@@ -16,11 +17,14 @@ import { isAwaited } from "./players";
 /** Says whose turn it is and what to do. */
 export function StatusBar({
   room,
+  game,
   hint,
   onOpenMenu,
   children,
 }: {
   room: RoomView<"island">;
+  /** The game as far as the player has seen it. */
+  game: GameView;
   /** What the player has to do now. */
   hint: string | null;
   /** Phones only: wide screens show the menu beside the map. */
@@ -30,7 +34,6 @@ export function StatusBar({
 }) {
   const { t } = useI18n();
   const { deadline, connection } = useGameClient();
-  const game = room.game!;
   const me = room.seats[game.you.index]!;
   const current = room.seats[game.current]!;
   const finished = game.phase === "finished";

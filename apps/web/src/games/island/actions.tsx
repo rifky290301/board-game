@@ -11,7 +11,8 @@ export function Actions({
   buildable,
   building,
   canTrade,
-  rolling,
+  beforeRoll,
+  canRoll,
   canEnd,
   onBuild,
   onTrade,
@@ -24,7 +25,10 @@ export function Actions({
   /** What the player is choosing a place for. */
   building: Piece | null;
   canTrade: boolean;
-  rolling: boolean;
+  /** Whether the turn still has to start with the dice. */
+  beforeRoll: boolean;
+  /** False while the dice are rolling. */
+  canRoll: boolean;
   canEnd: boolean;
   onBuild: (piece: Piece) => void;
   onTrade: () => void;
@@ -60,12 +64,12 @@ export function Actions({
         {r.trade.button}
       </Button>
       <Button
-        disabled={!rolling && !canEnd}
-        onClick={rolling ? onRoll : onEnd}
+        disabled={beforeRoll ? !canRoll : !canEnd}
+        onClick={beforeRoll ? onRoll : onEnd}
         className="h-auto flex-col gap-1 px-1 text-xs leading-tight font-bold whitespace-normal lg:w-28 lg:text-sm"
       >
-        {rolling ? <DicesIcon className="size-5.5" /> : <CheckIcon className="size-5.5" />}
-        {rolling ? r.roll : r.endTurn}
+        {beforeRoll ? <DicesIcon className="size-5.5" /> : <CheckIcon className="size-5.5" />}
+        {beforeRoll ? r.roll : r.endTurn}
       </Button>
     </div>
   );
