@@ -2,6 +2,7 @@ import { chances, type Land } from "@kj/game/island";
 import { useId } from "react";
 import { COAST_LINE, offshore, pathEnds, TILE_POINTS, TILE_SHAPE } from "../geometry";
 import { GoodsArt } from "./goods";
+import { SeaArt } from "./sea";
 import { GROUND, TerrainArt } from "./terrain";
 
 /** Everything that stays the same during a game: the sea, the land, the numbers and the harbours. */
@@ -14,6 +15,7 @@ export function IslandArt({ land, night = false }: { land: Land; night?: boolean
           <path d={TILE_SHAPE} />
         </clipPath>
       </defs>
+      <SeaArt night={night} />
       <g fill="none" strokeLinejoin="round">
         <path d={COAST_LINE} stroke="#fff" strokeOpacity={night ? 0.07 : 0.28} strokeWidth={112} />
         <path d={COAST_LINE} stroke="#fff" strokeOpacity={night ? 0.1 : 0.4} strokeWidth={76} />

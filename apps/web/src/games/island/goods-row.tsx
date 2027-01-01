@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { GOODS_COLORS, GoodsArt } from "./art/goods";
+import { GoodsPicture } from "./goods-picture";
 
 /** Goods as small pictures with their number. */
 export function GoodsList({ goods, className }: { goods: Goods; className?: string }) {
@@ -76,7 +77,7 @@ export function GoodsPicker({
             >
               <PlusIcon className="size-4" />
             </button>
-            <GoodsArt resource={resource} className="size-8" />
+            <GoodsPicture resource={resource} className="h-12 w-full" />
             <span className="text-lg leading-6 font-extrabold tabular-nums" aria-label={`${count} ${name}`}>
               {count}
             </span>

@@ -47,6 +47,7 @@ export const islandId = {
   list,
   yourGoods: "Barangmu",
   goodsCount: (n: number) => `${n} barang`,
+  goodsAtRisk: (n: number) => `${n} barang, separuhnya hilang kalau keluar angka 7`,
   more: (name: string) => `Tambah ${name}`,
   less: (name: string) => `Kurangi ${name}`,
   buildLabel: (piece: string, price: string) => `${piece}: ${price}`,

@@ -44,6 +44,7 @@ export const islandEn: IslandDictionary = {
       .join(", "),
   yourGoods: "Your goods",
   goodsCount: (n) => `${n} goods`,
+  goodsAtRisk: (n) => `${n} goods, half of them lost when a 7 comes up`,
   more: (name) => `More ${name}`,
   less: (name) => `Less ${name}`,
   buildLabel: (piece, price) => `${piece}: ${price}`,

@@ -21,8 +21,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { playerColor } from "@/lib/palette";
+import { useScene } from "@/lib/scene";
 import { Actions } from "./actions";
 import { Activity } from "./activity";
+import { CoastScene } from "./art/coast-scene";
 import { Board, type Targets } from "./board";
 import { DealCard } from "./deal-card";
 import { DiceThrow } from "./dice-throw";
@@ -53,6 +55,7 @@ export function GameScreen({
 }) {
   const { t } = useI18n();
   const r = t.island;
+  const { scene } = useScene();
   const { shown: game, roll, rolling } = useRoll(latest);
   // A choice belongs to one moment of the game, and ends by itself when that has passed.
   const moment = `${game.phase}:${game.turn}`;
@@ -160,9 +163,21 @@ export function GameScreen({
         </StatusBar>
       </div>
 
-      <aside className="min-h-0 bg-background p-1.5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:border-r lg:p-3">
+      <aside className="min-h-0 bg-[#f6ead0] p-1.5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:gap-3 lg:border-r lg:p-3 dark:bg-background">
         <div className="hidden lg:block">
-          <p className="text-lg leading-tight font-extrabold tracking-tight">{t.games.island.name}</p>
+          <div className="relative -mx-3 -mt-3 h-24 tall:h-30">
+            <CoastScene night={scene === "night"} className="size-full" />
+            {/* The name hangs on two ropes. */}
+            <div className="absolute top-0 left-3 flex flex-col items-center">
+              <span className="flex h-3 w-24 justify-between tall:h-4" aria-hidden>
+                <span className="w-0.5 bg-[#7a4526]" />
+                <span className="w-0.5 bg-[#7a4526]" />
+              </span>
+              <p className="rounded-md border-2 border-[#5e3a20] bg-[#8a4f2b] px-3 py-1 text-lg leading-tight font-extrabold tracking-tight text-[#fff6e0] shadow-md">
+                {t.games.island.name}
+              </p>
+            </div>
+          </div>
           <div className="-mx-2 mt-1">{menu}</div>
         </div>
         <Players room={room} view={game} />
@@ -202,10 +217,18 @@ export function GameScreen({
         )}
       </div>
 
-      <section className="flex flex-col gap-1.5 border-t bg-background p-1.5 lg:col-start-2 lg:row-start-3 lg:flex-row lg:justify-between lg:gap-4 lg:p-3">
+      {/* A wooden table for the cards. */}
+      <section
+        className="flex flex-col gap-2 border-t-4 border-[#6b4324] px-2 pt-2.5 pb-2 [--wood:#a06d42] lg:col-start-2 lg:row-start-3 lg:flex-row lg:justify-between lg:gap-5 lg:px-4 lg:pt-4 lg:pb-3 dark:border-[#1d130d] dark:[--wood:#46311f]"
+        style={{
+          background:
+            "repeating-linear-gradient(0deg, color-mix(in oklab, var(--wood) 84%, #000) 0 2px, var(--wood) 2px 31px)",
+        }}
+      >
         <Hand hand={you.hand} />
         <Actions
           color={color}
+          hand={you.hand}
           buildable={buildable}
           building={building}
           canTrade={trading}

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { gameClient } from "@/lib/game-client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { GoodsArt } from "./art/goods";
+import { GoodsPicture } from "./goods-picture";
 import { GoodsPicker, GoodsTile } from "./goods-row";
 
 const MOST_ASKED = 5;
@@ -110,9 +110,9 @@ function Choices({
           onClick={() => onPick(resource)}
           className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-35 aria-pressed:ring-3 aria-pressed:ring-primary"
         >
-          <GoodsTile resource={resource} className={cn("px-1 py-1.5", enabled(resource) && "hover:brightness-95")}>
-            <GoodsArt resource={resource} className="size-9" />
-            <span className="text-sm font-extrabold">{text(resource)}</span>
+          <GoodsTile resource={resource} className={cn("overflow-hidden", enabled(resource) && "hover:brightness-95")}>
+            <GoodsPicture resource={resource} className="h-12 w-full" />
+            <span className="text-sm leading-6 font-extrabold">{text(resource)}</span>
           </GoodsTile>
         </button>
       ))}
