@@ -1,6 +1,7 @@
 import type { GameId, RoomView, SettingsOf } from "@kj/game";
 import * as batik from "@kj/game/batik";
 import * as island from "@kj/game/island";
+import * as jengges from "@kj/game/jengges";
 import * as restaurant from "@kj/game/restaurant";
 import * as train from "@kj/game/train";
 import dynamic from "next/dynamic";
@@ -8,6 +9,8 @@ import type { ReactNode } from "react";
 import { RulesDialog as BatikRules } from "./batik/rules-dialog";
 import { RulesDialog as IslandRules } from "./island/rules-dialog";
 import { SettingsForm as IslandSettings } from "./island/settings-form";
+import { RulesDialog as JenggesRules } from "./jengges/rules-dialog";
+import { SettingsForm as JenggesSettings } from "./jengges/settings-form";
 import { RulesDialog as RestaurantRules } from "./restaurant/rules-dialog";
 import { CardMapContext } from "./train/card-scene";
 import { RulesDialog as TrainRules } from "./train/rules-dialog";
@@ -23,6 +26,7 @@ export const PLAYER_LIMITS: Record<GameId, { min: number; max: number }> = {
   restaurant: { min: restaurant.MIN_PLAYERS, max: restaurant.MAX_PLAYERS },
   island: { min: island.MIN_PLAYERS, max: island.MAX_PLAYERS },
   batik: { min: batik.MIN_PLAYERS, max: batik.MAX_PLAYERS },
+  jengges: { min: jengges.MIN_PLAYERS, max: jengges.MAX_PLAYERS },
 };
 
 // A room only plays one of them, so nobody has to download the others.
@@ -30,6 +34,7 @@ const TrainScreen = dynamic(() => import("./train/game-screen").then((m) => m.Ga
 const RestaurantScreen = dynamic(() => import("./restaurant/game-screen").then((m) => m.GameScreen));
 const IslandScreen = dynamic(() => import("./island/game-screen").then((m) => m.GameScreen));
 const BatikScreen = dynamic(() => import("./batik/game-screen").then((m) => m.GameScreen));
+const JenggesScreen = dynamic(() => import("./jengges/game-screen").then((m) => m.GameScreen));
 
 /** The game itself, once it has started. */
 export function GameScreen({ room, onLeave }: { room: RoomView; onLeave: () => void }): ReactNode {
@@ -48,6 +53,8 @@ export function GameScreen({ room, onLeave }: { room: RoomView; onLeave: () => v
       return room.game && <IslandScreen room={room} game={room.game} onLeave={onLeave} />;
     case "batik":
       return room.game && <BatikScreen room={room} game={room.game} onLeave={onLeave} />;
+    case "jengges":
+      return room.game && <JenggesScreen room={room} game={room.game} onLeave={onLeave} />;
   }
 }
 
@@ -75,6 +82,12 @@ export function GameSettings({
           {children}
         </IslandSettings>
       );
+    case "jengges":
+      return (
+        <JenggesSettings settings={room.settings} onChange={onChange}>
+          {children}
+        </JenggesSettings>
+      );
     case "restaurant":
     case "batik":
       // These only have the settings that every game has.
@@ -93,5 +106,7 @@ export function GameRules({ gameId, compact }: { gameId: GameId; compact?: boole
       return <IslandRules compact={compact} />;
     case "batik":
       return <BatikRules compact={compact} />;
+    case "jengges":
+      return <JenggesRules compact={compact} />;
   }
 }

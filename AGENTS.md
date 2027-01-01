@@ -13,6 +13,7 @@ This repository holds several games in one app, and different agents may work on
 | `restaurant` | Juragan Resto      |
 | `island`     | Juragan Pulau      |
 | `batik`      | Batik Nusantara    |
+| `jengges`    | Jengges            |
 
 ## Files that belong to one game
 

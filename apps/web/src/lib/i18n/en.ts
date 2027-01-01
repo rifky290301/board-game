@@ -1,5 +1,6 @@
 import { batikEn, batikErrors } from "@/games/batik/i18n/en";
 import { islandEn, islandErrors } from "@/games/island/i18n/en";
+import { jenggesEn, jenggesErrors } from "@/games/jengges/i18n/en";
 import { restaurantEn, restaurantErrors } from "@/games/restaurant/i18n/en";
 import { trainEn, trainErrors } from "@/games/train/i18n/en";
 import type { Dictionary } from "./id";
@@ -13,6 +14,7 @@ export const en: Dictionary = {
     restaurant: { name: "Juragan Resto", about: "Fight over ingredients, barter with friends, and cook dishes from your region.", clock: "Time per phase" },
     island: { name: "Juragan Pulau", about: "Found villages, harvest the land, and trade on a new island.", clock: "Time per turn" },
     batik: { name: "Batik Nusantara", about: "Take batik patches from the trays and sew the finest cloth.", clock: "Time per turn" },
+    jengges: { name: "Jengges", about: "Rummy from Jombang: collect runs and sets, and be the first to close.", clock: "Time per turn" },
   },
   botLevels: { easy: "Easy", medium: "Medium", hard: "Hard" },
   errors: {
@@ -20,6 +22,7 @@ export const en: Dictionary = {
     ...restaurantErrors,
     ...islandErrors,
     ...batikErrors,
+    ...jenggesErrors,
     badMessage: "That request was not understood. Try reloading the page.",
     rateLimited: "Too fast. Wait a moment and try again.",
     serverFull: "The server is full. Try again in a few minutes.",
@@ -129,4 +132,5 @@ export const en: Dictionary = {
   restaurant: restaurantEn,
   island: islandEn,
   batik: batikEn,
+  jengges: jenggesEn,
 };

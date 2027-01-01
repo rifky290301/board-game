@@ -6,6 +6,7 @@ Kumpulan board game online:
 - **Juragan Resto** (2 sampai 6 orang): mengelola rumah makan daerah, dengan belanja, lelang, barter, dan memasak.
 - **Juragan Pulau** (3 sampai 4 orang): membuka kampung di pulau baru, memanen hasil bumi, dan berdagang.
 - **Batik Nusantara** (2 sampai 4 orang): mengambil potongan batik dari nampan dan menjahitnya menjadi kain.
+- **Jengges** (2 sampai 4 orang, masih dibuat): permainan kartu remi dari daerah Jombang, dengan urutan, kartu kembar, dan kartu penutup.
 
 Main bersama teman lewat kode room, atau lawan bot dengan tiga tingkat kesulitan. Tampilan tersedia dalam bahasa Indonesia dan Inggris, untuk desktop dan HP.
 
@@ -29,6 +30,7 @@ Buka alamat yang ditampilkan Next.js (biasanya http://localhost:3000). Server ga
 | `bun run simulate:restaurant 200 easy,medium,hard` | Sama, untuk game restoran. Hasilnya juga menunjukkan seberapa sering tiap restoran dan chef menang. |
 | `bun run simulate:island 200 easy,medium,hard` | Sama, untuk Juragan Pulau. |
 | `bun run simulate:batik 200 easy,medium,hard` | Sama, untuk Batik Nusantara. |
+| `bun run simulate:jengges 200 easy,medium,hard` | Sama, untuk Jengges. |
 
 Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 
@@ -40,7 +42,7 @@ Untuk mempercepat bot saat mencoba-coba: `BOT_DELAY_MS=100 bun run dev`.
 | `apps/server`   | Server WebSocket Bun: room, timer, dan bot pengganti.                      |
 | `apps/web`      | Tampilan Next.js, Tailwind, dan shadcn/ui.                                 |
 
-Bagian umum tidak tahu aturan game mana pun, dan tiap game punya foldernya sendiri: `train` untuk Keliling Nusantara, `restaurant` untuk Juragan Resto, `island` untuk Juragan Pulau, dan `batik` untuk Batik Nusantara.
+Bagian umum tidak tahu aturan game mana pun, dan tiap game punya foldernya sendiri: `train` untuk Keliling Nusantara, `restaurant` untuk Juragan Resto, `island` untuk Juragan Pulau, `batik` untuk Batik Nusantara, dan `jengges` untuk Jengges.
 
 | Bagian   | Umum                                                             | Khusus tiap game            |
 | -------- | ---------------------------------------------------------------- | --------------------------- |

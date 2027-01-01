@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Dictionary } from "@/lib/i18n/id";
 import { Showcase as BatikShowcase } from "./batik/setup";
 import { MapChoice as IslandMapChoice, Showcase as IslandShowcase } from "./island/setup";
+import { Showcase as JenggesShowcase } from "./jengges/setup";
 import { Showcase as RestaurantShowcase } from "./restaurant/setup";
 import { ExtraRules, MapChoice, Showcase as TrainShowcase } from "./train/setup";
 
@@ -17,6 +18,7 @@ export const SETUP_SETTINGS: SetupSettings = {
   restaurant: {},
   island: { map: "crescent" },
   batik: {},
+  jengges: { target: 500, take: 4 },
 };
 
 interface Props {
@@ -36,6 +38,8 @@ export function gameWith(gameId: GameId, settings: SetupSettings) {
       return { gameId, settings: settings.island };
     case "batik":
       return { gameId, settings: settings.batik };
+    case "jengges":
+      return { gameId, settings: settings.jengges };
   }
 }
 
@@ -49,6 +53,8 @@ export function taglineOf(gameId: GameId, settings: SetupSettings, t: Dictionary
       return t.island.tagline;
     case "batik":
       return t.batik.tagline;
+    case "jengges":
+      return t.jengges.tagline;
   }
 }
 
@@ -61,6 +67,7 @@ export function SetupOptions({ gameId, settings, onChange }: Props): ReactNode {
       return <IslandMapChoice settings={settings.island} onChange={(island) => onChange({ ...settings, island })} />;
     case "restaurant":
     case "batik":
+    case "jengges":
       return null;
   }
 }
@@ -81,5 +88,7 @@ export function SetupShowcase({ gameId, settings }: Omit<Props, "onChange">): Re
       return <IslandShowcase settings={settings.island} />;
     case "batik":
       return <BatikShowcase />;
+    case "jengges":
+      return <JenggesShowcase />;
   }
 }

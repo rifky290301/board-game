@@ -12,7 +12,8 @@
     "simulate": "bun packages/game/scripts/simulate-train.ts",
     "simulate:restaurant": "bun packages/game/scripts/simulate-restaurant.ts",
     "simulate:island": "bun packages/game/scripts/simulate-island.ts",
-    "simulate:batik": "bun packages/game/scripts/simulate-batik.ts"
+    "simulate:batik": "bun packages/game/scripts/simulate-batik.ts",
+    "simulate:jengges": "bun packages/game/scripts/simulate-jengges.ts"
   },
   "trustedDependencies": ["sharp", "unrs-resolver"]
 }
