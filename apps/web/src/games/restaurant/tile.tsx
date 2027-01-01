@@ -31,6 +31,7 @@ export function Tile({
   count = 1,
   caption = true,
   faded = false,
+  row = false,
   className,
   children,
 }: {
@@ -40,6 +41,8 @@ export function Tile({
   count?: number;
   caption?: boolean;
   faded?: boolean;
+  /** On a wide board: the picture on the left, and the words beside it. */
+  row?: boolean;
   className?: string;
   /** Below the name, for a price for example. */
   children?: ReactNode;
@@ -50,18 +53,28 @@ export function Tile({
     <span
       className={cn(
         "relative flex w-full min-w-0 flex-col items-center rounded-lg px-0.5 pt-1 pb-1.5 text-center text-[11px]",
+        row && "@2xl:flex-row @2xl:gap-2 @2xl:px-1.5 @2xl:py-1 @2xl:text-left @2xl:text-xs",
         className,
       )}
       style={{ background: ingredientTint(item) }}
       title={caption ? t.restaurant.effects[item] : name}
     >
-      <IngredientArt item={item} className={cn("size-auto w-[calc(100%-0.25rem)] max-w-(--art,4rem)", faded && "opacity-35 grayscale")} />
-      {caption ? (
-        <span className="w-full leading-[1.1] font-semibold break-words hyphens-auto">{name}</span>
-      ) : (
-        <span className="sr-only">{name}</span>
-      )}
-      {children}
+      <IngredientArt
+        item={item}
+        className={cn(
+          "size-auto w-[calc(100%-0.25rem)] max-w-(--art,4rem)",
+          row && "@2xl:w-9 @2xl:shrink-0 @2xl:tall:w-11",
+          faded && "opacity-35 grayscale",
+        )}
+      />
+      <span className={cn("contents", row && "@2xl:flex @2xl:min-w-0 @2xl:flex-1 @2xl:flex-col @2xl:gap-0.5")}>
+        {caption ? (
+          <span className="w-full leading-[1.1] font-semibold break-words hyphens-auto">{name}</span>
+        ) : (
+          <span className="sr-only">{name}</span>
+        )}
+        {children}
+      </span>
       {marks.length > 0 && (
         <span className="absolute -top-1 -left-1 flex flex-col gap-0.5">
           {marks.map((kind) => (

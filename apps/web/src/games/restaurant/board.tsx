@@ -10,7 +10,7 @@ import { SupplierSign, SupplierStall } from "./supplier";
 import type { Order } from "./table";
 
 /**
- * Where each market lies around the edge. The two with the fewest goods are on the sides.
+ * Where each market lies around the edge.
  * Everything here looks at the width of the board, because the panels beside it take
  * a different share of every screen.
  */
@@ -22,6 +22,9 @@ const SITES: Record<Market, string> = {
   vegetables: "order-7 col-span-3 @2xl:col-[1/3] @2xl:row-start-3",
   meat: "order-8 col-span-3 @2xl:col-[3/5] @2xl:row-start-3",
 };
+
+/** The markets on the left and right, which are narrow and high. */
+const SIDES: readonly Market[] = ["prepared", "mystery"];
 
 /**
  * The markets around the edge and the supplier in the middle, as on the table.
@@ -79,6 +82,7 @@ export function Board({
         <Stall
           key={market}
           market={market}
+          side={SIDES.includes(market)}
           orders={orders}
           view={view}
           seats={seats}

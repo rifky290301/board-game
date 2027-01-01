@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DAILY_INCOME, ingredientPrice, type Market } from "../../src/restaurant";
+import { DAILY_INCOME, ingredientPrice, MARKETS, type Market } from "../../src/restaurant";
 import { mustAct } from "../../src/restaurant/engine/game";
 import { act, allDone, bundle, expectError, newGame, visit } from "./helpers";
 
@@ -19,7 +19,7 @@ describe("planning", () => {
   test("a wish must be something on display", () => {
     const state = newGame(2);
     expectError("invalidPlace", () => act(state, 0, { type: "go", place: "supplier", want: 0 }));
-    expectError("invalidPlace", () => act(state, 0, { type: "go", place: "prepared", want: 3 }));
+    expectError("invalidPlace", () => act(state, 0, { type: "go", place: "prepared", want: 4 }));
   });
 
   test("every day brings income, and more with advertising", () => {
@@ -66,6 +66,18 @@ describe("markets", () => {
     expect(state.day).toBe(2);
     expect(state.markets.carbs.display).toEqual([top[1]!, top[0]!, a!, b!]);
     expect(state.markets.carbs.discard).toEqual([d!]);
+  });
+
+  test("every market opens four ingredients, and fills up again at the end of the day", () => {
+    let state = visit(newGame(2), "mystery", "prepared");
+    for (const market of MARKETS) expect(state.markets[market].display).toHaveLength(4);
+    state = act(state, 0, { type: "buy", market: "mystery", slot: 0 });
+    state = act(state, 1, { type: "buy", market: "prepared", slot: 0 });
+    state = allDone(state);
+    for (const market of MARKETS) {
+      expect(state.markets[market].display).toHaveLength(4);
+      expect(state.markets[market].display).not.toContain(null);
+    }
   });
 
   test("an empty shelf is filled with what was thrown away", () => {

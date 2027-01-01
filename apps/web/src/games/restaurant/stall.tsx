@@ -118,7 +118,17 @@ export const tileButton =
   "flex min-w-0 rounded-lg outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring enabled:hover:shadow-[0_0_0_2px_var(--input)] enabled:active:translate-y-px aria-pressed:ring-3 aria-pressed:ring-primary";
 
 /** A market: what is on display, and the stockroom behind it. */
-export function Stall({ market, orders, ...props }: StallProps & { market: Market; orders: Order[] }) {
+export function Stall({
+  market,
+  orders,
+  side,
+  ...props
+}: StallProps & {
+  market: Market;
+  orders: Order[];
+  /** On the left or right of the board, where it is narrow and high: one ingredient below the other. */
+  side: boolean;
+}) {
   const { t } = useI18n();
   const r = t.restaurant;
   const { view, seats, planning } = props;
@@ -133,7 +143,6 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
   const shelfPrice = ingredientPrice(view, index, market, true);
   const choose = planning?.closed === market ? null : planning?.onChange;
   const plan = planning?.plan?.place === market ? planning.plan : null;
-  const small = display.length < 4;
   const free = shopping && !ratted;
   const blocker = blocked && view.players.findIndex(({ chef, today }, i) => i !== index && chef === "blockCounters" && today.place === market);
   const due = rats ? Math.min(me.money, 500 - rats.paid) : 0;
@@ -143,8 +152,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
       <ul
         className={cn(
           "grid flex-1 gap-1 px-1.5 pt-0.5 pb-1.5 @2xl:gap-1.5 @2xl:px-2 @2xl:pb-2",
-          // The markets on the sides of the board are narrow, and have less to show.
-          small ? "grid-cols-2" : "grid-cols-3 @2xl:grid-cols-5",
+          side ? "grid-cols-2 @2xl:grid-cols-1" : "grid-cols-3 @2xl:grid-cols-5",
         )}
       >
         {display.map((item, slot) => {
@@ -152,17 +160,37 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
             return (
               <li
                 key={slot}
-                className="grid min-h-15 place-items-center rounded-lg border-2 border-dashed text-[11px] font-semibold text-muted-foreground @2xl:tall:min-h-20"
+                className={cn(
+                  "grid min-h-15 place-items-center rounded-lg border-2 border-dashed text-[11px] font-semibold text-muted-foreground",
+                  side ? "@2xl:min-h-11" : "@2xl:tall:min-h-20",
+                )}
               >
                 {r.shop.sold}
               </li>
             );
           }
           const name = r.ingredients[item];
+          const effect = r.effects[item];
           const marks = wantedFor(orders, item);
           const holder = view.phase === "shop" ? heldFor(view, index, market, slot) : null;
           const mine = view.phase !== "cook" && me.today.place === market && me.today.want === slot;
-          const tile = <Tile item={item} marks={marks} className="h-full justify-center @max-2xl:px-0 @max-2xl:text-[10px] @max-2xl:tracking-tight" />;
+          const tile = (
+            <Tile
+              item={item}
+              marks={marks}
+              row={side}
+              className={cn(
+                "h-full justify-center @max-2xl:px-0 @max-2xl:text-[10px] @max-2xl:tracking-tight",
+                side && "@2xl:justify-start",
+              )}
+            >
+              {effect && (
+                <span className="hidden text-[11px] leading-[1.15] text-muted-foreground @2xl:block">{effect}</span>
+              )}
+            </Tile>
+          );
+          // The label of a button hides the words inside it.
+          const withEffect = (label: string) => (effect ? `${label}. ${effect}` : label);
           // Like a chef that stands on the ingredient.
           const standing = mine ? index : holder;
           const held = mine ? r.shop.heldForYou : holder !== null && r.shop.heldFor(seats[holder]!.name);
@@ -178,7 +206,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
                 <button
                   type="button"
                   aria-pressed={plan?.want === slot}
-                  aria-label={r.plan.want(name, r.places[market])}
+                  aria-label={withEffect(r.plan.want(name, r.places[market]))}
                   onClick={() => choose({ place: market, want: slot })}
                   className={cn(tileButton, "w-full")}
                 >
@@ -187,7 +215,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
               ) : free && !blocked ? (
                 <button
                   type="button"
-                  aria-label={r.shop.buy(name, r.money(price))}
+                  aria-label={withEffect(r.shop.buy(name, r.money(price)))}
                   title={r.shop.buy(name, r.money(price))}
                   disabled={holder !== null || me.money < price}
                   onClick={() => gameClient.act({ type: "buy", market, slot })}
@@ -210,8 +238,10 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
             </li>
           );
         })}
-        <li className={cn("flex min-w-0", !small && "col-span-2 @2xl:col-span-1")}>
+        {/* On a narrow board it fills what is left of the last row. */}
+        <li className={"col-span-2 flex min-w-0 @2xl:col-span-1"}>
           <Stockroom
+            row={side}
             count={shelfCount}
             price={shelfPrice === price ? null : r.money(shelfPrice)}
             label={r.shop.buyShelf(r.places[market], r.money(shelfPrice))}
@@ -220,11 +250,6 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
           />
         </li>
       </ul>
-      {market === "mystery" && (
-        <div className="hidden px-2.5 pb-2 @2xl:block">
-          <MysteryGoods display={display} />
-        </div>
-      )}
       {shopping && typeof blocker === "number" && blocker >= 0 && (
         <Note>{r.shop.blocked(seats[blocker]!.name)}</Note>
       )}
@@ -246,7 +271,7 @@ export function Stall({ market, orders, ...props }: StallProps & { market: Marke
   );
 }
 
-/** What the special ingredients on display can do. */
+/** What the special ingredients on display can do, for a narrow board: a wide one says it in the market. */
 export function MysteryGoods({ display }: { display: (Ingredient | null)[] }) {
   const r = useI18n().t.restaurant;
   const items = [...new Set(display)].filter((item) => item !== null);
@@ -273,6 +298,7 @@ function Stockroom({
   label,
   onBuy,
   disabled,
+  row,
 }: {
   count: number;
   /** Only when it differs from the price of the display. */
@@ -281,15 +307,32 @@ function Stockroom({
   /** null while you cannot buy here. */
   onBuy: (() => void) | null;
   disabled: boolean;
+  /** The words beside the picture instead of below it. */
+  row: boolean;
 }) {
   const { t } = useI18n();
   const s = t.restaurant.screen;
   const face = (
-    <span className="flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-input px-0.5 py-1 text-center">
-      <PackageIcon className="size-[45%] max-h-8 min-h-5 text-muted-foreground" strokeWidth={1.75} aria-hidden />
-      <span className="text-[11px] leading-[1.1] font-semibold">{s.shelf}</span>
-      <span className="text-[10px] leading-[1.1] text-muted-foreground tabular-nums">
-        {price ?? (count === 0 ? s.shelfEmpty : s.shelfCount(count))}
+    <span
+      className={cn(
+        "flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-input px-0.5 py-1 text-center",
+        row && "flex-row gap-1.5 @2xl:justify-start @2xl:gap-2 @2xl:px-1.5",
+      )}
+    >
+      <PackageIcon
+        className={cn(
+          "size-[45%] max-h-8 min-h-5 text-muted-foreground",
+          // On a wide board as wide as the pictures above it.
+          row && "size-5 shrink-0 @2xl:h-6 @2xl:w-9 @2xl:tall:w-11",
+        )}
+        strokeWidth={1.75}
+        aria-hidden
+      />
+      <span className={cn("flex min-w-0 flex-col gap-0.5", row && "text-left")}>
+        <span className={cn("text-[11px] leading-[1.1] font-semibold", row && "@2xl:text-xs")}>{s.shelf}</span>
+        <span className="text-[10px] leading-[1.1] text-muted-foreground tabular-nums">
+          {price ?? (count === 0 ? s.shelfEmpty : s.shelfCount(count))}
+        </span>
       </span>
     </span>
   );
