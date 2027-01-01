@@ -1,12 +1,15 @@
 import { seededRng } from "../../src/core/rng";
 import { createGame } from "../../src/island/game";
 import { goods } from "../../src/island/goods";
-import { SPOTS } from "../../src/island/map";
+import { MAPS } from "../../src/island/map";
 import type { GameState, Goods } from "../../src/island/types";
+
+/** The places on the map that these tests play on. */
+export const { tiles: TILES, spots: SPOTS, paths: PATHS } = MAPS.crescent;
 
 /** Player 0 is about to trade, and nobody has built anything yet. */
 export function tradingGame(hands: Partial<Goods>[] = [{}, {}, {}]): GameState {
-  const state = createGame(hands.length, seededRng(1));
+  const state = createGame("crescent", hands.length, seededRng(1));
   return { ...state, phase: "trade", current: 0, first: 0, turn: 2 * hands.length + 1, hands: hands.map(goods) };
 }
 

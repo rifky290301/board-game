@@ -1,13 +1,15 @@
 /**
  * Plays bots of the island game against each other to check balance.
- *   bun run simulate:island [games] [levels, e.g. easy,medium,hard]
+ *   bun run simulate:island [games] [levels, e.g. easy,medium,hard] [map, or random]
  */
 import type { BotLevel } from "../src/core/game";
 import { seededRng } from "../src/core/rng";
-import { islandGame as game } from "../src/island/module";
+import { islandGame as game, MAP_CHOICES } from "../src/island/module";
 
 const games = Number(process.argv[2] ?? 200);
 const levels = (process.argv[3] ?? "easy,medium,hard").split(",") as BotLevel[];
+const map = MAP_CHOICES.find((choice) => choice === (process.argv[4] ?? "random"));
+if (!map) throw new Error(`The maps are ${MAP_CHOICES.join(", ")}`);
 const rng = seededRng(7);
 const MAX_TURNS = 1000;
 
@@ -23,7 +25,7 @@ let slowest = 0;
 
 for (let g = 0; g < games; g++) {
   const seats = levels.map((_, i) => levels[(i + g) % levels.length]!);
-  let state = game.create({}, seats.length, rng);
+  let state = game.create({ map }, seats.length, rng);
   let seen = 0;
   while (state.phase !== "finished" && state.turn < MAX_TURNS) {
     const player = seats.findIndex((_, i) => game.mustAct(state, i));
@@ -59,7 +61,7 @@ for (let g = 0; g < games; g++) {
 
 rounds.sort((a, b) => a - b);
 const at = (part: number) => rounds[Math.floor(part * (rounds.length - 1))]!.toFixed(0);
-console.log(`${games} games with ${levels.join(", ")}, ${stuck} without an end`);
+console.log(`${games} games on ${map} with ${levels.join(", ")}, ${stuck} without an end`);
 console.log(`rounds: half of the games within ${at(0.5)}, 90% within ${at(0.9)}, at most ${at(1)}`);
 console.log(`slowest decision: ${slowest.toFixed(1)} ms`);
 console.log(`per game: ${[...events].map(([key, n]) => `${key} ${(n / games).toFixed(1)}`).join(", ")}`);

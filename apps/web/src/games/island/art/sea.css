@@ -1,0 +1,194 @@
+/*
+ * What moves in the sea around the island. These animations stand still by themselves: the clock in
+ * use-sea-motion.ts moves them on, because a browser would work them out again for every frame.
+ * Without motion, things rest as they are drawn.
+ */
+[class*="island-"] {
+  animation-play-state: paused !important;
+}
+
+/* To and fro, like a swing. See Sway for the sizes. */
+.island-sway {
+  animation: island-sway linear infinite;
+}
+@keyframes island-sway {
+  0% {
+    transform: translate(calc(var(--x) * 0), calc(var(--y) * 0)) rotate(calc(var(--turn) * 0));
+  }
+  8.333% {
+    transform: translate(calc(var(--x) * 0.5), calc(var(--y) * 0.5)) rotate(calc(var(--turn) * 0.5));
+  }
+  16.667% {
+    transform: translate(calc(var(--x) * 0.866), calc(var(--y) * 0.866)) rotate(calc(var(--turn) * 0.866));
+  }
+  25% {
+    transform: translate(calc(var(--x) * 1), calc(var(--y) * 1)) rotate(calc(var(--turn) * 1));
+  }
+  33.333% {
+    transform: translate(calc(var(--x) * 0.866), calc(var(--y) * 0.866)) rotate(calc(var(--turn) * 0.866));
+  }
+  41.667% {
+    transform: translate(calc(var(--x) * 0.5), calc(var(--y) * 0.5)) rotate(calc(var(--turn) * 0.5));
+  }
+  50% {
+    transform: translate(calc(var(--x) * 0), calc(var(--y) * 0)) rotate(calc(var(--turn) * 0));
+  }
+  58.333% {
+    transform: translate(calc(var(--x) * -0.5), calc(var(--y) * -0.5)) rotate(calc(var(--turn) * -0.5));
+  }
+  66.667% {
+    transform: translate(calc(var(--x) * -0.866), calc(var(--y) * -0.866)) rotate(calc(var(--turn) * -0.866));
+  }
+  75% {
+    transform: translate(calc(var(--x) * -1), calc(var(--y) * -1)) rotate(calc(var(--turn) * -1));
+  }
+  83.333% {
+    transform: translate(calc(var(--x) * -0.866), calc(var(--y) * -0.866)) rotate(calc(var(--turn) * -0.866));
+  }
+  91.667% {
+    transform: translate(calc(var(--x) * -0.5), calc(var(--y) * -0.5)) rotate(calc(var(--turn) * -0.5));
+  }
+  100% {
+    transform: translate(calc(var(--x) * 0), calc(var(--y) * 0)) rotate(calc(var(--turn) * 0));
+  }
+}
+
+/* A boat looks where it goes: it turns at both ends of its way. */
+.island-tack {
+  animation: island-tack linear infinite;
+}
+@keyframes island-tack {
+  0%,
+  23% {
+    transform: scaleX(-1);
+  }
+  27%,
+  73% {
+    transform: scaleX(1);
+  }
+  77%,
+  100% {
+    transform: scaleX(-1);
+  }
+}
+
+/* Waves that run out from the beach. */
+.island-surf {
+  opacity: 0;
+  animation: island-surf 9s linear infinite;
+}
+@keyframes island-surf {
+  0% {
+    opacity: 0;
+    stroke-width: 40px;
+  }
+  25% {
+    opacity: 0.55;
+    stroke-width: 62px;
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 128px;
+  }
+}
+
+/* The whale blows twice, goes down, and comes back. */
+.island-dive {
+  animation: island-dive 24s linear infinite;
+}
+@keyframes island-dive {
+  0%,
+  60% {
+    transform: translateY(0);
+  }
+  67%,
+  88% {
+    transform: translateY(78px);
+  }
+  95%,
+  100% {
+    transform: translateY(0);
+  }
+}
+.island-spout {
+  animation: island-spout 24s linear infinite;
+}
+@keyframes island-spout {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.5, 0);
+  }
+  11%,
+  17% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  21%,
+  34% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.5, 0);
+  }
+  37%,
+  43% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  47%,
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.5, 0);
+  }
+}
+
+/* A fish jumps out of the water now and then. It rests below, out of sight. */
+.island-leap {
+  transform: rotate(126deg);
+  animation: island-leap 13s linear infinite;
+}
+@keyframes island-leap {
+  0%,
+  85% {
+    transform: rotate(-126deg);
+  }
+  95%,
+  100% {
+    transform: rotate(126deg);
+  }
+}
+.island-splash {
+  opacity: 0;
+  animation: island-splash 13s linear infinite;
+}
+@keyframes island-splash {
+  0%,
+  92% {
+    opacity: 0;
+  }
+  94% {
+    opacity: 0.9;
+  }
+  99%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Gulls glide for a while, then beat their wings three times. */
+.island-flap {
+  animation: island-flap 4s linear infinite;
+}
+@keyframes island-flap {
+  0%,
+  64%,
+  76%,
+  88%,
+  100% {
+    transform: scaleY(1);
+  }
+  70%,
+  82%,
+  94% {
+    transform: scaleY(-0.45);
+  }
+}

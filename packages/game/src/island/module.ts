@@ -3,7 +3,7 @@ import type { GameModule } from "../core/game";
 import { chooseBotAction } from "./bot";
 import { applyAction, createGame, mustAct, viewFor } from "./game";
 import { goods, total } from "./goods";
-import { PATHS, SPOTS, TILES } from "./map";
+import { MAP_IDS, mapOf, MAPS, type IslandMap } from "./map";
 import { openSpots, victimsAt } from "./rules";
 import { CARDS, MAX_PLAYERS, MIN_PLAYERS, PIECES, RESOURCES, type Action, type GameState, type GameView } from "./types";
 
@@ -13,9 +13,15 @@ const MIN_SETTLE_SECONDS = 60;
 const MAX_SIDE_SECONDS = 30;
 const DEAL_SECONDS = 20;
 
-const settings = z.object({});
+/** A shape of island, or a different one every time. */
+export const MAP_CHOICES = [...MAP_IDS, "random"] as const;
+export type MapChoice = (typeof MAP_CHOICES)[number];
 
-const indexOf = (items: readonly unknown[]) => z.number().int().min(0).max(items.length - 1);
+const settings = z.object({ map: z.enum(MAP_CHOICES).default("crescent") });
+
+/** A place on any of the maps. The rules check whether the map of the game has it. */
+const placeOn = (places: Exclude<keyof IslandMap, "harbourPaths">) =>
+  z.number().int().min(0).max(Math.max(...MAP_IDS.map((id) => MAPS[id][places].length)) - 1);
 const player = z.number().int().min(0).max(MAX_PLAYERS - 1);
 const id = z.number().int().min(0).max(1_000_000);
 const resource = z.enum(RESOURCES);
@@ -23,13 +29,13 @@ const count = z.number().int().min(0).max(200);
 const bundle = z.object({ teak: count, brick: count, rice: count, buffalo: count, iron: count });
 
 const action = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("settle"), spot: indexOf(SPOTS), path: indexOf(PATHS) }),
+  z.object({ type: z.literal("settle"), spot: placeOn("spots"), path: placeOn("paths") }),
   z.object({ type: z.literal("roll") }),
   z.object({ type: z.literal("drop"), goods: bundle }),
-  z.object({ type: z.literal("moveBoars"), tile: indexOf(TILES), victim: player.nullable() }),
-  z.object({ type: z.literal("build"), piece: z.enum(PIECES), at: indexOf(PATHS), help: bundle.optional() }),
+  z.object({ type: z.literal("moveBoars"), tile: placeOn("tiles"), victim: player.nullable() }),
+  z.object({ type: z.literal("build"), piece: z.enum(PIECES), at: placeOn("paths"), help: bundle.optional() }),
   z.object({ type: z.literal("buyCard"), card: z.enum(CARDS) }),
-  z.object({ type: z.literal("playCard"), card: z.enum(CARDS), tile: indexOf(TILES).nullable() }),
+  z.object({ type: z.literal("playCard"), card: z.enum(CARDS), tile: placeOn("tiles").nullable() }),
   z.object({ type: z.literal("market"), give: resource, take: resource }),
   z.object({ type: z.literal("propose"), give: bundle, take: bundle }),
   z.object({ type: z.literal("answer"), dealId: id, agree: z.boolean() }),
@@ -52,7 +58,7 @@ function simpleAction(state: GameState, player: number): Action {
   switch (phase) {
     case "settle": {
       const spot = openSpots(state)[0]!;
-      return { type: "settle", spot, path: SPOTS[spot]!.paths[0]! };
+      return { type: "settle", spot, path: mapOf(state).spots[spot]!.paths[0]! };
     }
     case "roll":
       return { type: "roll" };
@@ -82,7 +88,10 @@ export const islandGame: GameModule<IslandTypes> = {
   settings,
   action,
 
-  create: (_settings, playerCount, rng) => createGame(playerCount, rng),
+  create({ map }, playerCount, rng) {
+    const shape = map === "random" ? MAP_IDS[Math.floor(rng() * MAP_IDS.length)]! : map;
+    return createGame(shape, playerCount, rng);
+  },
   apply: applyAction,
   viewFor,
   mustAct,

@@ -2,18 +2,17 @@ import { describe, expect, test } from "bun:test";
 import { secureRng, seededRng } from "../../src/core/rng";
 import { applyAction, createGame, mustAct, viewFor } from "../../src/island/game";
 import { goods, total } from "../../src/island/goods";
-import { PATHS, SPOTS, TILES } from "../../src/island/map";
 import { islandGame } from "../../src/island/module";
 import { bonusesOf, marketRate, openSpots, pointsOf } from "../../src/island/rules";
 import { WINNING_POINTS, type Action, type GameState } from "../../src/island/types";
-import { dice, INLAND, tradingGame, village } from "./helpers";
+import { dice, INLAND, PATHS, SPOTS, TILES, tradingGame, village } from "./helpers";
 
 const act = (state: GameState, player: number, action: Action, rng = seededRng(5)) =>
   applyAction(state, player, action, rng);
 
 describe("the first villages", () => {
   test("go around the table and back, and the second one brings goods", () => {
-    let state = createGame(4, seededRng(3));
+    let state = createGame("crescent", 4, seededRng(3));
     const order: number[] = [];
     while (state.phase === "settle") {
       const player = state.current;
@@ -31,7 +30,7 @@ describe("the first villages", () => {
   });
 
   test("need space, and a road that starts there", () => {
-    const state = createGame(3, seededRng(3));
+    const state = createGame("crescent", 3, seededRng(3));
     const { id: spot, paths, neighbours } = INLAND;
     const elsewhere = PATHS.find(({ spots }) => !spots.includes(spot))!.id;
     const settle = (at: number, path: number) => () => act(state, state.current, { type: "settle", spot: at, path });
@@ -218,7 +217,7 @@ describe("trading", () => {
 describe("whole games", () => {
   const play = (count: number, seed: number, choose: typeof islandGame.chooseBotAction) => {
     const rng = seededRng(seed);
-    let state = islandGame.create({}, count, rng);
+    let state = islandGame.create({ map: "crescent" }, count, rng);
     for (let steps = 0; state.phase !== "finished" && steps < 4000; steps++) {
       const player = state.hands.findIndex((_, i) => mustAct(state, i));
       const before = state;
@@ -241,7 +240,7 @@ describe("whole games", () => {
 
   test("the fallback is legal in every phase", () => {
     const rng = seededRng(9);
-    let state = islandGame.create({}, 4, rng);
+    let state = islandGame.create({ map: "crescent" }, 4, rng);
     for (let steps = 0; state.phase !== "finished" && steps < 1500; steps++) {
       const player = state.hands.findIndex((_, i) => mustAct(state, i));
       const [fallback] = islandGame.fallbackActions(state, player);
@@ -258,7 +257,7 @@ describe("whole games", () => {
   });
 
   test("needs 3 or 4 players", () => {
-    expect(() => createGame(2, secureRng)).toThrow();
-    expect(() => createGame(5, secureRng)).toThrow();
+    expect(() => createGame("crescent", 2, secureRng)).toThrow();
+    expect(() => createGame("crescent", 5, secureRng)).toThrow();
   });
 });

@@ -2,7 +2,7 @@ import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
 import { BONUS_FROM, suggestHelp } from "../cards";
 import { covers, goods, minus, missing, total } from "../goods";
-import { TILES } from "../map";
+import { mapOf } from "../map";
 import { canAfford, marketRate, pointsOf, victimsAt } from "../rules";
 import { DEALS_PER_TURN, RESOURCES, WINNING_POINTS, type Action, type GameView, type Goods, type Resource } from "../types";
 import { chooseCard } from "./cards";
@@ -75,7 +75,7 @@ function chooseRaid(view: GameView, level: BotLevel, rng: Rng): Action {
   const { you, buildings, handSizes, boars, placed } = view;
   const threat = handSizes.map((_, player) => (player === you.index ? 0 : 1 + pointsOf(view, player)));
   let best = { tile: -1, victim: null as number | null, score: -Infinity };
-  for (const { id, spots } of TILES) {
+  for (const { id, spots } of mapOf(view).tiles) {
     if (id === boars) continue;
     let score = level === "easy" ? rng() * 40 : rng();
     for (const spot of spots) {

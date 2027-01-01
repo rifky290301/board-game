@@ -1,3 +1,5 @@
+import type { MapId } from "./map";
+
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 4;
 export const WINNING_POINTS = 9;
@@ -25,8 +27,10 @@ export interface Harbour {
   resource: Resource | null;
 }
 
-/** What differs per game. The shape of the island is always the same, see `map.ts`. */
+/** What differs per game. */
 export interface Land {
+  /** The shape of the island, see `map.ts`. */
+  map: MapId;
   /** For each tile. */
   terrain: Terrain[];
   /** For each tile the roll that makes it yield, or null for the volcano. */

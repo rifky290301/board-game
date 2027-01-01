@@ -1,7 +1,7 @@
 import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
 import { COSTS, goods, missing, plus } from "../goods";
-import { PATHS, SPOTS } from "../map";
+import { mapOf } from "../map";
 import { countPieces, marketRate, PIECE_LIMITS, placesFor, spotError } from "../rules";
 import { RESOURCES, type GameView, type Goods, type Piece, type Table } from "../types";
 import { harvestAt, ownedResources, spotWorth, winsHarbourBonus } from "./places";
@@ -79,16 +79,17 @@ export function makePlans(view: GameView, level: BotLevel, rng: Rng): Plan[] {
 /** The free spots that need more roads first, each with the shortest way to it. */
 function reachable(table: Table, player: number, roadsLeft: number): { spot: number; roads: number[] }[] {
   const { buildings, roads } = table;
+  const { spots: places, paths } = mapOf(table);
   const passable = (spot: number) => !buildings[spot] || buildings[spot].player === player;
   const ways = new Map<number, number[]>();
-  for (const { id, spots } of PATHS) if (roads[id] === player) for (const spot of spots) ways.set(spot, []);
+  for (const { id, spots } of paths) if (roads[id] === player) for (const spot of spots) ways.set(spot, []);
   const found: { spot: number; roads: number[] }[] = [];
   // A Map also visits what is added on the way, so this goes outwards step by step.
   for (const [spot, way] of ways) {
     if (way.length > 0 && !spotError(table, spot)) found.push({ spot, roads: way });
     if (way.length >= Math.min(MAX_ROADS, roadsLeft) || !passable(spot)) continue;
-    for (const id of SPOTS[spot]!.paths) {
-      const end = PATHS[id]!.spots.find((each) => each !== spot)!;
+    for (const id of places[spot]!.paths) {
+      const end = paths[id]!.spots.find((each) => each !== spot)!;
       if (roads[id] === null && !ways.has(end)) ways.set(end, [...way, id]);
     }
   }

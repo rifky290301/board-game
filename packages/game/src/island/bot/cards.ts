@@ -2,7 +2,7 @@ import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
 import { CARD_PRICES, HELP, isPlaced, MOST_CARDS, rainTiles, yieldOf } from "../cards";
 import { covers, minus, missing, plus, total } from "../goods";
-import { TILES } from "../map";
+import { mapOf } from "../map";
 import { marketRate } from "../rules";
 import { RESOURCES, type Action, type Card, type GameView, type Goods, type Resource } from "../types";
 import type { Plan } from "./plan";
@@ -61,7 +61,7 @@ function playNow(view: GameView, card: Card, hand: Goods, plan: Plan, short = to
     case "boarTamer": {
       const { boars, land, buildings } = view;
       if (land.terrain[boars] === "volcano") return null;
-      const own = TILES[boars]!.spots.reduce((sum, spot) => {
+      const own = mapOf(view).tiles[boars]!.spots.reduce((sum, spot) => {
         const building = buildings[spot];
         return building?.player === index ? sum + (building.town ? 2 : 1) : sum;
       }, 0);

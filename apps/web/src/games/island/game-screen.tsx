@@ -4,13 +4,12 @@ import type { RoomView } from "@kj/game";
 import {
   canAfford,
   COSTS,
+  mapOf,
   openSpots,
   PIECES,
   placesFor,
   rainTiles,
-  SPOTS,
   suggestHelp,
-  TILES,
   victimsAt,
   type GameView,
   type Goods,
@@ -75,6 +74,7 @@ export function GameScreen({
   const [resultsHidden, setResultsHidden] = useState(false);
 
   const { phase, you } = game;
+  const map = mapOf(game);
   useGameSounds(latest, room.seats[you.index]!.autoplay);
 
   const myTurn = phase !== "finished" && game.current === you.index;
@@ -114,7 +114,7 @@ export function GameScreen({
         setDraft(null);
         gameClient.act({ type: "settle", spot, path });
       };
-      return { hint: r.hints.firstRoad, targets: { kind: "path", ids: SPOTS[spot]!.paths, label: r.map.path, onPick } };
+      return { hint: r.hints.firstRoad, targets: { kind: "path", ids: map.spots[spot]!.paths, label: r.map.path, onPick } };
     }
     if (phase === "boars") {
       const onPick = (tile: number) => {
@@ -122,7 +122,7 @@ export function GameScreen({
         if (owners.length > 1) setDraft({ type: "boars", tile });
         else sendBoars(tile, owners[0] ?? null);
       };
-      const ids = TILES.flatMap(({ id }) => (id === game.boars ? [] : [id]));
+      const ids = map.tiles.flatMap(({ id }) => (id === game.boars ? [] : [id]));
       return { hint: r.hints.boars, targets: { kind: "tile", ids, label: r.map.tile, onPick } };
     }
     if (trading && draft?.type === "rains") {
@@ -208,6 +208,7 @@ export function GameScreen({
 
       <div className="relative min-h-0 lg:col-start-2 lg:row-start-2">
         <Board
+          key={game.land.map}
           view={game}
           seats={room.seats}
           targets={choice?.targets ?? null}

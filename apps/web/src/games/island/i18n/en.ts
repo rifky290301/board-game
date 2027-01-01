@@ -76,6 +76,24 @@ export const islandEn: IslandDictionary = {
   chooseVictim: "Who loses something?",
   watched: "Night watch",
 
+  maps: {
+    title: "Shape of the island",
+    names: {
+      crescent: "Crescent",
+      lagoon: "Lagoon",
+      turtle: "Turtle",
+      butterfly: "Butterfly",
+      random: "Random",
+    },
+    notes: {
+      crescent: "An island that bends around a bay in the south.",
+      lagoon: "A ring with the sea in the middle. From anywhere, your roads can go around in two directions.",
+      turtle: "A wide body, with a head, a tail and flippers that reach into the sea.",
+      butterfly: "Two wings that only meet in the middle, so there are few ways across.",
+      random: "One of the four islands. You find out which when the game starts.",
+    },
+  },
+
   map: {
     label: "Map of the island",
     spot: "Place for a village",

@@ -3,14 +3,14 @@
 import type { SeatView } from "@kj/game";
 import type { GameView } from "@kj/game/island";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { memo, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { memo, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { useI18n } from "@/lib/i18n";
 import { playerColor } from "@/lib/palette";
 import { useScene } from "@/lib/scene";
 import { IslandArt } from "./art/island";
 import { BoarsArt, RoadArt, TownArt, VillageArt } from "./art/pieces";
-import { MAP_HEIGHT, MAP_WIDTH, pathLine, SPOT_POINTS, TILE_POINTS, TILE_SHAPE } from "./geometry";
+import { geometryOf, TILE_SHAPE } from "./geometry";
 
 /** Places that the player can choose now. */
 export interface Targets {
@@ -20,17 +20,12 @@ export interface Targets {
   onPick: (id: number) => void;
 }
 
-const PAN_ZOOM = {
-  width: MAP_WIDTH,
-  height: MAP_HEIGHT,
-  focus: { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 },
-  readableScale: 0.42,
-};
 /** How far a road stays away from the villages at its ends. */
 const ROAD_GAP = 24;
 
 const StillIsland = memo(IslandArt);
 
+/** Needs a new key for another shape of island. */
 export function Board({
   view,
   seats,
@@ -48,11 +43,13 @@ export function Board({
   const svgRef = useRef<SVGSVGElement>(null);
   const groupRef = useRef<SVGGElement>(null);
   const buttonsRef = useRef<HTMLDivElement>(null);
-  const panZoom = usePanZoom(svgRef, groupRef, buttonsRef, PAN_ZOOM);
+  const { width, height, spots, tiles, line } = geometryOf(view.land.map);
+  const area = useMemo(() => ({ width, height, focus: { x: width / 2, y: height / 2 }, readableScale: 0.42 }), [width, height]);
+  const panZoom = usePanZoom(svgRef, groupRef, buttonsRef, area);
 
   const colorOf = (player: number) => playerColor(seats[player]!.color);
   const rolled = view.dice && view.dice[0] + view.dice[1];
-  const herd = TILE_POINTS[view.boars]!;
+  const herd = tiles[view.boars]!;
   const last = view.log.at(-1);
   const rained = last?.type === "playCard" ? last.tile : null;
   const pick = (id: number) => {
@@ -71,7 +68,7 @@ export function Board({
                 <path
                   key={`${view.turn}-${id}`}
                   d={TILE_SHAPE}
-                  transform={`translate(${TILE_POINTS[id]!.x} ${TILE_POINTS[id]!.y}) scale(.93)`}
+                  transform={`translate(${tiles[id]!.x} ${tiles[id]!.y}) scale(.93)`}
                   fill="none"
                   stroke="var(--aura)"
                   strokeWidth={9}
@@ -84,7 +81,7 @@ export function Board({
             <path
               key={`rain-${last!.seq}`}
               d={TILE_SHAPE}
-              transform={`translate(${TILE_POINTS[rained]!.x} ${TILE_POINTS[rained]!.y}) scale(.93)`}
+              transform={`translate(${tiles[rained]!.x} ${tiles[rained]!.y}) scale(.93)`}
               fill="#4c8fd6"
               fillOpacity={0.3}
               stroke="#bfe0ff"
@@ -94,7 +91,7 @@ export function Board({
             />
           )}
           {view.roads.map(
-            (owner, id) => owner !== null && <RoadArt key={id} line={pathLine(id, ROAD_GAP)} color={colorOf(owner)} />,
+            (owner, id) => owner !== null && <RoadArt key={id} line={line(id, ROAD_GAP)} color={colorOf(owner)} />,
           )}
           <g className="transition-transform duration-500" style={{ transform: `translate(${herd.x}px, ${herd.y - 26}px)` }}>
             <BoarsArt />
@@ -103,35 +100,35 @@ export function Board({
             if (!building) return null;
             const Art = building.town ? TownArt : VillageArt;
             return (
-              <g key={id} transform={`translate(${SPOT_POINTS[id]!.x} ${SPOT_POINTS[id]!.y}) scale(1.15)`}>
+              <g key={id} transform={`translate(${spots[id]!.x} ${spots[id]!.y}) scale(1.15)`}>
                 <Art color={colorOf(building.player)} />
               </g>
             );
           })}
           {chosenSpot !== null && (
-            <g transform={`translate(${SPOT_POINTS[chosenSpot]!.x} ${SPOT_POINTS[chosenSpot]!.y}) scale(1.15)`} opacity={0.85}>
+            <g transform={`translate(${spots[chosenSpot]!.x} ${spots[chosenSpot]!.y}) scale(1.15)`} opacity={0.85}>
               <VillageArt color={colorOf(view.you.index)} />
             </g>
           )}
           {targets?.ids.map((id, i) => (
             <Target key={`${targets.kind}-${id}`} label={`${targets.label} ${i + 1}`} onPick={() => pick(id)}>
               {targets.kind === "spot" && (
-                <g transform={`translate(${SPOT_POINTS[id]!.x} ${SPOT_POINTS[id]!.y})`}>
+                <g transform={`translate(${spots[id]!.x} ${spots[id]!.y})`}>
                   <circle r={46} fill="transparent" />
                   <circle r={19} fill="#fff" stroke="var(--aura)" strokeWidth={8} className="group-hover:fill-(--aura)" />
                 </g>
               )}
               {targets.kind === "path" && (
                 <>
-                  <path d={pathLine(id, 20)} stroke="transparent" strokeWidth={56} />
-                  <path d={pathLine(id, 28)} stroke="var(--aura)" strokeWidth={22} strokeLinecap="round" />
-                  <path d={pathLine(id, 28)} stroke="#fff" strokeWidth={10} strokeLinecap="round" className="group-hover:stroke-(--aura)" />
+                  <path d={line(id, 20)} stroke="transparent" strokeWidth={56} />
+                  <path d={line(id, 28)} stroke="var(--aura)" strokeWidth={22} strokeLinecap="round" />
+                  <path d={line(id, 28)} stroke="#fff" strokeWidth={10} strokeLinecap="round" className="group-hover:stroke-(--aura)" />
                 </>
               )}
               {targets.kind === "tile" && (
                 <path
                   d={TILE_SHAPE}
-                  transform={`translate(${TILE_POINTS[id]!.x} ${TILE_POINTS[id]!.y}) scale(.9)`}
+                  transform={`translate(${tiles[id]!.x} ${tiles[id]!.y}) scale(.9)`}
                   fill="transparent"
                   stroke="var(--aura)"
                   strokeWidth={6}

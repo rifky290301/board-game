@@ -82,6 +82,24 @@ export const islandId = {
   chooseVictim: "Siapa yang dirampas?",
   watched: "Dijaga ronda",
 
+  maps: {
+    title: "Bentuk pulau",
+    names: {
+      crescent: "Bulan Sabit",
+      lagoon: "Laguna",
+      turtle: "Penyu",
+      butterfly: "Kupu-kupu",
+      random: "Acak",
+    },
+    notes: {
+      crescent: "Pulau yang melengkung mengelilingi teluk di selatan.",
+      lagoon: "Cincin dengan laut di tengahnya. Dari mana pun, jalanmu bisa memutar lewat dua arah.",
+      turtle: "Badan yang lapang di tengah, dengan kepala, ekor, dan sirip yang menjorok ke laut.",
+      butterfly: "Dua sayap yang hanya bertemu di tengah, jadi jalan untuk menyeberang terbatas.",
+      random: "Salah satu dari empat pulau, baru diketahui saat permainan dimulai.",
+    },
+  },
+
   map: {
     label: "Peta pulau",
     spot: "Tempat kampung",

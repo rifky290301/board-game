@@ -16,7 +16,7 @@ import {
 } from "./cards";
 import { COSTS, covers, goods, minus, pickOne, plus, total } from "./goods";
 import { createLand } from "./land";
-import { PATHS, SPOTS, TILES } from "./map";
+import { mapOf, MAPS, type MapId } from "./map";
 import {
   bonusesOf,
   countPieces,
@@ -75,11 +75,11 @@ type ActionOf<Type extends Action["type"]> = Extract<Action, { type: Type }>;
 /** An event without the parts that are always filled in the same way. */
 type NewEvent = GameEvent extends infer Each ? (Each extends GameEvent ? Omit<Each, "seq"> : never) : never;
 
-export function createGame(playerCount: number, rng: Rng): GameState {
+export function createGame(map: MapId, playerCount: number, rng: Rng): GameState {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     throw new Error(`Cannot play with ${playerCount} players`);
   }
-  const land = createLand(rng);
+  const land = createLand(map, rng);
   const first = Math.floor(rng() * playerCount);
   const perPlayer = <T>(value: () => T) => Array.from({ length: playerCount }, value);
   const state: GameState = {
@@ -88,8 +88,8 @@ export function createGame(playerCount: number, rng: Rng): GameState {
     current: first,
     first,
     land,
-    buildings: SPOTS.map(() => null),
-    roads: PATHS.map(() => null),
+    buildings: MAPS[map].spots.map(() => null),
+    roads: MAPS[map].paths.map(() => null),
     boars: land.terrain.indexOf("volcano"),
     bonuses: { harbour: null, market: null },
     placed: perPlayer(() => []),
@@ -175,7 +175,8 @@ function actInTurn(state: GameState, action: Exclude<Action, ActionOf<"drop" | "
 function settle(state: GameState, { spot, path }: ActionOf<"settle">) {
   const error = spotError(state, spot);
   if (error) throw new RuleError(error);
-  if (!SPOTS[spot]!.paths.includes(path)) throw new RuleError("noRoadThere");
+  const place = mapOf(state).spots[spot]!;
+  if (!place.paths.includes(path)) throw new RuleError("noRoadThere");
   const { current: player, turn, first } = state;
   const count = state.hands.length;
   state.buildings[spot] = { player, town: false };
@@ -185,7 +186,7 @@ function settle(state: GameState, { spot, path }: ActionOf<"settle">) {
 
   // The second village brings the first goods.
   if (turn >= count) {
-    for (const tile of SPOTS[spot]!.tiles) {
+    for (const tile of place.tiles) {
       const terrain = state.land.terrain[tile]!;
       if (terrain !== "volcano") state.hands[player]![terrain]++;
     }
@@ -215,7 +216,7 @@ function roll(state: GameState, rng: Rng) {
   const die = () => 1 + Math.floor(rng() * 6);
   const dice: [number, number] = [die(), die()];
   const number = dice[0] + dice[1];
-  const harvest = TILES.filter(({ id }) => state.land.numbers[id] === number).reduce(
+  const harvest = mapOf(state).tiles.filter(({ id }) => state.land.numbers[id] === number).reduce(
     (sum, { id }) => {
       const more = yieldOf(state, id);
       return sum.map((each, i) => plus(each, more[i]!));

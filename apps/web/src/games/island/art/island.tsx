@@ -1,55 +1,72 @@
 import { chances, type Land } from "@kj/game/island";
-import { useId } from "react";
-import { COAST_LINE, offshore, pathEnds, TILE_POINTS, TILE_SHAPE } from "../geometry";
+import { useId, useRef } from "react";
+import { geometryOf, TILE_SHAPE } from "../geometry";
 import { GoodsArt } from "./goods";
 import { SeaArt } from "./sea";
+import { Sway } from "./sway";
 import { GROUND, TerrainArt } from "./terrain";
+import { useSeaMotion } from "./use-sea-motion";
 
-/** Everything that stays the same during a game: the sea, the land, the numbers and the harbours. */
+/** Everything that no move changes: the sea, the land, the numbers and the harbours. */
 export function IslandArt({ land, night = false }: { land: Land; night?: boolean }) {
   const clip = useId();
+  const ref = useRef<SVGGElement>(null);
+  useSeaMotion(ref);
+  const { coast, tiles, ends, sign: signAt } = geometryOf(land.map);
   return (
-    <g>
+    <g ref={ref}>
       <defs>
         <clipPath id={clip}>
           <path d={TILE_SHAPE} />
         </clipPath>
       </defs>
-      <SeaArt night={night} />
+      <SeaArt map={land.map} night={night} />
       <g fill="none" strokeLinejoin="round">
-        <path d={COAST_LINE} stroke="#fff" strokeOpacity={night ? 0.07 : 0.28} strokeWidth={112} />
-        <path d={COAST_LINE} stroke="#fff" strokeOpacity={night ? 0.1 : 0.4} strokeWidth={76} />
+        <path d={coast} stroke="#fff" strokeOpacity={night ? 0.07 : 0.28} strokeWidth={112} />
+        <path d={coast} stroke="#fff" strokeOpacity={night ? 0.1 : 0.4} strokeWidth={76} />
+        {[0, 4.5].map((late) => (
+          <path
+            key={late}
+            d={coast}
+            stroke="#fff"
+            strokeOpacity={night ? 0.3 : 1}
+            className="island-surf"
+            style={{ animationDelay: `${-late}s` }}
+          />
+        ))}
       </g>
       {land.harbours.map(({ path, resource }) => {
-        const sign = offshore(path, 66);
+        const sign = signAt(path);
         return (
           <g key={path}>
-            {pathEnds(path).map((end, i) => (
+            {ends(path).map((end, i) => (
               <path key={i} d={`M${end.x} ${end.y}L${sign.x} ${sign.y}`} stroke="#8a5a33" strokeWidth={9} strokeDasharray="7 3" />
             ))}
             <g transform={`translate(${sign.x} ${sign.y})`}>
-              <path d="M-46 12H46L34 32H-34Z" fill="#7a4526" />
-              <path d="M-46 12H46L43 17H-43Z" fill="#a5653a" />
-              <path d="M-41-27Q0-38 41-27V12H-41Z" fill="#fff6e0" stroke="#d8b98a" strokeWidth={2.5} />
-              {resource ? (
-                <>
-                  <GoodsArt resource={resource} x={-39} y={-25} width={34} height={34} />
-                  <text x={17} y={2} textAnchor="middle" className="text-[24px] font-extrabold" fill="#5e3a20">
-                    2:1
+              <Sway y={2.5} turn={1.4} seconds={5 + (path % 3)} late={path % 5}>
+                <path d="M-46 12H46L34 32H-34Z" fill="#7a4526" />
+                <path d="M-46 12H46L43 17H-43Z" fill="#a5653a" />
+                <path d="M-41-27Q0-38 41-27V12H-41Z" fill="#fff6e0" stroke="#d8b98a" strokeWidth={2.5} />
+                {resource ? (
+                  <>
+                    <GoodsArt resource={resource} x={-39} y={-25} width={34} height={34} />
+                    <text x={17} y={2} textAnchor="middle" className="text-[24px] font-extrabold" fill="#5e3a20">
+                      2:1
+                    </text>
+                  </>
+                ) : (
+                  <text y={2} textAnchor="middle" className="text-[28px] font-extrabold" fill="#5e3a20">
+                    3:1
                   </text>
-                </>
-              ) : (
-                <text y={2} textAnchor="middle" className="text-[28px] font-extrabold" fill="#5e3a20">
-                  3:1
-                </text>
-              )}
+                )}
+              </Sway>
             </g>
           </g>
         );
       })}
-      <path d={COAST_LINE} fill="#ecd9a0" stroke={night ? "#8f8868" : "#ecd9a0"} strokeWidth={34} strokeLinejoin="round" />
+      <path d={coast} fill="#ecd9a0" fillRule="evenodd" stroke={night ? "#8f8868" : "#ecd9a0"} strokeWidth={34} strokeLinejoin="round" />
       {land.terrain.map((terrain, id) => (
-        <g key={id} transform={`translate(${TILE_POINTS[id]!.x} ${TILE_POINTS[id]!.y})`}>
+        <g key={id} transform={`translate(${tiles[id]!.x} ${tiles[id]!.y})`}>
           <g clipPath={`url(#${clip})`}>
             <path d={TILE_SHAPE} fill={GROUND[terrain]} />
             <TerrainArt terrain={terrain} />

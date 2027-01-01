@@ -3,11 +3,10 @@ import { seededRng } from "../../src/core/rng";
 import { CARD_COUNTS, CARD_PRICES, rainTiles, suggestHelp } from "../../src/island/cards";
 import { applyAction, viewFor } from "../../src/island/game";
 import { COSTS, goods, minus, total } from "../../src/island/goods";
-import { PATHS, SPOTS, TILES } from "../../src/island/map";
 import { islandGame } from "../../src/island/module";
 import { marketRate, pointsOf } from "../../src/island/rules";
 import { CARDS, WINNING_POINTS, type Action, type Card, type GameState } from "../../src/island/types";
-import { dice, INLAND, tradingGame, village } from "./helpers";
+import { dice, INLAND, PATHS, SPOTS, TILES, tradingGame, village } from "./helpers";
 
 const act = (state: GameState, player: number, action: Action, rng = seededRng(5)) =>
   applyAction(state, player, action, rng);
@@ -226,7 +225,7 @@ test("no card ever gets lost between bots", () => {
   const used = new Set<string>();
   for (let seed = 0; seed < 25; seed++) {
     const rng = seededRng(seed);
-    let state = islandGame.create({}, 4, rng);
+    let state = islandGame.create({ map: "crescent" }, 4, rng);
     for (let steps = 0; state.phase !== "finished" && steps < 4000; steps++) {
       const player = state.hands.findIndex((_, i) => islandGame.mustAct(state, i));
       state = applyAction(state, player, islandGame.chooseBotAction(viewFor(state, player), "hard", rng), rng);

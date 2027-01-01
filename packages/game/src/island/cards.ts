@@ -1,5 +1,5 @@
 import { covers, goods, minus, total } from "./goods";
-import { PATHS, SPOTS, TILES } from "./map";
+import { mapOf } from "./map";
 import { RESOURCES, type Card, type Goods, type Table } from "./types";
 
 export const CARD_PRICES: Record<Card, Goods> = {
@@ -42,16 +42,19 @@ export function safeGoods({ placed }: Table, player: number): number {
   return placed[player]!.includes("barn") ? SAFE_WITH_BARN : SAFE_GOODS;
 }
 
-export function harboursOf({ land, buildings }: Table, player: number): number {
-  return land.harbours.filter(({ path }) => PATHS[path]!.spots.some((spot) => buildings[spot]?.player === player)).length;
+export function harboursOf(table: Table, player: number): number {
+  const { land, buildings } = table;
+  const { paths } = mapOf(table);
+  return land.harbours.filter(({ path }) => paths[path]!.spots.some((spot) => buildings[spot]?.player === player)).length;
 }
 
 /** What everyone gets when this tile yields. */
-export function yieldOf({ land, buildings, boars, placed }: Table, tile: number): Goods[] {
+export function yieldOf(table: Table, tile: number): Goods[] {
+  const { land, buildings, boars, placed } = table;
   const harvest = placed.map(() => goods());
   const terrain = land.terrain[tile]!;
   if (terrain === "volcano" || tile === boars) return harvest;
-  for (const spot of TILES[tile]!.spots) {
+  for (const spot of mapOf(table).tiles[tile]!.spots) {
     const building = buildings[spot];
     if (building) harvest[building.player]![terrain] += building.town ? 2 : 1;
   }
@@ -60,8 +63,9 @@ export function yieldOf({ land, buildings, boars, placed }: Table, tile: number)
 
 /** The tiles where a player can call the rain: next to their own places, and without boars. */
 export function rainTiles(table: Table, player: number): number[] {
-  const near = SPOTS.filter(({ id }) => table.buildings[id]?.player === player).flatMap(({ tiles }) => tiles);
-  return TILES.flatMap(({ id }) => (near.includes(id) && total(yieldOf(table, id)[player]!) > 0 ? [id] : []));
+  const { spots, tiles } = mapOf(table);
+  const near = spots.filter(({ id }) => table.buildings[id]?.player === player).flatMap((spot) => spot.tiles);
+  return tiles.flatMap(({ id }) => (near.includes(id) && total(yieldOf(table, id)[player]!) > 0 ? [id] : []));
 }
 
 /** What the neighbours best pay for: first what is missing, and then what would run out. */

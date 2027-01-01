@@ -4,6 +4,6 @@ export * from "./cards";
 export * from "./goods";
 export { chances, sampleLand } from "./land";
 export * from "./map";
-export type { IslandSettings } from "./module";
+export { MAP_CHOICES, type IslandSettings, type MapChoice } from "./module";
 export * from "./rules";
 export * from "./types";

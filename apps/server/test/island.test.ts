@@ -1,7 +1,7 @@
 /** Offers and the 7, where the game waits for more than one person, tried with the island game. */
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { GAMES, type Games, type ServerMessage } from "@kj/game";
-import { goods, type Action, type GameState, type GameView } from "@kj/game/island";
+import { goods, MAP_IDS, type Action, type GameState, type GameView } from "@kj/game/island";
 import { Room, type Seat } from "../src/room";
 
 const PACE = { botDelayMs: 1000, graceMs: 15_000 };
@@ -107,4 +107,15 @@ test("a bot leaves time to see the dice before it goes on", () => {
   const { turn, phase } = room.game!;
   jest.advanceTimersByTime(1500);
   expect([room.game!.turn, room.game!.phase, last()]).not.toEqual([turn, phase, "roll"]);
+});
+
+test("the host chooses the shape of the island, and chance picks one that exists", () => {
+  room = new Room("TESTS", GAMES.island, {}, PACE);
+  room.addPerson("Juragan 0", { send: () => {} });
+  for (let i = 0; i < 2; i++) room.addBot("easy");
+  expect(room.settings).toEqual({ map: "crescent" });
+  room.setSettings({ map: "random" });
+  room.start();
+  expect(room.settings).toEqual({ map: "random" });
+  expect(MAP_IDS).toContain(room.game!.land.map);
 });

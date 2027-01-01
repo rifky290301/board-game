@@ -1,5 +1,5 @@
 import { seededRng, shuffle, type Rng } from "../core/rng";
-import { HARBOUR_PATHS, TILES } from "./map";
+import { MAPS, type MapId, type Tile } from "./map";
 import { RESOURCES, type Land, type Resource, type Terrain } from "./types";
 
 export const TILE_COUNTS: Record<Terrain, number> = { teak: 5, brick: 4, rice: 5, buffalo: 4, iron: 3, volcano: 1 };
@@ -18,29 +18,30 @@ export function chances(number: number | null): number {
 const isBusy = (number: number | null) => chances(number) === 5;
 
 /** Lays out the tiles, the numbers and the harbours. */
-export function createLand(rng: Rng): Land {
+export function createLand(map: MapId, rng: Rng): Land {
+  const { tiles, harbourPaths } = MAPS[map];
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const terrain = shuffle(
       (Object.keys(TILE_COUNTS) as Terrain[]).flatMap((kind) => Array<Terrain>(TILE_COUNTS[kind]).fill(kind)),
       rng,
     );
-    const numbers = placeNumbers(terrain, rng);
-    if (!numbers || !isFair(terrain, numbers)) continue;
+    const numbers = placeNumbers(tiles, terrain, rng);
+    if (!numbers || !isFair(tiles, terrain, numbers)) continue;
     const trades = shuffle<Resource | null>([...RESOURCES, null, null, null], rng);
-    return { terrain, numbers, harbours: HARBOUR_PATHS.map((path, i) => ({ path, resource: trades[i]! })) };
+    return { map, terrain, numbers, harbours: harbourPaths.map((path, i) => ({ path, resource: trades[i]! })) };
   }
   throw new Error("No fair island found");
 }
 
-/** Always the same island, for pictures of the game. */
-export function sampleLand(): Land {
-  return createLand(seededRng(4));
+/** Always the same island for a shape, for pictures of the game. */
+export function sampleLand(map: MapId): Land {
+  return createLand(map, seededRng(4));
 }
 
 /** Keeps the busiest numbers, 6 and 8, apart. Null when that did not work out. */
-function placeNumbers(terrain: Terrain[], rng: Rng): (number | null)[] | null {
-  const numbers = Array<number | null>(TILES.length).fill(null);
-  const open = shuffle(TILES.filter(({ id }) => terrain[id] !== "volcano"), rng);
+function placeNumbers(tiles: Tile[], terrain: Terrain[], rng: Rng): (number | null)[] | null {
+  const numbers = Array<number | null>(tiles.length).fill(null);
+  const open = shuffle(tiles.filter(({ id }) => terrain[id] !== "volcano"), rng);
   for (const number of shuffle(NUMBERS.filter(isBusy), rng)) {
     const at = open.findIndex(({ neighbours }) => !neighbours.some((id) => isBusy(numbers[id]!)));
     if (at < 0) return null;
@@ -51,19 +52,19 @@ function placeNumbers(terrain: Terrain[], rng: Rng): (number | null)[] | null {
   return numbers;
 }
 
-function isFair(terrain: Terrain[], numbers: (number | null)[]): boolean {
+function isFair(tiles: Tile[], terrain: Terrain[], numbers: (number | null)[]): boolean {
   return RESOURCES.every((resource) => {
-    const tiles = TILES.filter(({ id }) => terrain[id] === resource);
-    const average = tiles.reduce((sum, { id }) => sum + chances(numbers[id]!), 0) / tiles.length;
+    const same = tiles.filter(({ id }) => terrain[id] === resource);
+    const average = same.reduce((sum, { id }) => sum + chances(numbers[id]!), 0) / same.length;
     if (average < FAIR_CHANCES.min || average > FAIR_CHANCES.max) return false;
-    return tiles.every(({ id }) => clusterSize(terrain, id) <= MAX_CLUSTER);
+    return same.every(({ id }) => clusterSize(tiles, terrain, id) <= MAX_CLUSTER);
   });
 }
 
-function clusterSize(terrain: Terrain[], start: number): number {
+function clusterSize(tiles: Tile[], terrain: Terrain[], start: number): number {
   const cluster = new Set([start]);
   for (const id of cluster) {
-    for (const next of TILES[id]!.neighbours) if (terrain[next] === terrain[start]) cluster.add(next);
+    for (const next of tiles[id]!.neighbours) if (terrain[next] === terrain[start]) cluster.add(next);
   }
   return cluster.size;
 }
