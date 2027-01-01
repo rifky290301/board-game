@@ -3,7 +3,7 @@ import { DEFAULT_MAP_ID } from "@kj/game/train";
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/lib/i18n/id";
 import { Showcase as BatikShowcase } from "./batik/setup";
-import { Showcase as IslandShowcase } from "./island/setup";
+import { MapChoice as IslandMapChoice, Showcase as IslandShowcase } from "./island/setup";
 import { Showcase as RestaurantShowcase } from "./restaurant/setup";
 import { ExtraRules, MapChoice, Showcase as TrainShowcase } from "./train/setup";
 
@@ -15,7 +15,7 @@ export type SetupSettings = { [Id in GameId]: SettingsOf<Id> };
 export const SETUP_SETTINGS: SetupSettings = {
   train: { mapId: DEFAULT_MAP_ID, tunnels: false, stations: false },
   restaurant: {},
-  island: {},
+  island: { map: "crescent" },
   batik: {},
 };
 
@@ -54,8 +54,15 @@ export function taglineOf(gameId: GameId, settings: SetupSettings, t: Dictionary
 
 /** What everyone chooses before playing. */
 export function SetupOptions({ gameId, settings, onChange }: Props): ReactNode {
-  if (gameId !== "train") return null;
-  return <MapChoice settings={settings.train} onChange={(train) => onChange({ ...settings, train })} />;
+  switch (gameId) {
+    case "train":
+      return <MapChoice settings={settings.train} onChange={(train) => onChange({ ...settings, train })} />;
+    case "island":
+      return <IslandMapChoice settings={settings.island} onChange={(island) => onChange({ ...settings, island })} />;
+    case "restaurant":
+    case "batik":
+      return null;
+  }
 }
 
 /** What is only chosen here for a game against bots, because that has no waiting room. */
@@ -71,7 +78,7 @@ export function SetupShowcase({ gameId, settings }: Omit<Props, "onChange">): Re
     case "restaurant":
       return <RestaurantShowcase />;
     case "island":
-      return <IslandShowcase />;
+      return <IslandShowcase settings={settings.island} />;
     case "batik":
       return <BatikShowcase />;
   }

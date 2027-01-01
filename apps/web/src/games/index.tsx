@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { RulesDialog as BatikRules } from "./batik/rules-dialog";
 import { RulesDialog as IslandRules } from "./island/rules-dialog";
+import { SettingsForm as IslandSettings } from "./island/settings-form";
 import { RulesDialog as RestaurantRules } from "./restaurant/rules-dialog";
 import { CardMapContext } from "./train/card-scene";
 import { RulesDialog as TrainRules } from "./train/rules-dialog";
@@ -68,8 +69,13 @@ export function GameSettings({
           {children}
         </TrainSettings>
       );
-    case "restaurant":
     case "island":
+      return (
+        <IslandSettings settings={room.settings} onChange={onChange}>
+          {children}
+        </IslandSettings>
+      );
+    case "restaurant":
     case "batik":
       // These only have the settings that every game has.
       return children;
