@@ -3,6 +3,9 @@ import type { GameView, LogEntry } from "@kj/game/jengges";
 /** What makes cards go from one place to another. */
 export type Move = Extract<LogEntry, { type: "draw" | "take" | "show" | "discard" | "close" }>;
 
+/** A new round, in which everyone gets cards. */
+export type Deal = Extract<LogEntry, { type: "round" }>;
+
 export const DRAW_MS = 650;
 export const DISCARD_MS = 650;
 /** Cards of a combination come out of the hand, one shortly after the other. */
@@ -22,6 +25,25 @@ const SEEN_MS = 1900;
 export const CLOSE_MS = 650;
 /** After the last card of a round, before the points take the place of the table. */
 export const LAST_LOOK_MS = 700;
+
+/** The pile is shuffled this many times in a row. */
+export const RIFFLES = 3;
+export const SHUFFLE_MS = 1600;
+/** From the pile to a hand. */
+export const DEAL_MS = 400;
+/** All cards together, whether there are 8 or 40 of them. */
+const DEALING_MS = 2600;
+/** The pile goes to its place. */
+const DECK_MS = 400;
+
+/** When each part of dealing begins. Bots and the clock wait for it, see `botPace` and `clockSeconds`. */
+export function dealTiming({ players, handSize }: GameView) {
+  const cards = players.length * handSize;
+  /** From one card to the next. */
+  const interval = Math.min(130, DEALING_MS / cards);
+  const settle = SHUFFLE_MS + (cards - 1) * interval + DEAL_MS;
+  return { interval, settle, end: settle + DECK_MS };
+}
 
 /** When each part of a move begins, and when everything has landed. */
 export interface Timing {
@@ -60,3 +82,12 @@ export function moveBetween(before: GameView, after: GameView): Move | null {
   const event = after.log.findLast(({ seq, type }) => seq > seen && MOVES.includes(type));
   return (event as Move | undefined) ?? null;
 }
+
+/** The start of the round, for as long as nobody has done anything yet. */
+export function justDealt({ phase, log }: GameView): Deal | null {
+  const last = log.at(-1);
+  return phase === "playing" && last?.type === "round" ? last : null;
+}
+
+export const dealBetween = (before: GameView, after: GameView): Deal | null =>
+  after.round !== before.round || (before.outcome && !after.outcome) ? justDealt(after) : null;

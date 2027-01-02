@@ -5,20 +5,16 @@ import type { Card, GameView } from "@kj/game/jengges";
 import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
 import { playerLine } from "@/lib/palette";
-import { cn } from "@/lib/utils";
 import { describeEvent } from "./activity";
 import { DISCARD_MS, DRAW_MS, JOIN_MS, OPEN_MS, REVEAL_MS, STAGGER_MS, timingOf, type Move } from "./card-moves";
+import { animator, ASPECT, boxOf, centredIn, EASING, GAP, placeIn, TURN_MS, type Box } from "./flight";
+import { FlyingCard } from "./flying-card";
 import { findCard, findClosing, findHand, findTable } from "./places";
-import { CardBack, CardFace } from "./playing-card";
 import type { Step } from "./use-paced-game";
 
-const EASING = "cubic-bezier(.4,.1,.25,1)";
-/** How long it takes a card to turn over. */
-const TURN_MS = 320;
 /** Cards that only move up to make room. */
 const SLIDE_MS = 260;
-/** Between the cards of a combination, and around them. */
-const GAP = 6;
+/** Around the cards of a combination. */
 const PADDING = 8;
 /** A card from the small hand of someone else first grows, so that you see whose it is. */
 const GROWN = 0.6;
@@ -56,24 +52,9 @@ function flyersOf(move: Move, game: GameView): Flyer[] {
   }
 }
 
-/** The top left corner and the width of a card, in pixels. */
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-}
 interface Stop extends Box {
   at: number;
 }
-
-const ASPECT = 7 / 5;
-const boxOf = ({ left, top, width }: DOMRect): Box => ({ x: left, y: top, width });
-/** A card in the middle of something that has another shape. */
-const centredIn = ({ left, top, width, height }: DOMRect, size = height / ASPECT): Box => ({
-  x: left + (width - size) / 2,
-  y: top + (height - size * ASPECT) / 2,
-  width: size,
-});
 
 /**
  * The cards on their way from one place to another. They lie above the table, and the cards at their destination
@@ -95,13 +76,7 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
     const { player } = move;
     const own = player === me;
     const { join, keep, settle, end } = timingOf(move);
-    const running: Animation[] = [];
-    const animate = (target: Element, frames: Keyframe[], options: KeyframeAnimationOptions) => {
-      running.push(target.animate(frames, options));
-    };
-    const hide = (target: Element | null | undefined, duration: number) => {
-      if (target) animate(target, [{ opacity: 0 }, { opacity: 0 }], { duration });
-    };
+    const { animate, hide, stop } = animator();
 
     const cards = [...element.querySelectorAll<HTMLElement>("[data-flyer]")];
     const full = cards[0]!.offsetWidth;
@@ -178,7 +153,7 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
       const frames = path.map(({ x, y, width, at }) => ({
         offset: at / duration,
         opacity: 1,
-        transform: `translate(${x}px, ${y}px) scale(${width / full})`,
+        transform: placeIn({ x, y, width }, full),
         easing: EASING,
       }));
       animate(cards[i]!, frames, { duration });
@@ -210,7 +185,7 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
       if (Math.abs(x) + Math.abs(y) < 1) continue;
       animate(place.closest("li")!, [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: EASING });
     }
-    return () => running.forEach((animation) => animation.cancel());
+    return stop;
     // `step` and `game` always change together.
   }, [step, game, me]);
 
@@ -234,26 +209,13 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
         <div ref={tray} className="absolute rounded-xl border-3 bg-card/95 opacity-0 shadow-lg" style={{ borderColor: color }} />
       )}
       {flyers.map(({ part, card }, i) => (
-        <div
+        <FlyingCard
           key={`${step.move.seq} ${card ?? i}`}
-          data-flyer
-          className={cn(
-            "absolute top-0 left-0 w-(--face) origin-top-left opacity-0 perspective-[40rem]",
-            // What comes from the discards passes over the cards that are already open.
-            (part === "join" || part === "keep") && "z-1",
-          )}
-        >
-          <div className="relative rounded-[9%] transform-3d" style={{ boxShadow: `0 0 0 3px ${color}, 0 8px 18px #0006` }}>
-            {card === null ? (
-              <CardBack />
-            ) : (
-              <>
-                <CardFace card={card} className="backface-hidden" />
-                <CardBack className="absolute inset-0 rotate-y-180 backface-hidden" />
-              </>
-            )}
-          </div>
-        </div>
+          card={card}
+          color={color}
+          // What comes from the discards passes over the cards that are already open.
+          className={part === "join" || part === "keep" ? "z-1" : undefined}
+        />
       ))}
     </div>
   );

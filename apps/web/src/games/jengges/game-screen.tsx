@@ -12,9 +12,10 @@ import { useI18n } from "@/lib/i18n";
 import { useScene } from "@/lib/scene";
 import { sounds } from "@/lib/sound";
 import { cn } from "@/lib/utils";
-import { Activity } from "./activity";
+import { Activity, describeEvent } from "./activity";
 import { PostScene } from "./art/post";
 import { CardFlights } from "./card-flights";
+import { DealFlight } from "./deal-flight";
 import { MyPlace } from "./hand";
 import { isWaitingForYou, isYourTurn, plain } from "./moves";
 import { Piles } from "./piles";
@@ -54,7 +55,7 @@ export function GameScreen({
 }) {
   const { t } = useI18n();
   const { scene } = useScene();
-  const { game, step } = usePacedGame(latest);
+  const { game, step, deal } = usePacedGame(latest);
   const [stored, setChoice] = useState<Choice | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   // The last card of the game first has to land.
@@ -65,7 +66,8 @@ export function GameScreen({
   const seat = room.seats[me]!;
   useGameSounds(game, seat.autoplay);
 
-  const myTurn = isYourTurn(game);
+  // First everyone gets their cards.
+  const myTurn = isYourTurn(game) && !deal;
   // Once the turn is over, for example because time was up, nothing is chosen any more.
   const choice = myTurn && stored?.turn === game.turn ? stored : null;
   const selected = choice?.cards.filter((card) => game.you.hand.includes(card)) ?? NO_CARDS;
@@ -109,7 +111,8 @@ export function GameScreen({
 
   const canTake = options.some((each) => each.length > 0);
   const s = t.jengges.screen;
-  const hint = game.drawn ? (closing.length > 0 ? s.closeHint : s.discardHint) : canTake ? s.drawHint : s.drawOnlyHint;
+  const turnHint = game.drawn ? (closing.length > 0 ? s.closeHint : s.discardHint) : canTake ? s.drawHint : s.drawOnlyHint;
+  const hint = deal ? describeEvent(deal, room.seats, t) : turnHint;
   const menu = <GameMenu rules={<RulesDialog compact />} finished={finished} onLeave={onLeave} />;
   return (
     <main className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[env(safe-area-inset-bottom)] lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -179,6 +182,7 @@ export function GameScreen({
               </div>
               {/* Last, because it has to know where everything lies. */}
               <CardFlights room={room} game={game} step={step} />
+              {deal && <DealFlight key={deal.seq} room={room} game={game} deal={deal} />}
             </>
           )}
         </div>

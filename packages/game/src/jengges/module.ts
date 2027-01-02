@@ -17,6 +17,8 @@ import {
 
 /** To look at the cards of everyone after a round. */
 const SCORING_SECONDS = 30;
+/** Everyone first sees how the cards are shuffled and dealt. */
+const DEAL_SECONDS = 5;
 
 const settings = z.object({
   target: z.union(TARGETS.map((target) => z.literal(target))).default(500),
@@ -65,15 +67,18 @@ export const jenggesGame: GameModule<JenggesTypes> = {
     return players[player]!.hand.map((card) => ({ type: "discard", card }));
   },
 
-  clockSeconds: ({ phase }, turnSeconds) =>
-    phase === "scoring" ? Math.min(turnSeconds, SCORING_SECONDS) : turnSeconds,
+  clockSeconds: ({ phase, log }, turnSeconds) => {
+    if (turnSeconds === 0) return 0;
+    if (phase === "scoring") return Math.min(turnSeconds, SCORING_SECONDS);
+    return log.at(-1)?.type === "round" ? turnSeconds + DEAL_SECONDS : turnSeconds;
+  },
   decisionSeconds: () => 0,
   timeUpAction: ({ phase }) => (phase === "scoring" ? { type: "ready" } : null),
   botPace: ({ phase, drawn, log }) => {
     switch (log.at(-1)?.type) {
-      // A new round first has to be dealt.
+      // As long as shuffling and dealing take.
       case "round":
-        return 2;
+        return 4.6;
       // The others want to see the combination, and where the cards go.
       case "take":
         return 3;

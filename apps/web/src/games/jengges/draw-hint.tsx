@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { INK } from "./art/suits";
+import { isCalm } from "./flight";
 import { CardBack } from "./playing-card";
 
 /** How long someone can think before the hand shows where to draw. */
@@ -26,11 +27,10 @@ export function DrawHint() {
   const hand = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const at = (offset: number, y: number, opacity: number): Keyframe => ({ offset, opacity, transform: `translateY(${y}%)`, easing: "ease-in-out" });
     const timing = { delay: IDLE_MS, duration: LOOP_MS, iterations: Infinity };
     const still = { delay: IDLE_MS, duration: 1, fill: "forwards" } as const;
-    const running = calm
+    const running = isCalm()
       ? [hand.current!.animate([at(0, 0, 0), at(1, 0, FAINT)], still)]
       : [
           // Down to the pile, a moment to take hold, and up again with the card.

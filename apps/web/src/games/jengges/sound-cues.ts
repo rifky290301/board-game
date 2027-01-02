@@ -1,15 +1,22 @@
 import type { GameView } from "@kj/game/jengges";
 import type { Cue } from "@/lib/sound";
 import { isYourTurn } from "./moves";
-import { DISCARD_MS, JOIN_MS, LAST_LOOK_MS, REVEAL_MS, timingOf } from "./card-moves";
+import { DEAL_MS, dealTiming, DISCARD_MS, JOIN_MS, LAST_LOOK_MS, REVEAL_MS, RIFFLES, SHUFFLE_MS, timingOf } from "./card-moves";
 
 /** What rivals do stays in the background. */
 const RIVAL_VOLUME = 0.35;
 /** Between two knocks on the kentongan. */
 const KNOCK_SECONDS = 0.17;
+/** Cards that fall on each other in one shuffle. */
+const RUSTLES = 6;
+/** Many of these follow each other. */
+const DEAL_VOLUME = 0.3;
 
-/** What there is to hear when the game moves on from one state to the next. */
-export function cuesFor(before: GameView, after: GameView, autoplay: boolean): Cue[] {
+/** What there is to hear when the game moves on from one state to the next. Without animations, nothing has to wait. */
+export function cuesFor(before: GameView, after: GameView, autoplay: boolean, animated: boolean): Cue[] {
+  const seconds = (ms: number) => (animated ? ms / 1000 : 0);
+  /** Just before a card lies still. */
+  const landing = (ms: number) => Math.max(0, seconds(ms) - 0.15);
   // A larger jump means that the connection was gone for a while: old news is not worth hearing.
   const missed = after.turn - before.turn > 1;
   const heard = before.log.at(-1)?.seq ?? 0;
@@ -21,8 +28,20 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
     const volume = "player" in event && event.player !== after.you.index ? RIVAL_VOLUME : 1;
     switch (event.type) {
       case "round":
-        cues.push({ sound: "deal", at }, { sound: "deal", at: at + 0.18 }, { sound: "deal", at: at + 0.36 });
-        at += 0.6;
+        if (animated) {
+          const { interval, settle } = dealTiming(after);
+          const riffle = SHUFFLE_MS / RIFFLES / 1000;
+          for (let i = 0; i < RIFFLES * RUSTLES; i++) {
+            const rustle = Math.floor(i / RUSTLES) * riffle + (0.55 + (i % RUSTLES) * 0.06) * riffle;
+            cues.push({ sound: "flip", at: at + rustle, volume: DEAL_VOLUME });
+          }
+          for (let i = 0; i < after.players.length * after.handSize; i++) {
+            cues.push({ sound: "flip", at: at + landing(SHUFFLE_MS + i * interval + DEAL_MS), volume: DEAL_VOLUME });
+          }
+          at += seconds(settle);
+        }
+        cues.push({ sound: "deal", at });
+        at += 0.4;
         break;
       case "draw":
         cues.push({ sound: "card", at, volume });
@@ -30,9 +49,9 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
       case "take": {
         // The combination is shown, then the discards land next to it, and the others in the hand.
         const { join, keep, settle } = timingOf(event);
-        cues.push({ sound: "paper", at: at + 0.25, volume }, { sound: "card", at: at + (join + JOIN_MS) / 1000 - 0.15, volume });
-        if (settle > keep) cues.push({ sound: "card", at: at + settle / 1000 - 0.15, volume });
-        at += settle / 1000;
+        cues.push({ sound: "paper", at: at + seconds(250), volume }, { sound: "card", at: at + landing(join + JOIN_MS), volume });
+        if (settle > keep) cues.push({ sound: "card", at: at + landing(settle), volume });
+        at += seconds(settle);
         break;
       }
       case "show":
@@ -40,17 +59,17 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
         break;
       case "discard":
         // When the card lands on the pile.
-        at += DISCARD_MS / 1000 - 0.15;
+        at += landing(DISCARD_MS);
         cues.push({ sound: "flip", at, volume });
         at += 0.1;
         break;
       case "close": {
         // Everyone in the village may hear this, once the card is open.
-        const open = at + REVEAL_MS / 1000;
+        const open = at + seconds(REVEAL_MS);
         for (let i = 0; i < 5; i++) cues.push({ sound: "clack", at: open + i * KNOCK_SECONDS });
         const { end } = timingOf(event);
-        cues.push({ sound: "flip", at: at + end / 1000 - 0.15 });
-        at += (end + LAST_LOOK_MS) / 1000;
+        cues.push({ sound: "flip", at: at + landing(end) });
+        at += Math.max(5 * KNOCK_SECONDS, seconds(end + LAST_LOOK_MS));
         break;
       }
       case "points":
@@ -60,7 +79,7 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
         break;
       case "empty":
         cues.push({ sound: "back", at });
-        at += LAST_LOOK_MS / 1000;
+        at += Math.max(0.2, seconds(LAST_LOOK_MS));
         break;
     }
   }

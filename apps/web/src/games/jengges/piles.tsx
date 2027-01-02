@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DrawHint } from "./draw-hint";
-import { cardPlace, closingPlace, stockPlace } from "./places";
+import { cardPlace, closingPlace, pilesPlace, stockPlace } from "./places";
 import { CardBack, CardFace } from "./playing-card";
 
 interface PilesProps {
@@ -24,7 +24,7 @@ export function Piles({ onDraw, ...discards }: PilesProps) {
   const { game } = discards;
   const s = useI18n().t.jengges.screen;
   return (
-    <div className="flex items-start justify-center gap-4 sm:gap-7">
+    <div {...pilesPlace} className="flex items-start justify-center gap-4 sm:gap-7">
       <div className="flex shrink-0 flex-col items-center gap-1">
         <button
           {...stockPlace}

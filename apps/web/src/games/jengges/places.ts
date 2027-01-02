@@ -1,6 +1,8 @@
 import type { Card } from "@kj/game/jengges";
 
 /** Attributes for the places between which cards move. */
+/** Both piles together. */
+export const pilesPlace = { "data-piles": "" };
 export const stockPlace = { "data-stock": "" };
 /** Where the closing card lies, face down. */
 export const closingPlace = { "data-closing": "" };
@@ -11,6 +13,8 @@ export const handPlace = (player: number) => ({ "data-hand": player });
 export const tablePlace = (player: number) => ({ "data-table": player });
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector);
+export const findPiles = () => find("[data-piles]");
+export const findStock = () => find("[data-stock]");
 export const findClosing = () => find("[data-closing]");
 export const findCard = (card: Card) => find(`[data-card="${card}"]`);
 export const findHand = (player: number) => find(`[data-hand="${player}"]`);
@@ -26,5 +30,5 @@ export interface Places {
 export function measurePlaces(): Places {
   const all = (name: string) =>
     new Map([...document.querySelectorAll(`[data-${name}]`)].map((each) => [Number(each.getAttribute(`data-${name}`)), each.getBoundingClientRect()]));
-  return { cards: all("card"), hands: all("hand"), stock: find("[data-stock]")?.getBoundingClientRect() ?? null };
+  return { cards: all("card"), hands: all("hand"), stock: findStock()?.getBoundingClientRect() ?? null };
 }

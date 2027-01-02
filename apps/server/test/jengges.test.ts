@@ -56,7 +56,8 @@ test("a bot finishes the turn of someone whose time is up", () => {
   const people = open({ people: 2, turnSeconds: 30 });
   const { current, turn } = room.game!;
   people[current]!.act({ type: "draw" });
-  jest.advanceTimersByTime(29_000);
+  // The first turn of a round also has time for dealing.
+  jest.advanceTimersByTime(34_000);
   expect(room.game!.turn).toBe(turn);
   jest.advanceTimersByTime(1_500);
   expect(room.game!.turn).toBe(turn + 1);
