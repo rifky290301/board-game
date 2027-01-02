@@ -2,6 +2,8 @@ import type { Card } from "@kj/game/jengges";
 
 /** Attributes for the places between which cards move. */
 export const stockPlace = { "data-stock": "" };
+/** Where the closing card lies, face down. */
+export const closingPlace = { "data-closing": "" };
 export const cardPlace = (card: Card) => ({ "data-card": card });
 /** The cards in the hand of this player. */
 export const handPlace = (player: number) => ({ "data-hand": player });
@@ -9,6 +11,7 @@ export const handPlace = (player: number) => ({ "data-hand": player });
 export const tablePlace = (player: number) => ({ "data-table": player });
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector);
+export const findClosing = () => find("[data-closing]");
 export const findCard = (card: Card) => find(`[data-card="${card}"]`);
 export const findHand = (player: number) => find(`[data-hand="${player}"]`);
 export const findTable = (player: number) => find(`[data-table="${player}"]`);

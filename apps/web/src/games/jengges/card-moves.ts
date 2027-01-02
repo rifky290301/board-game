@@ -1,7 +1,7 @@
 import type { GameView, LogEntry } from "@kj/game/jengges";
 
 /** What makes cards go from one place to another. */
-export type Move = Extract<LogEntry, { type: "draw" | "take" | "show" | "discard" }>;
+export type Move = Extract<LogEntry, { type: "draw" | "take" | "show" | "discard" | "close" }>;
 
 export const DRAW_MS = 650;
 export const DISCARD_MS = 650;
@@ -15,6 +15,13 @@ export const JOIN_MS = 550;
 const PAUSE_MS = 200;
 /** To the place where the combination stays. */
 const SETTLE_MS = 450;
+/** The closing card comes forward, and stays open until everyone has seen it. */
+export const REVEAL_MS = 600;
+const SEEN_MS = 1900;
+/** Then it turns over on its way to the discards. */
+export const CLOSE_MS = 650;
+/** After the last card of a round, before the points take the place of the table. */
+export const LAST_LOOK_MS = 700;
 
 /** When each part of a move begins, and when everything has landed. */
 export interface Timing {
@@ -22,7 +29,7 @@ export interface Timing {
   join: number;
   /** The other discards go to the hand. */
   keep: number;
-  /** The combination goes to its place. */
+  /** The combination or the closing card goes to its place. */
   settle: number;
   end: number;
 }
@@ -30,6 +37,10 @@ export interface Timing {
 export function timingOf(move: Move): Timing {
   if (move.type === "draw") return { join: 0, keep: 0, settle: 0, end: DRAW_MS };
   if (move.type === "discard") return { join: 0, keep: 0, settle: 0, end: DISCARD_MS };
+  if (move.type === "close") {
+    const settle = REVEAL_MS + SEEN_MS;
+    return { join: settle, keep: settle, settle, end: settle + CLOSE_MS };
+  }
   const proven = OPEN_MS + PROOF_MS;
   if (move.type === "show") return { join: proven, keep: proven, settle: proven, end: proven + SETTLE_MS };
   const keep = proven + JOIN_MS + PAUSE_MS;
@@ -38,13 +49,14 @@ export function timingOf(move: Move): Timing {
   return { join: proven, keep, settle, end: settle + SETTLE_MS };
 }
 
+const MOVES: LogEntry["type"][] = ["draw", "take", "show", "discard", "close"];
+
 /** The move that leads from one state to the next, if there is one to see. */
 export function moveBetween(before: GameView, after: GameView): Move | null {
-  // After a round, the table makes room for the points.
-  if (after.outcome || after.round !== before.round) return null;
+  if (after.round !== before.round) return null;
   // A larger jump means that the connection was gone for a while.
   if (after.turn - before.turn > 1) return null;
   const seen = before.log.at(-1)?.seq ?? 0;
-  const event = after.log.findLast(({ seq, type }) => seq > seen && (type === "draw" || type === "take" || type === "show" || type === "discard"));
+  const event = after.log.findLast(({ seq, type }) => seq > seen && MOVES.includes(type));
   return (event as Move | undefined) ?? null;
 }

@@ -35,16 +35,18 @@ export function StatusBar({
   const myTurn = isYourTurn(game);
   const last = game.log.at(-1);
 
+  const closing = game.outcome?.card != null ? t.jengges.summary.closingCard(t.jengges.cardName(game.outcome.card)) : null;
+
   let title = myTurn ? t.game.yourTurn : t.game.turnOf(current.name);
   let detail = myTurn ? hint : last ? describeEvent(last, room.seats, t) : "";
   if (game.phase === "scoring") {
     const { summary } = t.jengges;
     const { closer } = game.outcome!;
     title = closer === null ? summary.empty : closer === game.you.index ? summary.closedYou : summary.closed(room.seats[closer]!.name);
-    detail = s.readyHint;
+    detail = closing ?? s.readyHint;
   } else if (game.phase === "finished") {
     title = t.game.finished;
-    detail = "";
+    detail = closing ?? "";
   }
   if (connection !== "open") detail = t.reconnecting;
 

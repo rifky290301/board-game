@@ -3,10 +3,12 @@
 import type { RoomView } from "@kj/game";
 import type { Card, GameView } from "@kj/game/jengges";
 import { useLayoutEffect, useRef } from "react";
+import { useI18n } from "@/lib/i18n";
 import { playerLine } from "@/lib/palette";
 import { cn } from "@/lib/utils";
-import { DISCARD_MS, DRAW_MS, JOIN_MS, OPEN_MS, STAGGER_MS, timingOf, type Move } from "./card-moves";
-import { findCard, findHand, findTable } from "./places";
+import { describeEvent } from "./activity";
+import { DISCARD_MS, DRAW_MS, JOIN_MS, OPEN_MS, REVEAL_MS, STAGGER_MS, timingOf, type Move } from "./card-moves";
+import { findCard, findClosing, findHand, findTable } from "./places";
 import { CardBack, CardFace } from "./playing-card";
 import type { Step } from "./use-paced-game";
 
@@ -21,9 +23,12 @@ const PADDING = 8;
 /** A card from the small hand of someone else first grows, so that you see whose it is. */
 const GROWN = 0.6;
 const GROW_MS = 200;
+/** How much larger the closing card is while everyone looks at it, and its largest width. */
+const SPOTLIGHT = 2;
+const SPOTLIGHT_WIDTH = 150;
 
 /** `open` comes from the hand, `join` from the discards, and both end in the combination. `keep` goes to the hand. */
-type Part = "draw" | "discard" | "open" | "join" | "keep";
+type Part = "draw" | "discard" | "close" | "open" | "join" | "keep";
 
 interface Flyer {
   part: Part;
@@ -39,7 +44,8 @@ function flyersOf(move: Move, game: GameView): Flyer[] {
     case "draw":
       return [{ part: "draw", card: own ? game.you.hand.at(-1)! : null, slot: 0 }];
     case "discard":
-      return [{ part: "discard", card: move.card, slot: 0 }];
+    case "close":
+      return [{ part: move.type, card: move.card, slot: 0 }];
     case "show":
       return move.combo.cards.map((card, slot) => ({ part: "open", card, slot }));
     case "take": {
@@ -76,6 +82,9 @@ const centredIn = ({ left, top, width, height }: DOMRect, size = height / ASPECT
 export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; game: GameView; step: Step | null }) {
   const layer = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
+  const caption = useRef<HTMLParagraphElement>(null);
+  const { t } = useI18n();
   const me = game.you.index;
   const flyers = step ? flyersOf(step.move, game) : [];
 
@@ -119,6 +128,19 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
     }
     hide(settled, end);
 
+    // The closing card stands in the middle of what can be seen of the mat.
+    const top = Math.max(bounds.top, 0);
+    const bottom = Math.min(bounds.bottom, innerHeight);
+    const large = Math.min(full * SPOTLIGHT, SPOTLIGHT_WIDTH);
+    const spotlight: Box = { x: (bounds.left + bounds.right - large) / 2, y: (top + bottom - large * ASPECT) / 2, width: large };
+    if (shade.current && caption.current) {
+      Object.assign(caption.current.style, { left: `${(bounds.left + bounds.right) / 2}px`, top: `${spotlight.y + large * ASPECT + 2 * GAP}px` });
+      const inOut = [{ opacity: 0 }, { opacity: 1, offset: REVEAL_MS / settle }, { opacity: 1, offset: 1 - 150 / settle }, { opacity: 0 }];
+      animate(shade.current, inOut, { duration: settle });
+      animate(caption.current, inOut, { duration: settle });
+      hide(findClosing(), end);
+    }
+
     const pathOf = ({ part, card, slot }: Flyer): Stop[] => {
       const start = card === null ? undefined : from.cards.get(card);
       const fromHand: Stop[] = start && own
@@ -133,6 +155,10 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
           return [{ ...(from.stock ? boxOf(from.stock) : inHand), at: 0 }, { ...(target ? boxOf(target) : inHand), at: DRAW_MS }];
         case "discard":
           return [...fromHand, { ...(target ? boxOf(target) : inHand), at: DISCARD_MS }];
+        case "close": {
+          const place = findClosing()?.getBoundingClientRect();
+          return [...fromHand, { ...spotlight, at: REVEAL_MS }, { ...spotlight, at: settle }, { ...(place ? boxOf(place) : inHand), at: end }];
+        }
         case "open": {
           const wait = slot * STAGGER_MS;
           const steps = wait > 0 ? [fromHand[0]!, ...fromHand.map((each) => ({ ...each, at: each.at + wait }))] : fromHand;
@@ -158,11 +184,16 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
       animate(cards[i]!, frames, { duration });
       const { part, card, slot } = flyer;
       // Your own card turns on its way to you, and the cards of the others when they leave the hand.
-      const turns = card !== null && (own ? part === "draw" : part === "open" || part === "discard");
+      const turns = card !== null && (own ? part === "draw" : part === "open" || part === "discard" || part === "close");
       if (turns) {
         const delay = part === "draw" ? DRAW_MS * 0.3 : part === "open" ? slot * STAGGER_MS : 0;
         const side = cards[i]!.firstElementChild!;
         animate(side, [{ transform: "rotateY(180deg)" }, { transform: "none" }], { delay, duration: TURN_MS, fill: "backwards" });
+      }
+      if (part === "close") {
+        // Nutup: it ends face down.
+        const side = cards[i]!.firstElementChild!;
+        animate(side, [{ transform: "none" }, { transform: "rotateY(180deg)" }], { delay: settle + 80, duration: TURN_MS, fill: "forwards" });
       }
       const lands = part === "discard" || (own && (part === "draw" || part === "keep"));
       if (lands && card !== null) hide(findCard(card)?.closest("li"), duration);
@@ -187,6 +218,18 @@ export function CardFlights({ room, game, step }: { room: RoomView<"jengges">; g
   const color = playerLine(room.seats[step.move.player]!.color);
   return (
     <div ref={layer} aria-hidden className="pointer-events-none fixed inset-0 z-20">
+      {step.move.type === "close" && (
+        <>
+          <div ref={shade} className="absolute inset-0 bg-black/45 opacity-0" />
+          <p
+            ref={caption}
+            className="absolute w-max max-w-[90vw] -translate-x-1/2 rounded-full border-3 bg-card px-4 py-1.5 text-center text-base font-extrabold text-card-foreground opacity-0 shadow-lg"
+            style={{ borderColor: color }}
+          >
+            {describeEvent(step.move, room.seats, t)}
+          </p>
+        </>
+      )}
       {"combo" in step.move && (
         <div ref={tray} className="absolute rounded-xl border-3 bg-card/95 opacity-0 shadow-lg" style={{ borderColor: color }} />
       )}

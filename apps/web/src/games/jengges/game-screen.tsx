@@ -57,7 +57,8 @@ export function GameScreen({
   const { game, step } = usePacedGame(latest);
   const [stored, setChoice] = useState<Choice | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const finished = game.phase === "finished";
+  // The last card of the game first has to land.
+  const finished = game.phase === "finished" && !step;
   const [resultsOpen, setResultsOpen] = useState(finished);
 
   const me = game.you.index;
@@ -146,7 +147,7 @@ export function GameScreen({
             game.handSize < LARGE_HAND && "tall:lg:[--face:5.2rem]",
           )}
         >
-          {game.outcome ? (
+          {game.outcome && !step ? (
             <RoundSummary room={room} game={game} outcome={game.outcome} />
           ) : (
             <>

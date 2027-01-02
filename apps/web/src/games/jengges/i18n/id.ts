@@ -81,6 +81,7 @@ export const jenggesId = {
     combos: "Kombinasi",
     left: "Sisa",
     bonus: "Kartu penutup",
+    closingCard: (card: string) => `Kartu penutup: ${card}`,
     none: "tidak ada",
     next: "Lanjut ke ronde berikutnya",
     waiting: (names: string) => `Menunggu ${names}.`,
@@ -127,7 +128,7 @@ export const jenggesId = {
     hiddenTitle: "Kombinasi tersembunyi",
     hidden: "Kombinasi yang seluruhnya dari tumpukan tidak harus ditunjukkan. Nilainya tetap dihitung saat ronde selesai, dan selama belum dibuka masih bisa kamu susun ulang.",
     closeTitle: "Nutup",
-    close: "Setelah mengambil kartu, kalau semua kartumu sudah jadi kombinasi kecuali satu, pakai kartu itu untuk menutup ronde. Kartu penutup bernilai 10 kali lipat.",
+    close: "Setelah mengambil kartu, kalau semua kartumu sudah jadi kombinasi kecuali satu, pakai kartu itu untuk menutup ronde. Semua pemain melihat kartunya dulu, lalu kartu itu diletakkan tertutup di atas buangan. Kartu penutup bernilai 10 kali lipat.",
     closeExample: "J hati menutup ronde: 100 poin, ditambah 48 dari kombinasinya.",
     pointsTitle: "Poin",
     points: "Saat ada yang nutup, kombinasi semua orang menambah poin dan kartu sisanya mengurangi.",
@@ -138,7 +139,7 @@ export const jenggesId = {
       ["Joker", "25"],
     ] as [string, string][],
     endTitle: "Ronde berikutnya",
-    end: "Yang poinnya paling kecil ngocok kartu, dan pemain setelahnya mulai. Kalau tumpukan habis, ronde selesai tanpa bonus. Kalau di akhir permainan poinnya sama, yang lebih sering nutup menang.",
+    end: "Yang poinnya paling kecil ngocok kartu, dan pemain setelahnya mulai. Kalau tumpukan habis, ronde langsung selesai tanpa bonus. Kalau di akhir permainan poinnya sama, yang lebih sering nutup menang.",
   },
 };
 

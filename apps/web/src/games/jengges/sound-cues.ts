@@ -1,7 +1,7 @@
 import type { GameView } from "@kj/game/jengges";
 import type { Cue } from "@/lib/sound";
 import { isYourTurn } from "./moves";
-import { DISCARD_MS, JOIN_MS, timingOf } from "./card-moves";
+import { DISCARD_MS, JOIN_MS, LAST_LOOK_MS, REVEAL_MS, timingOf } from "./card-moves";
 
 /** What rivals do stays in the background. */
 const RIVAL_VOLUME = 0.35;
@@ -44,11 +44,15 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
         cues.push({ sound: "flip", at, volume });
         at += 0.1;
         break;
-      case "close":
-        // Everyone in the village may hear this.
-        for (let i = 0; i < 5; i++) cues.push({ sound: "clack", at: at + i * KNOCK_SECONDS });
-        at += 5 * KNOCK_SECONDS;
+      case "close": {
+        // Everyone in the village may hear this, once the card is open.
+        const open = at + REVEAL_MS / 1000;
+        for (let i = 0; i < 5; i++) cues.push({ sound: "clack", at: open + i * KNOCK_SECONDS });
+        const { end } = timingOf(event);
+        cues.push({ sound: "flip", at: at + end / 1000 - 0.15 });
+        at += (end + LAST_LOOK_MS) / 1000;
         break;
+      }
       case "points":
         if (event.player !== after.you.index) break;
         cues.push({ sound: event.points >= 0 ? "coin" : "low", at: at + 0.15, volume: 0.8 });
@@ -56,7 +60,7 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
         break;
       case "empty":
         cues.push({ sound: "back", at });
-        at += 0.2;
+        at += LAST_LOOK_MS / 1000;
         break;
     }
   }

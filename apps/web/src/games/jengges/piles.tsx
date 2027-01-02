@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DrawHint } from "./draw-hint";
-import { cardPlace, stockPlace } from "./places";
+import { cardPlace, closingPlace, stockPlace } from "./places";
 import { CardBack, CardFace } from "./playing-card";
 
 interface PilesProps {
@@ -63,14 +63,16 @@ function Discards({ game, options, taking, onTake }: Omit<PilesProps, "onDraw">)
   const { pile, takeLimit } = game;
   const list = useRef<HTMLOListElement>(null);
   const size = pile.length;
+  /** The card that closed the round lies on top, face down. */
+  const closed = game.outcome !== null && game.outcome.card !== null;
   // The newest discards are on the right, and matter most.
   useLayoutEffect(() => {
     list.current?.scrollTo({ left: list.current.scrollWidth });
-  }, [size]);
+  }, [size, closed]);
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-1">
-      {size === 0 ? (
+      {size === 0 && !closed ? (
         <p className="grid aspect-5/7 w-(--face) place-items-center rounded-[9%] border-2 border-dashed border-current p-1 text-center text-[11px] leading-tight font-semibold opacity-60">
           {s.pileEmpty}
         </p>
@@ -108,6 +110,11 @@ function Discards({ game, options, taking, onTake }: Omit<PilesProps, "onDraw">)
               </li>
             );
           })}
+          {closed && (
+            <li {...closingPlace} className={cn("relative shrink-0", size > 0 && "-ml-[calc(var(--face)*0.45)]")}>
+              <CardBack />
+            </li>
+          )}
         </ol>
       )}
       <PileLabel title={s.pile} detail={size > 0 ? s.stockLeft(size) : undefined} />

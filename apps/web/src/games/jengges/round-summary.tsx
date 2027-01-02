@@ -24,11 +24,17 @@ export function RoundSummary({ room, game, outcome }: { room: RoomView<"jengges"
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-2xl bg-card p-3 text-card-foreground shadow-md sm:p-5">
       <header className="flex items-center gap-3">
-        {card !== null && <CardFace card={card} className="animate-deal [--face:3.2rem]" />}
-        <div>
+        {card !== null && <CardFace card={card} className="shrink-0 animate-deal ring-4 ring-aura [--face:4.2rem] sm:[--face:4.8rem]" />}
+        <div className="min-w-0">
           <h2 className="text-xl leading-tight font-extrabold">
             {closer === null ? s.empty : closer === game.you.index ? s.closedYou : s.closed(nameOf(closer))}
           </h2>
+          {closer !== null && card !== null && (
+            <p className="font-bold">
+              {s.closingCard(t.jengges.cardName(card))}{" "}
+              <span className="whitespace-nowrap">({signed(scores[closer]!.bonus)})</span>
+            </p>
+          )}
           {scoring && (
             <p className="text-sm text-muted-foreground">{s.shuffles(nameOf(points.indexOf(Math.min(...points))))}</p>
           )}
