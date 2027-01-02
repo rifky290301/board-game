@@ -12,8 +12,8 @@ import {
   type RoundScore,
 } from "../types";
 import { createDeck, valueOf, type Card } from "./cards";
-import { Arranger } from "./combos";
-import { closers, placedCombo, seatIn, showProblem, takeProblem, type MoveErrorCode } from "./moves";
+import { Arranger, comboOf } from "./combos";
+import { closers, seatIn, showProblem, takeProblem, type MoveErrorCode } from "./moves";
 
 export type RuleErrorCode = "gameFinished" | "notYourTurn" | "roundOver" | "roundNotOver" | MoveErrorCode;
 
@@ -69,9 +69,9 @@ export function applyAction(state: GameState, player: number, action: Action, rn
   const remove = (cards: readonly Card[]) => {
     me.hand = me.hand.filter((card) => !cards.includes(card));
   };
-  const place = (cards: readonly Card[], onto: number | null) => {
-    const combo = placedCombo(me.shown, cards, onto)!;
-    me.shown = onto === null ? [...me.shown, combo] : me.shown.with(onto, combo);
+  const place = (cards: readonly Card[]) => {
+    const combo = comboOf(cards)!;
+    me.shown = [...me.shown, combo];
     remove(cards);
     return combo;
   };
@@ -86,11 +86,11 @@ export function applyAction(state: GameState, player: number, action: Action, rn
       const cards = next.pile.splice(-action.count);
       me.hand.push(...cards);
       next.drawn = true;
-      log(next, { type: "take", player, cards, combo: place(action.cards, action.onto) });
+      log(next, { type: "take", player, cards, combo: place(action.cards) });
       break;
     }
     case "show":
-      log(next, { type: "show", player, combo: place(action.cards, action.onto) });
+      log(next, { type: "show", player, combo: place(action.cards) });
       break;
     case "discard":
       remove([action.card]);
@@ -134,7 +134,7 @@ function actionProblem(state: GameState, player: number, action: Action): RuleEr
     case "take":
       return state.drawn ? "alreadyDrawn" : takeProblem(seat, action);
     case "show":
-      return showProblem(seat, action.cards, action.onto);
+      return showProblem(seat, action.cards);
     case "discard":
       if (!state.drawn) return "drawFirst";
       return seat.hand.includes(action.card) ? null : "cardNotInHand";

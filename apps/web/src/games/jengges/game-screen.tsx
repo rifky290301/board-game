@@ -1,7 +1,7 @@
 "use client";
 
 import type { RoomView } from "@kj/game";
-import { closers, comboOf, seatOf, showProblem, takeOptions, type Action, type Card, type GameView, type TakeOption } from "@kj/game/jengges";
+import { closers, seatOf, showProblem, takeOptions, type Action, type Card, type GameView, type TakeOption } from "@kj/game/jengges";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GameMenu } from "@/components/game/game-menu";
 import { Panel } from "@/components/game/panel";
@@ -214,11 +214,7 @@ export function GameScreen({
   );
 }
 
-/** Puts the chosen cards on the table: as a new combination, or added to one that is there. */
+/** Puts the chosen cards on the table, when they are a combination. */
 function showAction(game: GameView, cards: Card[]): Action | null {
-  if (cards.length === 0) return null;
-  const seat = seatOf(game);
-  const places = comboOf(cards) ? [null] : seat.shown.map((_, i) => i);
-  const onto = places.find((place) => showProblem(seat, cards, place) === null);
-  return onto === undefined ? null : { type: "show", cards, onto };
+  return showProblem(seatOf(game), cards) === null ? { type: "show", cards } : null;
 }

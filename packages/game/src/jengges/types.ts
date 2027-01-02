@@ -12,6 +12,8 @@ export const DEFAULT_HAND_SIZE = 7;
 export const TARGETS = [250, 500, 1000] as const;
 /** How many of the top discards can be taken at once. Never more than there are players. */
 export const TAKE_LIMITS = [1, 2, 3, 4] as const;
+/** How many cards of your own a combination with discards needs. */
+export const HAND_CARDS_TO_TAKE = 2;
 /** The closing card gives its value this many times. */
 export const CLOSING_FACTOR = 10;
 
@@ -26,22 +28,19 @@ export type Action =
    * The top `count` discards. `cards` go on the table at once, and the deepest card that was
    * taken is one of them; the others go to the hand.
    */
-  | { type: "take"; count: number; cards: Card[]; onto: Onto }
-  /** Puts cards from the hand on the table, which nobody has to do. */
-  | { type: "show"; cards: Card[]; onto: Onto }
+  | { type: "take"; count: number; cards: Card[] }
+  /** Puts a combination from the hand on the table, which nobody has to do. It cannot change after that. */
+  | { type: "show"; cards: Card[] }
   | { type: "discard"; card: Card }
   /** Nutup: the last card that is not in a combination ends the round. */
   | { type: "close"; card: Card }
   /** Seen the points of this round. */
   | { type: "ready" };
 
-/** One of your own combinations on the table to add the cards to, or null for a new one. */
-export type Onto = number | null;
-
 export interface OpenPlayer {
   /** Points of the rounds before this one. */
   total: number;
-  /** Combinations on the table. */
+  /** Combinations on the table, which stay as they are. */
   shown: Combo[];
   /** How many rounds this player has closed. */
   closes: number;

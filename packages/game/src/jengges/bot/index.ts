@@ -1,7 +1,7 @@
 import type { BotLevel } from "../../core/game";
 import type { Rng } from "../../core/rng";
 import { createDeck, isJoker, rankOf, SET_RANKS, suitOf, valueOf, type Card } from "../engine/cards";
-import { Arranger, comboOf, placings, type Combo } from "../engine/combos";
+import { Arranger, placings, type Combo } from "../engine/combos";
 import { seatOf, takeOptions, type Seat, type TakeOption } from "../engine/moves";
 import { CLOSING_FACTOR, type Action, type GameView } from "../types";
 
@@ -24,8 +24,7 @@ const SKILLS: Record<BotLevel, Skill> = {
 const SAMPLES = 10;
 /** How many discards a hard bot thinks through, of the ones that look best at first sight. */
 const SHORTLIST = 3;
-/** What giving the others a card that fits on their table costs. */
-const GIFT_COST = 14;
+/** What giving the others a joker costs. */
 const JOKER_GIFT_COST = 40;
 
 interface Hand {
@@ -57,7 +56,7 @@ function chooseCard(seat: Seat, { depth }: Skill, mind: Mind): Action {
   const hasRun = shown.some(({ kind }) => kind === "run");
   const options = [1, 2, 3, 4].slice(0, depth).flatMap((count) => takeOptions(seat, count));
   // A run that is still hidden may have to go on the table before a set can be taken.
-  const runs = hasRun ? [] : placings(hand, []).filter(({ combo, cards }) => combo.kind === "run" && cards.length < hand.length);
+  const runs = hasRun ? [] : placings(hand).filter(({ combo, cards }) => combo.kind === "run" && cards.length < hand.length);
   const opened = runs.flatMap(({ cards, combo }) => {
     const rest = { ...seat, hand: hand.filter((card) => !cards.includes(card)), shown: [combo] };
     return [1, 2, 3, 4].slice(0, depth).flatMap((count) =>
@@ -69,11 +68,11 @@ function chooseCard(seat: Seat, { depth }: Skill, mind: Mind): Action {
 
   const choices: { action: Action; value: number }[] = [
     ...options.map((option) => ({
-      action: { type: "take", count: option.count, cards: option.cards, onto: option.onto } as const,
+      action: { type: "take", count: option.count, cards: option.cards } as const,
       value: mind.bestDiscard(afterTaking(seat, option)).value,
     })),
     ...opened.map(({ option, rest, show }) => ({
-      action: { type: "show", cards: show, onto: null } as const,
+      action: { type: "show", cards: show } as const,
       value: mind.bestDiscard(afterTaking(rest, option)).value,
     })),
   ];
@@ -82,10 +81,10 @@ function chooseCard(seat: Seat, { depth }: Skill, mind: Mind): Action {
   return best.value > mind.valueOfDrawing(seat) ? best.action : { type: "draw" };
 }
 
-function afterTaking({ hand, shown, pile }: Seat, { count, cards, onto, combo }: TakeOption): Hand {
+function afterTaking({ hand, shown, pile }: Seat, { count, cards, combo }: TakeOption): Hand {
   return {
     hand: [...hand, ...pile.slice(-count)].filter((card) => !cards.includes(card)),
-    shown: onto === null ? [...shown, combo] : shown.with(onto, combo),
+    shown: [...shown, combo],
   };
 }
 
@@ -93,7 +92,6 @@ function afterTaking({ hand, shown, pile }: Seat, { count, cards, onto, combo }:
 class Mind {
   /** Cards that nobody has shown yet. */
   private readonly unseen: Card[];
-  private readonly rivals: Combo[];
 
   constructor(
     view: GameView,
@@ -102,7 +100,6 @@ class Mind {
   ) {
     const seen = new Set([...view.you.hand, ...view.pile, ...view.players.flatMap(({ shown }) => shown.flatMap(({ cards }) => cards))]);
     this.unseen = createDeck().filter((card) => !seen.has(card));
-    this.rivals = view.players.flatMap(({ shown }, player) => (player === view.you.index ? [] : shown));
   }
 
   /** The best card to get rid of, and what the other cards are worth then. */
@@ -110,7 +107,7 @@ class Mind {
     const closing = new Arranger(hand, shown).closers();
     const options = this.shortlist({ hand, shown }, closing).map((card) => {
       const rest = hand.filter((each) => each !== card);
-      let value = this.worth({ hand: rest, shown }) - this.giftCost(card) + this.misjudged();
+      let value = this.worth({ hand: rest, shown }) - giftCost(card) + this.misjudged();
       if (closing.includes(card)) value += CLOSING_FACTOR * valueOf(card);
       return { card, value };
     });
@@ -124,7 +121,7 @@ class Mind {
     const glance = new Map(
       hand.map((card) => {
         const bonus = closing.includes(card) ? CLOSING_FACTOR * valueOf(card) : 0;
-        return [card, arranger.score(card) + this.promise(hand.filter((each) => each !== card)) - this.giftCost(card) + bonus];
+        return [card, arranger.score(card) + this.promise(hand.filter((each) => each !== card)) - giftCost(card) + bonus];
       }),
     );
     return hand.toSorted((a, b) => glance.get(b)! - glance.get(a)!).slice(0, SHORTLIST);
@@ -139,12 +136,6 @@ class Mind {
 
   private misjudged(): number {
     return (this.rng() - 0.5) * 2 * this.skill.noise;
-  }
-
-  private giftCost(card: Card): number {
-    if (isJoker(card)) return JOKER_GIFT_COST;
-    if (!this.skill.ahead) return 0;
-    return this.rivals.some(({ cards }) => comboOf([...cards, card])) ? GIFT_COST : 0;
   }
 
   /** Points now, and what the next card can bring. */
@@ -172,6 +163,8 @@ class Mind {
     return value;
   }
 }
+
+const giftCost = (card: Card) => (isJoker(card) ? JOKER_GIFT_COST : 0);
 
 /** How well two cards go together. */
 function link(a: Card, b: Card): number {

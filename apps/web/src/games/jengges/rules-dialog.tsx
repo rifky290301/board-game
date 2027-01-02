@@ -30,7 +30,11 @@ export function RulesDialog({ compact = false }: { compact?: boolean }) {
       </Section>
       <Section title={rules.takeTitle}>
         <p>{rules.take}</p>
+        <p>{rules.takeExample}</p>
         <p>{rules.takeSet}</p>
+      </Section>
+      <Section title={rules.lockedTitle}>
+        <p>{rules.locked}</p>
       </Section>
       <Section title={rules.hiddenTitle}>
         <p>{rules.hidden}</p>

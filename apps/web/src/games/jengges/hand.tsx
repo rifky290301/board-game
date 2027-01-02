@@ -149,13 +149,12 @@ function TakeChoice({
           const rest = pile.slice(-count).filter((card) => !option.combo.cards.includes(card));
           return (
             <button
-              key={`${option.onto} ${option.cards}`}
+              key={option.cards.join()}
               type="button"
               className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-background px-2.5 py-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
-              onClick={() => onAct({ type: "take", count, cards: option.cards, onto: option.onto })}
+              onClick={() => onAct({ type: "take", count, cards: option.cards })}
             >
               <MiniCards cards={option.combo.cards} className="flex-nowrap" />
-              {option.onto !== null && <span className="text-xs text-muted-foreground">{s.addTo}</span>}
               {rest.length > 0 && (
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground [--mini:1.1rem]">
                   <MiniCards cards={rest} className="flex-nowrap" /> {s.toHand}

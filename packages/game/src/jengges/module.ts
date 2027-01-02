@@ -26,12 +26,11 @@ const settings = z.object({
 
 const card = z.number().int().min(0).max(CARD_COUNT - 1);
 const cards = z.array(card).min(1).max(CARD_COUNT);
-const onto = z.number().int().min(0).max(CARD_COUNT).nullable();
 
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draw") }),
-  z.object({ type: z.literal("take"), count: z.number().int().min(1).max(MAX_PLAYERS), cards, onto }),
-  z.object({ type: z.literal("show"), cards, onto }),
+  z.object({ type: z.literal("take"), count: z.number().int().min(1).max(MAX_PLAYERS), cards }),
+  z.object({ type: z.literal("show"), cards }),
   z.object({ type: z.literal("discard"), card }),
   z.object({ type: z.literal("close"), card }),
   z.object({ type: z.literal("ready") }),

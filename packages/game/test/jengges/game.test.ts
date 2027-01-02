@@ -45,17 +45,17 @@ describe("a turn", () => {
 
   test("cards from the hand can go on the table, but never the last one", () => {
     const state = gameWith({ hands: ["3h 4h 5h 6h", LOOSE] });
-    expectError("keepOneCard", () => act(state, 0, { type: "show", cards: cards("3h 4h 5h 6h"), onto: null }));
-    expectError("notACombination", () => act(state, 0, { type: "show", cards: cards("3h 4h 6h"), onto: null }));
-    expectError("notACombination", () => act(state, 0, { type: "show", cards: cards("3h 3h 4h 5h"), onto: null }));
-    const shown = act(state, 0, { type: "show", cards: cards("3h 4h 5h"), onto: null });
+    expectError("keepOneCard", () => act(state, 0, { type: "show", cards: cards("3h 4h 5h 6h") }));
+    expectError("notACombination", () => act(state, 0, { type: "show", cards: cards("3h 4h 6h") }));
+    expectError("notACombination", () => act(state, 0, { type: "show", cards: cards("3h 3h 4h 5h") }));
+    const shown = act(state, 0, { type: "show", cards: cards("3h 4h 5h") });
     expect(shown.players[0]).toMatchObject({ hand: cards("6h"), shown: [{ kind: "run", cards: cards("3h 4h 5h") }] });
-    expectError("notACombination", () => act(shown, 0, { type: "show", cards: cards("6h"), onto: 3 }));
+    expectError("notACombination", () => act(shown, 0, { type: "show", cards: cards("6h") }));
   });
 });
 
 describe("taking discards", () => {
-  const take = (count: number, text: string, onto: number | null = null) => ({ type: "take", count, cards: cards(text), onto }) as const;
+  const take = (count: number, text: string) => ({ type: "take", count, cards: cards(text) }) as const;
 
   test("the deepest card goes on the table in a combination, the others to the hand", () => {
     const state = gameWith({ hands: ["3h 4h 9s Kd", LOOSE], pile: "Qc 5h 7d" });
@@ -85,9 +85,18 @@ describe("taking discards", () => {
     expectError("tooManyDiscards", () => act(gameWith({ hands: three, pile, take: 2 }), 0, take(3, "3h 4h 5h")));
   });
 
-  test("a new combination needs a card from the hand", () => {
-    const state = gameWith({ hands: [LOOSE, "2d 4s 6c 8d", "2s 4d 6s 8c"], pile: "3h 4h 5h" });
-    expectError("needsHandCard", () => act(state, 0, take(3, "3h 4h 5h")));
+  test("a combination needs two cards from the hand", () => {
+    const one = gameWith({ hands: ["6h 2c 5d 9s", LOOSE], pile: "7h 8h" });
+    expectError("needsTwoHandCards", () => act(one, 0, take(2, "6h 7h 8h")));
+    expect(takeOptions(seatIn(one, 0), 2)).toEqual([]);
+    const none = gameWith({ hands: [LOOSE, "2d 4s 6c 8d", "2s 4d 6s 8c"], pile: "3h 4h 5h" });
+    expectError("needsTwoHandCards", () => act(none, 0, take(3, "3h 4h 5h")));
+    // With two of them, more than one discard can go in. A joker is a card like any other.
+    for (const hand of ["5h 6h 2c 9s", "6h * 2c 9s"]) {
+      const two = gameWith({ hands: [hand, LOOSE], pile: "7h 8h" });
+      const mine = hand.split(" ").slice(0, 2).join(" ");
+      expect(act(two, 0, take(2, `${mine} 7h 8h`)).players[0]!.shown[0]!.cards).toHaveLength(4);
+    }
   });
 
   test("a set needs a run on the table first", () => {
@@ -97,21 +106,26 @@ describe("taking discards", () => {
     expect(act(withRun, 0, take(1, "Js Jh Jc")).players[0]!.shown).toHaveLength(2);
     // A run that is still hidden counts as soon as it is shown, in the same turn.
     const hidden = gameWith({ hands: ["3h 4h 5h Js Jh 9s", LOOSE], pile: "Jc" });
-    const opened = act(hidden, 0, { type: "show", cards: cards("3h 4h 5h"), onto: null });
+    const opened = act(hidden, 0, { type: "show", cards: cards("3h 4h 5h") });
     expect(act(opened, 0, take(1, "Js Jh Jc")).players[0]!.hand).toEqual(cards("9s"));
   });
 
-  test("a discard can also be added to your own combination", () => {
-    const state = gameWith({ hands: ["9s", LOOSE], pile: "6h", shown: [["3h 4h 5h"]] });
-    const after = act(state, 0, take(1, "6h", 0));
-    expect(after.players[0]).toMatchObject({ hand: cards("9s"), shown: [{ cards: cards("3h 4h 5h 6h") }] });
+  test("a combination on the table takes no more cards", () => {
+    const shown = [["3h 4h 5h 6h"]];
+    const state = gameWith({ hands: ["9s 2c", LOOSE], pile: "7h", shown });
+    expect(takeOptions(seatIn(state, 0), 1)).toEqual([]);
+    expectError("cardNotInHand", () => act(state, 0, take(1, "5h 6h 7h")));
+    expectError("notACombination", () => act(state, 0, take(1, "7h")));
+    // The same card is welcome in a new combination, which stays apart.
+    const other = act(gameWith({ hands: ["8h 9h 2c", LOOSE], pile: "7h", shown }), 0, take(1, "7h 8h 9h"));
+    expect(other.players[0]!.shown.map((combo) => combo.cards)).toEqual([cards("3h 4h 5h 6h"), cards("7h 8h 9h")]);
   });
 
   test("the options are exactly the legal ones, without a joker where possible", () => {
     const state = gameWith({ hands: ["3h 4h * 6h", LOOSE], pile: "5h" });
     const options = takeOptions(seatIn(state, 0), 1);
     expect(options[0]!.cards).toEqual(cards("3h 4h 6h 5h"));
-    for (const { count, cards, onto } of options) act(state, 0, { type: "take", count, cards, onto });
+    for (const { count, cards } of options) act(state, 0, { type: "take", count, cards });
     expect(takeOptions(seatIn(state, 0), 2)).toEqual([]);
   });
 });
@@ -135,6 +149,13 @@ describe("closing", () => {
     });
     expect(closed.players.map(({ total }) => total)).toEqual([118, 28]);
     expect(closed.history).toEqual([[118, 28]]);
+  });
+
+  test("cards that would fit on the table still have to go", () => {
+    const state = gameWith({ hands: ["7h 9s", LOOSE], shown: [["3h 4h 5h 6h"]], drawn: true });
+    for (const last of ["7h", "9s"]) expectError("cannotClose", () => act(state, 0, { type: "close", card: card(last) }));
+    const over = act({ ...state, stock: [] }, 0, { type: "discard", card: card("9s") });
+    expect(over.outcome!.scores[0]).toMatchObject({ left: cards("7h"), plus: 18, minus: 7 });
   });
 
   test("a joker closes for the most, and also fills a gap", () => {
@@ -221,7 +242,19 @@ test("bots of every level play whole games without an illegal move or a lost car
         const player = state.players.findIndex((_, i) => jenggesGame.mustAct(state, i));
         const action = jenggesGame.chooseBotAction(jenggesGame.viewFor(state, player), level, random);
         expect(jenggesGame.action.safeParse(action).success).toBe(true);
+        const before = state;
         state = jenggesGame.apply(state, player, action, random);
+        if (action.type === "take") {
+          const { hand } = before.players[player]!;
+          expect(action.cards.filter((each) => hand.includes(each)).length).toBeGreaterThanOrEqual(2);
+        }
+        if (state.round === before.round) {
+          // What lies on the table stays as it is for the rest of the round.
+          state.players.forEach(({ shown }, i) => {
+            const was = before.players[i]!.shown;
+            expect(shown.slice(0, was.length)).toEqual(was);
+          });
+        }
         const all = allCards(state);
         expect(all.length).toBe(CARD_COUNT);
         expect(new Set(all).size).toBe(CARD_COUNT);

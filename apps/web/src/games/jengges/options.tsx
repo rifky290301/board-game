@@ -5,16 +5,16 @@ import { useI18n } from "@/lib/i18n";
 
 /** How many rounds a game takes, as ROUNDS[cards at the start][target]. From simulations with four bots. */
 const ROUNDS: Record<JenggesSettings["hand"], Record<JenggesSettings["target"], number>> = {
-  4: { 250: 4, 500: 11, 1000: 25 },
-  5: { 250: 4, 500: 8, 1000: 18 },
-  6: { 250: 4, 500: 8, 1000: 18 },
-  7: { 250: 3, 500: 7, 1000: 15 },
-  8: { 250: 3, 500: 6, 1000: 12 },
-  9: { 250: 3, 500: 6, 1000: 12 },
-  10: { 250: 3, 500: 6, 1000: 12 },
+  4: { 250: 7, 500: 14, 1000: 32 },
+  5: { 250: 4, 500: 11, 1000: 24 },
+  6: { 250: 4, 500: 10, 1000: 23 },
+  7: { 250: 4, 500: 9, 1000: 18 },
+  8: { 250: 4, 500: 8, 1000: 17 },
+  9: { 250: 4, 500: 8, 1000: 17 },
+  10: { 250: 4, 500: 8, 1000: 17 },
 };
-/** With this many cards, four players often run out of cards to draw. */
-const LARGE_HAND = 9;
+/** With this many cards, four players run out of cards to draw in half of the rounds. */
+const LARGE_HAND = 8;
 
 /** What the room creator chooses: how many cards there are to start with, how long the game is, and how greedy a turn can be. */
 export function Options({

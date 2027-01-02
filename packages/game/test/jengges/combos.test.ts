@@ -11,6 +11,7 @@ describe("combinations", () => {
     expect(read("3h 4h")).toBeNull();
     expect(read("3h 4h 5s")).toBeNull();
     expect(read("3h 4h 6h")).toBeNull();
+    expect(read("3h 3h 4h 5h")).toBeNull();
     expect(read("3h 4h 5h 6h 7h")?.kind).toBe("run");
   });
 
@@ -63,10 +64,10 @@ describe("arranging a hand", () => {
     expect(best.minus).toBe(2);
   });
 
-  test("adds cards to what is on the table", () => {
-    const best = arrange("6h 7h 9c", ["3h 4h 5h"]).arrange();
-    expect(best.combos).toEqual([{ kind: "run", cards: cards("3h 4h 5h 6h 7h") }]);
-    expect(best.left).toEqual(cards("9c"));
+  test("counts what is on the table, but adds nothing to it", () => {
+    const arranger = arrange("6h 7h 9c", ["3h 4h 5h"]);
+    expect(arranger.arrange()).toMatchObject({ combos: [{ cards: cards("3h 4h 5h") }], left: cards("6h 7h 9c"), plus: 12, minus: 22 });
+    expect(arranger.score()).toBe(-10);
   });
 
   test("knows which cards can close", () => {
@@ -76,6 +77,7 @@ describe("arranging a hand", () => {
     expect(arrange("3h 4h 5h 9s Jh").closers()).toEqual([]);
     expect(arrange("3h 4h 5h *").closers()).toEqual(cards("3h 4h 5h *"));
     expect(arrange("8c", ["3h 4h 5h"]).closers()).toEqual(cards("8c"));
+    expect(arrange("6h 8c", ["3h 4h 5h"]).closers()).toEqual([]);
   });
 
   test("agrees with trying out every division", () => {
