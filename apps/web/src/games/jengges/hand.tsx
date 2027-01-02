@@ -1,13 +1,12 @@
 "use client";
 
 import { CLOSING_FACTOR, valueOf, type Action, type Card, type GameView, type TakeOption } from "@kj/game/jengges";
-import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { groupHand, newCards } from "./moves";
+import { cardPlace, handPlace, tablePlace } from "./places";
 import { CardFace, MiniCards, MiniCombos } from "./playing-card";
-import { handOf } from "./use-discard-flight";
 
 /** Your own side of the mat: what you have shown, your hand, and what you can do with it. */
 export function MyPlace({
@@ -18,7 +17,6 @@ export function MyPlace({
   taking,
   onSelect,
   onAct,
-  onDiscard,
   onCancel,
 }: {
   game: GameView;
@@ -32,13 +30,10 @@ export function MyPlace({
   /** null when it is not your turn. */
   onSelect: ((card: Card) => void) | null;
   onAct: (action: Action) => void;
-  /** Gets the place of the card, for the way to the pile. */
-  onDiscard: (card: Card, from: DOMRect) => void;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
   const s = t.jengges.screen;
-  const hand = useRef<HTMLUListElement>(null);
   const { shown } = game.players[game.you.index]!;
   const fresh = newCards(game);
   const only = selected.length === 1 ? selected[0]! : null;
@@ -47,7 +42,7 @@ export function MyPlace({
       {shown.length > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <h2 className="text-xs font-bold">{s.onTable}</h2>
-          <MiniCombos combos={shown} className="[--mini:1.6rem] sm:[--mini:1.9rem]" />
+          <MiniCombos {...tablePlace(game.you.index)} combos={shown} className="[--mini:1.6rem] sm:[--mini:1.9rem]" />
         </div>
       )}
 
@@ -65,10 +60,7 @@ export function MyPlace({
               <Button
                 variant={closing.includes(only) ? "secondary" : "default"}
                 className="h-11 px-5 font-bold shadow-sm"
-                onClick={() => {
-                  const card = hand.current!.querySelector("[aria-pressed=true]")!;
-                  onDiscard(only, card.getBoundingClientRect());
-                }}
+                onClick={() => onAct({ type: "discard", card: only })}
               >
                 {s.discard}
               </Button>
@@ -85,7 +77,7 @@ export function MyPlace({
         )}
       </div>
 
-      <ul ref={hand} {...handOf(game.you.index)} aria-label={s.yourHand} className="flex flex-wrap items-end justify-center gap-x-4 gap-y-3">
+      <ul {...handPlace(game.you.index)} aria-label={s.yourHand} className="flex flex-wrap items-end justify-center gap-x-4 gap-y-3">
         {groupHand(game.you.hand).map(({ combination, cards }) => (
           <li key={combination ? cards.join() : "left"} className="flex flex-col items-center gap-1">
             <ul aria-label={combination ? s.combination : undefined} className="flex flex-wrap justify-center gap-x-1 gap-y-2.5">
@@ -94,6 +86,7 @@ export function MyPlace({
                 return (
                   <li key={card} className="relative">
                     <button
+                      {...cardPlace(card)}
                       type="button"
                       disabled={!onSelect}
                       aria-pressed={chosen}
@@ -106,7 +99,7 @@ export function MyPlace({
                         chosen && "-translate-y-2.5 ring-4 ring-primary hover:-translate-y-2.5",
                       )}
                     >
-                      <CardFace card={card} className={cn(fresh.includes(card) && "animate-deal")} />
+                      <CardFace card={card} />
                     </button>
                     {fresh.includes(card) && !chosen && (
                       <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-primary px-1.5 text-[10px] leading-4 font-bold text-primary-foreground">

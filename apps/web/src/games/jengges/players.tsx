@@ -6,8 +6,8 @@ import { PlayerBadge } from "@/components/player-badge";
 import { useI18n } from "@/lib/i18n";
 import { playerLine } from "@/lib/palette";
 import { plain } from "./moves";
+import { handPlace, tablePlace } from "./places";
 import { CardBack, MiniCombos } from "./playing-card";
-import { handOf } from "./use-discard-flight";
 
 /** More backs than this would only take room. The number next to them is always right. */
 const BACKS = 5;
@@ -40,7 +40,7 @@ export function Rivals({ room, game }: { room: RoomView<"jengges">; game: GameVi
                 <span className="sr-only"> {t.game.points}</span>
               </span>
               <span role="img" aria-label={t.jengges.screen.handCount(handCount)} className="flex items-center gap-1 [--face:0.95rem]">
-                <span {...handOf(player)} className="flex -space-x-2">
+                <span {...handPlace(player)} className="flex -space-x-2">
                   {Array.from({ length: Math.min(handCount, BACKS) }, (_, i) => (
                     <CardBack key={i} />
                   ))}
@@ -48,7 +48,7 @@ export function Rivals({ room, game }: { room: RoomView<"jengges">; game: GameVi
                 <span className="text-xs font-bold tabular-nums">{handCount}</span>
               </span>
             </span>
-            {shown.length > 0 && <MiniCombos combos={shown} className="[--mini:1.15rem] sm:[--mini:1.45rem]" />}
+            {shown.length > 0 && <MiniCombos {...tablePlace(player)} combos={shown} className="[--mini:1.15rem] sm:[--mini:1.45rem]" />}
             <SeatState seat={seat} />
           </li>
         );

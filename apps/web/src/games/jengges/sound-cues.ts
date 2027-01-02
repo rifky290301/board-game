@@ -1,7 +1,7 @@
 import type { GameView } from "@kj/game/jengges";
 import type { Cue } from "@/lib/sound";
 import { isYourTurn } from "./moves";
-import { FLIGHT_MS, OWN_FLIGHT_MS } from "./use-discard-flight";
+import { DISCARD_MS, JOIN_MS, timingOf } from "./card-moves";
 
 /** What rivals do stays in the background. */
 const RIVAL_VOLUME = 0.35;
@@ -27,17 +27,20 @@ export function cuesFor(before: GameView, after: GameView, autoplay: boolean): C
       case "draw":
         cues.push({ sound: "card", at, volume });
         break;
-      case "take":
-        event.cards.forEach((_, i) => cues.push({ sound: "card", at: at + i * 0.12, volume }));
-        cues.push({ sound: "paper", at: at + event.cards.length * 0.12, volume });
-        at += 0.3;
+      case "take": {
+        // The combination is shown, then the discards land next to it, and the others in the hand.
+        const { join, keep, settle } = timingOf(event);
+        cues.push({ sound: "paper", at: at + 0.25, volume }, { sound: "card", at: at + (join + JOIN_MS) / 1000 - 0.15, volume });
+        if (settle > keep) cues.push({ sound: "card", at: at + settle / 1000 - 0.15, volume });
+        at += settle / 1000;
         break;
+      }
       case "show":
         cues.push({ sound: "paper", at, volume });
         break;
       case "discard":
         // When the card lands on the pile.
-        at += (event.player === after.you.index ? OWN_FLIGHT_MS : FLIGHT_MS) / 1000 - 0.15;
+        at += DISCARD_MS / 1000 - 0.15;
         cues.push({ sound: "flip", at, volume });
         at += 0.1;
         break;

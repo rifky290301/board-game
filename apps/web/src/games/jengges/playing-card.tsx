@@ -156,9 +156,9 @@ export function MiniCards({ cards, className }: { cards: readonly Card[]; classN
   );
 }
 
-export function MiniCombos({ combos, className }: { combos: readonly Combo[]; className?: string }) {
+export function MiniCombos({ combos, className, ...place }: { combos: readonly Combo[]; className?: string }) {
   return (
-    <span className={cn("flex flex-wrap gap-x-2 gap-y-1", className)}>
+    <span {...place} className={cn("flex flex-wrap gap-x-2 gap-y-1", className)}>
       {combos.map(({ cards }) => (
         <MiniCards key={cards.join()} cards={cards} />
       ))}

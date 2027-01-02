@@ -2,7 +2,7 @@
 
 import type { RoomView } from "@kj/game";
 import { closers, seatOf, showProblem, takeOptions, type Action, type Card, type GameView, type TakeOption } from "@kj/game/jengges";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GameMenu } from "@/components/game/game-menu";
 import { Panel } from "@/components/game/panel";
 import { PlayerBadge } from "@/components/player-badge";
@@ -14,6 +14,7 @@ import { sounds } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { Activity } from "./activity";
 import { PostScene } from "./art/post";
+import { CardFlights } from "./card-flights";
 import { MyPlace } from "./hand";
 import { isWaitingForYou, isYourTurn, plain } from "./moves";
 import { Piles } from "./piles";
@@ -23,8 +24,8 @@ import { RoundSummary } from "./round-summary";
 import { RulesDialog } from "./rules-dialog";
 import { Scoreboard } from "./scoreboard";
 import { StatusBar } from "./status-bar";
-import type { Thrown } from "./use-discard-flight";
 import { useGameSounds } from "./use-game-sounds";
+import { usePacedGame } from "./use-paced-game";
 
 /** Leaves time to see how the last round went before the results cover it. */
 const RESULTS_DELAY_MS = 3500;
@@ -44,7 +45,7 @@ interface Choice {
 
 export function GameScreen({
   room,
-  game,
+  game: latest,
   onLeave,
 }: {
   room: RoomView<"jengges">;
@@ -53,8 +54,8 @@ export function GameScreen({
 }) {
   const { t } = useI18n();
   const { scene } = useScene();
+  const { game, step } = usePacedGame(latest);
   const [stored, setChoice] = useState<Choice | null>(null);
-  const thrown = useRef<Thrown>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const finished = game.phase === "finished";
   const [resultsOpen, setResultsOpen] = useState(finished);
@@ -105,11 +106,6 @@ export function GameScreen({
     setChoice(null);
   };
 
-  const discard = (card: Card, from: DOMRect) => {
-    thrown.current = { card, from };
-    act({ type: "discard", card });
-  };
-
   const canTake = options.some((each) => each.length > 0);
   const s = t.jengges.screen;
   const hint = game.drawn ? (closing.length > 0 ? s.closeHint : s.discardHint) : canTake ? s.drawHint : s.drawOnlyHint;
@@ -156,13 +152,11 @@ export function GameScreen({
             <>
               <Rivals room={room} game={game} />
               <Piles
-                room={room}
                 game={game}
                 options={options}
                 taking={taking}
                 onDraw={myTurn && !game.drawn ? () => act({ type: "draw" }) : null}
                 onTake={chooseTaking}
-                thrown={thrown}
               />
               <div className="flex flex-col gap-2">
                 <MyPlace
@@ -173,7 +167,6 @@ export function GameScreen({
                   taking={taking === null ? null : { count: taking, options: options[taking] ?? [] }}
                   onSelect={myTurn ? select : null}
                   onAct={act}
-                  onDiscard={discard}
                   onCancel={() => setChoice(null)}
                 />
                 <p className="flex items-center justify-center gap-2 text-sm font-bold">
@@ -183,6 +176,8 @@ export function GameScreen({
                   <span className="text-xs">{t.game.points}</span>
                 </p>
               </div>
+              {/* Last, because it has to know where everything lies. */}
+              <CardFlights room={room} game={game} step={step} />
             </>
           )}
         </div>

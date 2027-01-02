@@ -69,6 +69,19 @@ export const jenggesGame: GameModule<JenggesTypes> = {
     phase === "scoring" ? Math.min(turnSeconds, SCORING_SECONDS) : turnSeconds,
   decisionSeconds: () => 0,
   timeUpAction: ({ phase }) => (phase === "scoring" ? { type: "ready" } : null),
-  // Taking a card is quick, and a new round first has to be dealt.
-  botPace: ({ phase, drawn, log }) => (log.at(-1)?.type === "round" ? 2 : phase === "playing" && !drawn ? 0.8 : 1.1),
+  botPace: ({ phase, drawn, log }) => {
+    switch (log.at(-1)?.type) {
+      // A new round first has to be dealt.
+      case "round":
+        return 2;
+      // The others want to see the combination, and where the cards go.
+      case "take":
+        return 3;
+      case "show":
+        return 1.8;
+      // Taking a card is quick.
+      default:
+        return phase === "playing" && !drawn ? 0.8 : 1.1;
+    }
+  },
 };
